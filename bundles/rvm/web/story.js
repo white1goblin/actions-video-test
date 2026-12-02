@@ -46,7 +46,7 @@ const N = prep([
   k(31.0, 'crouch', 820), k(31.6, 'stance2', 800), k(33.4, 'stance2', 800), k(33.8, 'frozen', 780, null, -1, 'o'), k(38.1, 'frozen', 780),
 ]);
 function shiftX(K, a, b, dx) { for (const q of K) if (q.t >= a && q.t <= b) q.x += dx; }
-shiftX(N, 9.85, 11.1, 110); shiftX(N, 12.7, 13.85, 90); shiftX(N, 15.8, 16.96, 70); shiftX(N, 21.75, 22.75, 110); shiftX(N, 11.55, 11.65, 40);
+shiftX(N, 9.85, 11.1, 110); shiftX(N, 12.7, 13.85, 90); shiftX(N, 15.8, 16.96, 70); shiftX(N, 21.75, 22.75, 110); shiftX(N, 11.55, 11.65, 40); shiftX(N, 9.55, 12.7, 45);
 const SPACE_N = prep([k(38.2, ['frozen', { lean: -10 }], 40, 250, -1), k(43.0, ['frozen', { lean: -20, hd: -24 }], 30, 280), k(60, 'frozen', 30, 280)]);
 const CL = [
   { ap: 5.95, poof: 7.25, K: prep([k(0, 'stance', 120, null, -1), k(6.6, 'stance', 120), k(6.8, 'dash', 0, null, -1, 'i'), k(6.97, 'punch', -60, null, -1, 'oo'), k(7.15, 'hurt', -40, null, -1, 'oo')]) },
@@ -109,7 +109,7 @@ function vel(K, t) { const a = sampleK(K, t), b = sampleK(K, t - 1 / 60); return
 function handTrail(K, t, key, n = 6) { const out = []; for (let i = 0; i < n; i++) { const tt = t - i / 120; out.push(solve(sampleK(K, tt))[key]); } return out; }
 
 // ================= RENDER =================
-export const SEGS = [[0,2.4],[2.4,6.6],[6.6,14.6],[14.6,18.0],[19.0,26.2],[26.5,31.5],[31.9,35.8],[42.0,47.0],[52.0,59.2]];
+export const SEGS = [[0,2.4],[2.4,6.6],[6.6,13.25],[13.6,16.0],[16.5,18.0],[19.0,26.2],[26.5,31.5],[31.9,35.8],[42.0,47.0],[52.0,59.2]];
 export const OUT_DUR = SEGS.reduce((a, s) => a + s[1] - s[0], 0);
 export function mapT(to) { let acc = 0; for (const [a, b] of SEGS) { if (to < acc + b - a) return a + (to - acc); acc += b - a; } return SEGS[SEGS.length - 1][1]; }
 export function render(ctx, to) { renderStory(ctx, mapT(to)); if (to > OUT_DUR - 0.35) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = `rgba(0,0,0,${clamp((to - (OUT_DUR - 0.35)) / 0.3, 0, 1)})`; ctx.fillRect(0, 0, W, H); } }
