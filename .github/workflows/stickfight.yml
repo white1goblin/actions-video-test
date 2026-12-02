@@ -37,7 +37,7 @@ jobs:
           A=$(( ${{ matrix.shard }} * ${{ inputs.per }} )); B=$(( A + ${{ inputs.per }} - 1 )); T=$(( ${{ inputs.total }} - 1 )); [ $B -gt $T ] && B=$T
           echo "A=$A B=$B"; node runner/gv/render.mjs out $A $B
           ls out | wc -l
-          ffmpeg -v error -y -framerate 60 -start_number $A -i out/f%05d.jpg -frames:v $(( B - A + 1 )) -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -r 60 seg.mp4
+          ffmpeg -v error -y -framerate 60 -start_number $A -i out/f%05d.jpg -frames:v $(( B - A + 1 )) -c:v libx264 -preset slow -tune animation -crf 14 -pix_fmt yuv420p -r 60 seg.mp4
           mkdir -p segs && mv seg.mp4 segs/seg-$(printf %03d ${{ matrix.shard }}).mp4
           # sanity: frame mean brightness of first frame must not be black
           ffmpeg -v error -i segs/*.mp4 -vf "select=eq(n\,30),signalstats,metadata=print:key=lavfi.signalstats.YAVG" -f null - 2>&1 | tail -2

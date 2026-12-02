@@ -169,7 +169,7 @@ function renderStory(ctx, t) {
   F.blackFlash(ctx, 380, -400, t - 25.5, 1.4);
   // rasenshuriken
   let rsX = null, rsY = null; if (t > 26.6 && t < 28.82) { const hp = n.J.hF; let x = hp[0], y = hp[1] - 150; const s = 0.95 * EASE.o(clamp((t - 26.6) / 1.0, 0, 1));
-    if (t > 28.05) { const u = EASE.ii(clamp((t - 28.05) / 0.75, 0, 1)); x = lerp(760 - 90, 470, u); y = lerp(-500, -400, u); } rsX = x; rsY = y; F.rasenshuriken(ctx, x, y, s, t); }
+    if (t > 28.05) { const u = EASE.ii(clamp((t - 28.05) / 0.75, 0, 1)); x = lerp(760 - 90, 470, u); y = lerp(-500, -400, u); } rsX = x; rsY = y; glow(ctx, x, y, 260 * s, '255,200,70', 0.9); ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { ctx.strokeStyle = `rgba(255,${190 + i * 20},80,.85)`; ctx.lineWidth = 7 - i * 1.5; ctx.beginPath(); ctx.ellipse(x, y, 150 * s, 46 * s, t * (3 + i) + i * 1.05, 0, TAU); ctx.stroke(); } ctx.restore(); F.sparks(ctx, x, y, (t * 2) % 0.5, 10, Math.floor(t * 4), '255,220,120', 500, 200, 0.8 * s); F.football(ctx, x, y, 78 * s, t, 1, 22); }
   // red
   if (t > 27.6 && t < 28.82) { const hp = g.J.hF; let x = hp[0] + 40, y = hp[1]; if (t > 28.55) { const u = EASE.i(clamp((t - 28.55) / 0.27, 0, 1)); x = lerp(x, 470, u); y = lerp(y, -400, u); } F.redOrb(ctx, x, y, 22 + 10 * Math.sin(t * 20), t); F.football(ctx, x, y, 20, t, 1, 18); }
   // collision explosion
@@ -210,7 +210,7 @@ function texts(ctx, t) {
   F.shout(ctx, 'POWER SHOT', null, W / 2, Y, t - 16.55, 0.9, '#ffd8d0', 'rgba(255,50,40,1)', 110);
   F.shout(ctx, 'GOAT MODE', 'ARGENTINA AWAKENS', W / 2, Y, t - 19.7, 1.6, '#ffe08a', 'rgba(255,180,40,1)', 120);
   F.shout(ctx, 'KNUCKLEBALL', 'FREE-KICK FIST', W / 2, Y, t - 25.5, 1.1, '#ff3030', 'rgba(0,0,0,1)', 108);
-  F.shout(ctx, "BALLON D'OR", 'SHURIKEN!', W / 2, Y, t - 27.0, 1.1, '#fff1b8', 'rgba(255,200,60,1)', 104);
+  F.shout(ctx, "BALLON D'OR", 'GOLDEN STRIKE!', W / 2, Y, t - 27.0, 1.1, '#fff1b8', 'rgba(255,200,60,1)', 104);
   F.shout(ctx, 'CR7 FIREBALL', null, W / 2, Y, t - 28.2, 1.0, '#ffd0c8', 'rgba(255,40,30,1)', 100);
   F.shout(ctx, 'CR7', 'FULL POWER', W / 2, Y, t - 32.0, 1.6, '#ffffff', 'rgba(255,60,60,1)', 150);
   F.shout(ctx, 'SIUUU', 'INFINITE STADIUM', W / 2, Y, t - 34.2, 1.8, '#ffffff', 'rgba(255,80,60,1)', 170);

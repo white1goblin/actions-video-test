@@ -10,6 +10,6 @@ await pg.goto(`http://localhost:${srv.address().port}/index.html`);await pg.wait
 const err=await pg.evaluate(()=>window.err);if(err){console.log('ERR',err);process.exit(1);}
 const t0=Date.now();let n=0;
 for(let f=+A;f<=+B;f++){const fn=path.join(outdir,`f${String(f).padStart(5,'0')}.jpg`);if(fs.existsSync(fn))continue;
- const d=await pg.evaluate((f)=>{window.renderAt(f);return document.getElementById('c').toDataURL('image/jpeg',0.93);},f);
+ const d=await pg.evaluate((f)=>{window.renderAt(f);return document.getElementById('c').toDataURL('image/jpeg',0.97);},f);
  fs.writeFileSync(fn,Buffer.from(d.split(',')[1],'base64'));n++;}
 console.log(`done ${n} frames ${((Date.now()-t0)/Math.max(1,n)/1000).toFixed(3)} s/frame`);await b.close();srv.close();
