@@ -203,19 +203,19 @@ function post(ctx, t) {
 }
 function texts(ctx, t) {
   const Y = 360;
-  F.caption(ctx, '"What are you looking at, fool?"', 1500, t - 3.4, 1.9, '#bfe6ff');
-  F.shout(ctx, 'DRIBBLE', 'CLONE DRIBBLE!', W / 2, Y, t - 5.05, 1.6, '#e8f6ff', 'rgba(110,200,255,1)', 130);
-  F.shout(ctx, 'UNTOUCHABLE', 'CR7 DEFENSE', W / 2, Y, t - 12.85, 1.0, '#ffe6e0', 'rgba(255,70,60,1)', 104);
-  F.shout(ctx, 'GOLDEN BALL', 'LA PULGA SPECIAL', W / 2, Y, t - 15.2, 1.0, '#fff3c0', 'rgba(255,200,60,1)', 104);
-  F.shout(ctx, 'POWER SHOT', null, W / 2, Y, t - 16.55, 0.9, '#ffd8d0', 'rgba(255,50,40,1)', 110);
-  F.shout(ctx, 'GOAT MODE', 'ARGENTINA AWAKENS', W / 2, Y, t - 19.7, 1.6, '#ffe08a', 'rgba(255,180,40,1)', 120);
-  F.shout(ctx, 'KNUCKLEBALL', 'FREE-KICK FIST', W / 2, Y, t - 25.5, 1.1, '#ff3030', 'rgba(0,0,0,1)', 108);
-  F.shout(ctx, "BALLON D'OR", 'GOLDEN STRIKE!', W / 2, Y, t - 27.0, 1.1, '#fff1b8', 'rgba(255,200,60,1)', 104);
-  F.shout(ctx, 'CR7 FIREBALL', null, W / 2, Y, t - 28.2, 1.0, '#ffd0c8', 'rgba(255,40,30,1)', 100);
-  F.shout(ctx, 'CR7', 'FULL POWER', W / 2, Y, t - 32.0, 1.6, '#ffffff', 'rgba(255,60,60,1)', 150);
-  F.shout(ctx, 'SIUUU', 'INFINITE STADIUM', W / 2, Y, t - 34.2, 1.8, '#ffffff', 'rgba(255,80,60,1)', 170);
-  F.caption(ctx, '"I am the best."', 1500, t - 36.3, 1.9, '#ffd0c8');
-  F.caption(ctx, '"Go away, fool!"', 1500, t - 20.9, 1.3, '#bfe6ff');
+//  F.caption(ctx, '"What are you looking at, fool?"', 1500, t - 3.4, 1.9, '#bfe6ff');
+//  F.shout(ctx, 'DRIBBLE', 'CLONE DRIBBLE!', W / 2, Y, t - 5.05, 1.6, '#e8f6ff', 'rgba(110,200,255,1)', 130);
+//  F.shout(ctx, 'UNTOUCHABLE', 'CR7 DEFENSE', W / 2, Y, t - 12.85, 1.0, '#ffe6e0', 'rgba(255,70,60,1)', 104);
+//  F.shout(ctx, 'GOLDEN BALL', 'LA PULGA SPECIAL', W / 2, Y, t - 15.2, 1.0, '#fff3c0', 'rgba(255,200,60,1)', 104);
+//  F.shout(ctx, 'POWER SHOT', null, W / 2, Y, t - 16.55, 0.9, '#ffd8d0', 'rgba(255,50,40,1)', 110);
+//  F.shout(ctx, 'GOAT MODE', 'ARGENTINA AWAKENS', W / 2, Y, t - 19.7, 1.6, '#ffe08a', 'rgba(255,180,40,1)', 120);
+//  F.shout(ctx, 'KNUCKLEBALL', 'FREE-KICK FIST', W / 2, Y, t - 25.5, 1.1, '#ff3030', 'rgba(0,0,0,1)', 108);
+//  F.shout(ctx, "BALLON D'OR", 'GOLDEN STRIKE!', W / 2, Y, t - 27.0, 1.1, '#fff1b8', 'rgba(255,200,60,1)', 104);
+//  F.shout(ctx, 'CR7 FIREBALL', null, W / 2, Y, t - 28.2, 1.0, '#ffd0c8', 'rgba(255,40,30,1)', 100);
+//  F.shout(ctx, 'CR7', 'FULL POWER', W / 2, Y, t - 32.0, 1.6, '#ffffff', 'rgba(255,60,60,1)', 150);
+//  F.shout(ctx, 'SIUUU', 'INFINITE STADIUM', W / 2, Y, t - 34.2, 1.8, '#ffffff', 'rgba(255,80,60,1)', 170);
+//  F.caption(ctx, '"I am the best."', 1500, t - 36.3, 1.9, '#ffd0c8');
+//  F.caption(ctx, '"Go away, fool!"', 1500, t - 20.9, 1.3, '#bfe6ff');
 }
 
 // ================= HOOK =================
@@ -233,11 +233,11 @@ function hook(ctx, t) {
   // diagonal lightning seam
   ctx.save(); ctx.globalCompositeOperation = 'lighter'; F.bolt(ctx, -20, 1064, W + 20, 856, Math.floor(t * 20), 8, '200,220,255', '255,255,255', 0.06); ctx.restore();
   // names + VS
-  F.shout(ctx, null, 'CRISTIANO RONALDO', 330, 800, t - 0.35, 2.1, '#fff', 'rgba(255,60,60,1)', 104);
-  F.shout(ctx, null, 'LIONEL MESSI', 740, 1130, t - 0.5, 1.95, '#fff', 'rgba(110,200,255,1)', 120);
+  F.shout(ctx, null, 'RONALDO', 540, 800, t - 0.35, 2.1, '#fff', 'rgba(255,60,60,1)', 390);
+  F.shout(ctx, null, 'MESSI', 540, 1150, t - 0.5, 1.95, '#fff', 'rgba(110,200,255,1)', 470);
   const vu = clamp((t - 0.7) / 0.2, 0, 1); if (vu > 0) { ctx.save(); ctx.translate(W / 2, 962); const s = lerp(3, 1, EASE.oo(vu)); ctx.scale(s, s); ctx.rotate(-0.18); ctx.font = '220px MB'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.shadowColor = 'rgba(255,40,40,1)'; ctx.shadowBlur = 50; ctx.lineWidth = 22; ctx.strokeStyle = '#000'; ctx.strokeText('VS', 0, 0); ctx.fillStyle = lg(ctx, 0, -100, 0, 100, [[0, '#fff'], [0.5, '#ffd34a'], [1, '#ff3a1a']]); ctx.fillText('VS', 0, 0); ctx.restore(); }
-  F.shout(ctx, null, 'WHO WINS?', W / 2, 1640, t - 1.3, 1.1, '#fff', 'rgba(255,255,255,1)', 140);
+  F.shout(ctx, null, 'WHO WINS?', W / 2, 1640, t - 1.3, 1.1, '#fff', 'rgba(255,255,255,1)', 250);
   if (t > 0.03 && t < 0.15) { ctx.fillStyle = `rgba(255,255,255,${0.6 * (1 - (t - 0.03) / 0.12)})`; ctx.fillRect(0, 0, W, H); }
   if (t > 2.25) { ctx.fillStyle = `rgba(255,255,255,${(t - 2.25) / 0.15})`; ctx.fillRect(0, 0, W, H); }
 }
@@ -278,14 +278,14 @@ function space(ctx, t) {
   // purple impact on earth glow
   if (t > 44.3 && t < 46.2) { const ec = toS([0, 2200 - 1250]); glow(ctx, ec[0], ec[1], 500 * cam.z / 0.4, '200,120,255', 0.8 * (1 - (t - 44.3) / 1.9)); }
   post(ctx, t);
-  F.shout(ctx, 'SUPERNOVA', 'FREE KICK OF THE GODS', W / 2, 330, t - 42.2, 1.9, '#ffe0f0', 'rgba(255,60,120,1)', 140);
-  F.caption(ctx, 'POWER SHOT  +  CR7 FIREBALL', 1500, t - 39.4, 2.0, '#ffe0e0');
-  F.shout(ctx, 'GOOOAL!', 'MESSI IS FINISHED', W / 2, 330, t - 44.3, 1.6, '#ffffff', 'rgba(255,60,60,1)', 150);
+//  F.shout(ctx, 'SUPERNOVA', 'FREE KICK OF THE GODS', W / 2, 330, t - 42.2, 1.9, '#ffe0f0', 'rgba(255,60,120,1)', 140);
+//  F.caption(ctx, 'POWER SHOT  +  CR7 FIREBALL', 1500, t - 39.4, 2.0, '#ffe0e0');
+//  F.shout(ctx, 'GOOOAL!', 'MESSI IS FINISHED', W / 2, 330, t - 44.3, 1.6, '#ffffff', 'rgba(255,60,60,1)', 150);
   
-  F.caption(ctx, 'Throughout heaven and earth,', 1460, t - 52.0, 3.6, '#e6f4ff'); F.caption(ctx, 'I alone am the GOAT.', 1530, t - 52.0, 3.6, '#e6f4ff');
-  F.shout(ctx, 'SIUUUUU!', null, W / 2, 330, t - 55.6, 1.6, '#ffffff', 'rgba(255,60,60,1)', 150);
-  if (t > 57.2) { const u = EASE.oo(clamp((t - 57.2) / 0.4, 0, 1)); ctx.save(); ctx.translate(W / 2, 420); ctx.scale(lerp(2.4, 1, u), lerp(2.4, 1, u)); ctx.globalAlpha = u; ctx.font = '150px MB'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(255,60,60,1)'; ctx.shadowBlur = 50; ctx.lineWidth = 16; ctx.strokeStyle = '#000'; ctx.strokeText('RONALDO', 0, -80); ctx.strokeText('WINS', 0, 80); ctx.fillStyle = lg(ctx, 0, -160, 0, 160, [[0, '#ffffff'], [1, '#ff8f8f']]); ctx.fillText('RONALDO', 0, -80); ctx.fillText('WINS', 0, 80); ctx.restore();
-    F.caption(ctx, 'Who should Ronaldo face next?', 1500, t - 57.8, 2.3, '#ffffff'); }
+//  F.caption(ctx, 'Throughout heaven and earth,', 1460, t - 52.0, 3.6, '#e6f4ff'); F.caption(ctx, 'I alone am the GOAT.', 1530, t - 52.0, 3.6, '#e6f4ff');
+//  F.shout(ctx, 'SIUUUUU!', null, W / 2, 330, t - 55.6, 1.6, '#ffffff', 'rgba(255,60,60,1)', 150);
+//  if (t > 57.2) { const u = EASE.oo(clamp((t - 57.2) / 0.4, 0, 1)); ctx.save(); ctx.translate(W / 2, 420); ctx.scale(lerp(2.4, 1, u), lerp(2.4, 1, u)); ctx.globalAlpha = u; ctx.font = '150px MB'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+//    ctx.shadowColor = 'rgba(255,60,60,1)'; ctx.shadowBlur = 50; ctx.lineWidth = 16; ctx.strokeStyle = '#000'; ctx.strokeText('RONALDO', 0, -80); ctx.strokeText('WINS', 0, 80); ctx.fillStyle = lg(ctx, 0, -160, 0, 160, [[0, '#ffffff'], [1, '#ff8f8f']]); ctx.fillText('RONALDO', 0, -80); ctx.fillText('WINS', 0, 80); ctx.restore();
+//    F.caption(ctx, 'Who should Ronaldo face next?', 1500, t - 57.8, 2.3, '#ffffff'); }
   if (t > 59.75) { ctx.fillStyle = `rgba(0,0,0,${(t - 59.75) / 0.25})`; ctx.fillRect(0, 0, W, H); }
 }

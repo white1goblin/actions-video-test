@@ -142,7 +142,7 @@ export function shout(ctx, jp, en, x, y, age, dur, col = '#ffffff', glowc = 'rgb
   const sc = lerp(2.2, 1, EASE.oo(u)) * (1 + age * 0.03); ctx.save(); ctx.globalAlpha = u * out; ctx.translate(x + (age < 0.25 ? (hash(Math.floor(age * 60)) - 0.5) * 16 : 0), y); ctx.scale(sc, sc);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   if (jp) { ctx.font = `900 ${size}px JP`; ctx.shadowColor = glowc; ctx.shadowBlur = 40; ctx.lineWidth = 14; ctx.strokeStyle = 'rgba(0,0,10,.95)'; ctx.strokeText(jp, 0, 0); ctx.fillStyle = col; ctx.fillText(jp, 0, 0); ctx.shadowBlur = 0; }
-  if (en) { ctx.font = `${Math.round(size * 0.42)}px MB`; ctx.lineWidth = 8; ctx.strokeStyle = 'rgba(0,0,10,.9)'; const yy = jp ? size * 0.82 : 0; ctx.strokeText(en, 0, yy); ctx.fillStyle = '#fff'; ctx.fillText(en, 0, yy); }
+  if (en) { ctx.font = `${Math.round(size * 0.42)}px MB`; ctx.lineWidth = Math.max(8, size * 0.05); ctx.strokeStyle = 'rgba(0,0,10,.9)'; const yy = jp ? size * 0.82 : 0; ctx.strokeText(en, 0, yy); ctx.fillStyle = '#fff'; ctx.fillText(en, 0, yy); }
   ctx.restore();
 }
 export function caption(ctx, txt, y, age, dur, col = '#fff') { // subtitle style
