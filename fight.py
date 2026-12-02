@@ -7,11 +7,14 @@ usage:
   python fight.py info
 """
 import math, os, sys, random, json, subprocess
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import city
 from PIL import Image, ImageDraw, ImageFilter, ImageFont, ImageChops
 
 W, H = 1080, 1920
 SS = 2                      # supersampling for the main layer
-FPS = 30
+FPS = 60
+MB = 3   # motion-blur subframes per frame
 GROUND = 1490
 BODY = 1.2
 MARGIN = 150
@@ -298,6 +301,7 @@ TRAILS = [
 DAMAGE = {'R': [(6.4, 25), (9.6, 18)], 'M': [(4.0, 4), (4.25, 4), (4.6, 22), (12.4, 100)]}
 SPEED = [(2.2, 3.1), (3.75, 3.95), (5.45, 5.95), (11.3, 11.75), (12.1, 12.35)]
 AURA = (10.4, 11.85)
+STRIKES = [(0.5, 260), (11.75, 820), (12.42, 330), (15.1, 760)]
 SLOWMO = (11.6, 12.0)
 IMPACT_FRAME = (11.8, 11.835)
 
@@ -841,6 +845,145 @@ def draw_confetti(C, d, t):
                (X - ca * w + sa * h, Y - sa * w - ca * h), (X + ca * w + sa * h, Y + sa * w - ca * h)]
         d.polygon(pts, fill=col)
 
+
+# ---------------------------------------------------------------- super powers
+def power_level(who, t):
+    k = 0.0
+    if AURA[0] < t < AURA[1]:
+        u = (t - AURA[0]) / (AURA[1] - AURA[0])
+        k = smooth(clamp(u * 2.5, 0, 1)) * (1 if u < 0.92 else (1 - u) / 0.08)
+    for ti, w, j, pw, col in IMPACTS:
+        if w == who and pw >= 3:
+            dt = ti - t
+            if -0.15 < dt < 0.5:
+                k = max(k, 0.75 * (1 - abs(dt - 0.15) / 0.35) if dt > -0.15 else 0)
+    if who == 'R' and 15.1 < t < 20.4:   # victory flame
+        k = max(k, 0.55 * smooth(clamp((t - 15.1) / 0.6, 0, 1)))
+    return clamp(k, 0, 1)
+
+def draw_flames(C, d, g, t, J, kit, k):
+    fr = int(t * 60)
+    rnd = random.Random(fr * 13 + (1 if kit is MESSI else 0))
+    pts = ['hip', 'neck', 'head', 'handF', 'handB', 'footF', 'footB', 'kneeF', 'kneeB', 'sh', 'elbowF', 'elbowB']
+    hot = tuple(min(255, int(c * 0.6 + 120)) for c in kit.glow)
+    for n in range(int(34 * k)):
+        p = J[rnd.choice(pts)]
+        x = p[0] + rnd.uniform(-30, 30); y = p[1] + rnd.uniform(-20, 30)
+        hgt = rnd.uniform(60, 170) * (0.6 + 0.6 * k) * BODY
+        wid = rnd.uniform(14, 30) * BODY
+        sway = math.sin(t * 18 + n) * 22
+        base_l, base_r = (x - wid, y), (x + wid, y)
+        tip = (x + sway, y - hgt)
+        mid_l = (x - wid * 0.8 + sway * 0.3, y - hgt * 0.45); mid_r = (x + wid * 0.8 + sway * 0.3, y - hgt * 0.45)
+        poly = [C.P(base_l), C.P(mid_l), C.P(tip), C.P(mid_r), C.P(base_r), C.P((x, y + wid * 0.6))]
+        d.polygon(poly, fill=kit.glow + (int(110 * k),))
+        core = [C.P((x - wid * 0.4, y)), C.P((x + sway * 0.6, y - hgt * 0.6)), C.P((x + wid * 0.4, y))]
+        d.polygon(core, fill=hot + (int(170 * k),))
+        gx, gy = C.G((x, y - hgt * 0.3)); gr = C.gs(wid * 2.2)
+        g.ellipse([gx - gr, gy - gr * 1.6, gx + gr, gy + gr], fill=tuple(int(c * 0.35 * k) for c in kit.glow))
+    # embers rising
+    for n in range(int(30 * k)):
+        rr = random.Random(n * 977 + (5 if kit is MESSI else 0))
+        ph = rr.uniform(0, 1); sp = rr.uniform(0.6, 1.4)
+        u = (t * sp + ph) % 1.0
+        x = J['hip'][0] + rr.uniform(-160, 160) + math.sin(t * 4 + n) * 20
+        y = GROUND - u * 750
+        r = C.s(rr.uniform(3, 6) * (1 - u))
+        X, Y = C.P((x, y))
+        d.ellipse([X - r, Y - r, X + r, Y + r], fill=hot + (int(255 * k * (1 - u)),))
+        gx, gy = C.G((x, y)); gr = C.gs(10)
+        g.ellipse([gx - gr, gy - gr, gx + gr, gy + gr], fill=tuple(int(c * k * (1 - u)) for c in kit.glow))
+
+def draw_arcs(C, d, g, t, J, kit, k):
+    fr = int(t * 60)
+    rnd = random.Random(fr * 31 + (9 if kit is MESSI else 3))
+    names = ['head', 'handF', 'handB', 'footF', 'footB', 'hip', 'neck']
+    for n in range(int(7 * k) + 1):
+        a = J[rnd.choice(names)]
+        ang = rnd.uniform(0, 2 * math.pi); ln = rnd.uniform(90, 240) * BODY
+        b = (a[0] + math.cos(ang) * ln, a[1] + math.sin(ang) * ln * 0.8)
+        pts = [a]
+        for s_ in range(1, 7):
+            u = s_ / 7
+            pts.append((lerp(a[0], b[0], u) + rnd.uniform(-22, 22), lerp(a[1], b[1], u) + rnd.uniform(-22, 22)))
+        pts.append(b)
+        sp = [C.P(p) for p in pts]
+        d.line(sp, fill=kit.glow + (int(230 * k),), width=max(1, int(C.s(7))), joint='curve')
+        d.line(sp, fill=(255, 255, 255, int(255 * k)), width=max(1, int(C.s(2.5))), joint='curve')
+        g.line([C.G(p) for p in pts], fill=tuple(int(c * k) for c in kit.glow), width=max(1, int(C.gs(26))))
+
+def draw_power_ring(C, d, g, t, J, kit, k):
+    x = J['hip'][0]
+    for n in range(3):
+        u = ((t * 2.2) + n / 3) % 1.0
+        rx = (90 + 330 * u) * BODY; ry = rx * 0.26
+        X, Y = C.P((x, GROUND + 4)); RX, RY = C.s(rx), C.s(ry)
+        a = int(230 * k * (1 - u))
+        d.ellipse([X - RX, Y - RY, X + RX, Y + RY], outline=kit.glow + (a,), width=max(1, int(C.s(6 * (1 - u) + 1))))
+        gx, gy = C.G((x, GROUND + 4))
+        g.ellipse([gx - C.gs(rx), gy - C.gs(ry), gx + C.gs(rx), gy + C.gs(ry)], outline=tuple(int(c * k * (1 - u)) for c in kit.glow), width=max(1, int(C.gs(18))))
+    # light pillar
+    X0, Y0 = C.P((x - 120, GROUND)); X1, Y1 = C.P((x + 120, -200))
+    pil = [(X0 + (X1 - X0) * 0.3, Y0), ((X0 + X1) / 2 - C.s(30), Y1), ((X0 + X1) / 2 + C.s(30), Y1), (X1 - (X1 - X0) * 0.3, Y0)]
+    gx0, gy0 = C.G((x, GROUND)); gx1, gy1 = C.G((x, -200))
+    g.polygon([(gx0 - C.gs(70), gy0), (gx1 - C.gs(18), gy1), (gx1 + C.gs(18), gy1), (gx0 + C.gs(70), gy0)], fill=tuple(int(c * 0.35 * k) for c in kit.glow))
+
+def draw_shockwaves(C, d, g, t):
+    for i, (ti, who, j, pw, col) in enumerate(IMPACTS):
+        dt = t - ti
+        if pw < 2 or not (0 <= dt < 0.7): continue
+        u = dt / 0.7
+        x, y = impact_pos(i)
+        # floor shockwave
+        rx = (80 + (260 + 120 * pw) * ease_out(u)); ry = rx * 0.27
+        X, Y = C.P((x, GROUND + 4))
+        a = int(255 * (1 - u))
+        d.ellipse([X - C.s(rx), Y - C.s(ry), X + C.s(rx), Y + C.s(ry)], outline=col + (a,), width=max(1, int(C.s(10 * (1 - u) + 1))))
+        # air ring (distortion look)
+        r = C.s((60 + 140 * pw) * ease_out(u))
+        X, Y = C.P((x, y))
+        d.ellipse([X - r, Y - r * 0.9, X + r, Y + r * 0.9], outline=(255, 255, 255, int(120 * (1 - u))), width=max(1, int(C.s(18 * (1 - u) + 1))))
+    # ground cracks with glowing lava/energy that cool down
+    for i, (ti, who, j, pw, col) in enumerate(IMPACTS):
+        dt = t - ti
+        if pw < 3 or not (0 <= dt < 2.2): continue
+        k = 1 - dt / 2.2
+        grow = ease_out(clamp(dt / 0.25, 0, 1))
+        x = impact_pos(i)[0]
+        rnd = random.Random(i * 7 + 1)
+        for n in range(7 + pw):
+            ang = rnd.uniform(0, 2 * math.pi)
+            px, py = x, GROUND + 6
+            pts = [(px, py)]
+            L = rnd.uniform(110, 240) * (0.6 + 0.15 * pw) * grow
+            for s_ in range(5):
+                ang += rnd.uniform(-0.5, 0.5)
+                px += math.cos(ang) * L / 5; py += math.sin(ang) * L / 5 * 0.28
+                pts.append((px, py))
+            sp = [C.P(p) for p in pts]
+            d.line(sp, fill=(10, 8, 14, int(255 * min(1, k * 2))), width=max(1, int(C.s(7))), joint='curve')
+            hotc = tuple(min(255, int(c * 0.7 + 90)) for c in col)
+            d.line(sp, fill=hotc + (int(255 * k),), width=max(1, int(C.s(3))), joint='curve')
+            g.line([C.G(p) for p in pts], fill=tuple(int(c * k) for c in col), width=max(1, int(C.gs(14))))
+        # debris chunks
+        for n in range(6 + 2 * pw):
+            vx = rnd.uniform(-380, 380); vy = rnd.uniform(-900, -500)
+            px = x + vx * dt; py = GROUND + vy * dt + 1600 * dt * dt
+            if py > GROUND + 10: continue
+            X, Y = C.P((px, py)); r = C.s(rnd.uniform(6, 14))
+            rot = dt * rnd.uniform(5, 15)
+            d.regular_polygon((X, Y, r), 4, rotation=math.degrees(rot), fill=(60, 54, 76))
+
+def draw_afterimages(C, d, t):
+    for t0, t1, who, j in TRAILS:
+        if not (t0 <= t <= t1 + 0.06): continue
+        kit = RONALDO if who == 'R' else MESSI
+        for n, lag in enumerate((0.12, 0.08, 0.04)):
+            tt = t - lag
+            if tt < t0 - 0.05: continue
+            Jg = joints(who, tt)
+            draw_fighter(C, d, Jg, kit, mono=kit.glow + (22 + 18 * n,))
+
 # ---------------------------------------------------------------- UI (final res)
 def text_img(txt, fname, size, fill, stroke, sw, shadow=True):
     fnt = font(fname, size)
@@ -971,15 +1114,7 @@ def render(t):
     if _BG is None:
         _BG = make_background()
     C = Canvas(t)
-    # background crop
-    bx0 = (C.x0 + MARGIN) * SS; by0 = (C.y0 + MARGIN) * SS
-    bw, bh = W / C.z * SS, H / C.z * SS
-    box = (bx0, by0, bx0 + bw, by0 + bh)
-    if abs(C.z - 1) < 1e-4:
-        ix, iy = int(round(bx0)), int(round(by0))
-        img = _BG.crop((ix, iy, ix + W * SS, iy + H * SS))
-    else:
-        img = _BG.resize((W * SS, H * SS), Image.BILINEAR, box=box)
+    img = city.compose(C, font, t)
     glow = Image.new('RGB', (W // 2, H // 2))
     g = ImageDraw.Draw(glow)
     d = ImageDraw.Draw(img, 'RGBA')
@@ -996,16 +1131,21 @@ def render(t):
             d.line([(X, Y), (X + math.cos(a) * C.s(1600), Y + math.sin(a) * C.s(1600))], fill=(8, 8, 8), width=int(C.s(3 + (k % 3) * 3)))
         out = img.resize((W, H), Image.LANCZOS)
         return out
-    draw_boards(C, d, t)
-    boost = 1 + 4 * (t > 12.4) + 3 * (t > 15.0)
-    draw_crowd_flashes(C, d, g, t, boost)
+    city.lightning(C, d, g, t, STRIKES)
     draw_speedlines(C, d, t)
     draw_shadow(C, d, JR); draw_shadow(C, d, JM)
-    # rim glow
+    # rim glow + super powers
     kR = draw_aura(C, d, g, t, JR, RONALDO)
     kM = draw_aura(C, d, g, t, JM, MESSI)
     if kR == 0: draw_glow_fighter(C, g, JR, tuple(int(c * 0.45) for c in RONALDO.glow))
     if kM == 0: draw_glow_fighter(C, g, JM, tuple(int(c * 0.45) for c in MESSI.glow))
+    pR, pM = power_level('R', t), power_level('M', t)
+    if pR > 0.02: draw_power_ring(C, d, g, t, JR, RONALDO, pR); draw_flames(C, d, g, t, JR, RONALDO, pR)
+    if pM > 0.02: draw_power_ring(C, d, g, t, JM, MESSI, pM); draw_arcs(C, d, g, t, JM, MESSI, pM)
+    if AURA[0] < t < AURA[1]:
+        draw_arcs(C, d, g, t, JR, RONALDO, pR * 0.6); draw_flames(C, d, g, t, JM, MESSI, pM * 0.5)
+    draw_shockwaves(C, d, g, t)
+    draw_afterimages(C, d, t)
     draw_trails(C, d, g, t)
     attacker_front = 'R'
     for t0, t1, who, j in TRAILS:
@@ -1017,6 +1157,7 @@ def render(t):
     draw_ball(C, d, g, t)
     draw_impacts(C, d, g, t)
     draw_confetti(C, d, t)
+    city.draw_rain(C, d, t, C.P)
     out = img.resize((W, H), Image.LANCZOS)
     glow = glow.filter(ImageFilter.GaussianBlur(9)).resize((W, H), Image.BILINEAR)
     out = ImageChops.add(out, glow)
@@ -1113,12 +1254,24 @@ def audio(path):
 def frame_time(i):
     return v2a(i / FPS)
 
+def render_frame(i):
+    import numpy as np
+    t = frame_time(i)
+    if MB <= 1 or IMPACT_FRAME[0] - 0.05 <= t <= IMPACT_FRAME[1] + 0.05:
+        return render(t)
+    acc = None
+    for k in range(MB):
+        v = (i + (k / MB - 0.5) * 0.5) / FPS   # 180-degree shutter centred on the frame
+        a = np.asarray(render(v2a(max(0.0, v))), dtype=np.float32)
+        acc = a if acc is None else acc + a
+    return Image.fromarray((acc / MB + 0.5).astype(np.uint8))
+
 if __name__ == '__main__':
     mode = sys.argv[1]
     if mode == 'info':
         print(json.dumps({'frames': NFRAMES, 'duration': DURATION}))
     elif mode == 'still':
-        i = int(sys.argv[2]); render(frame_time(i)).save(sys.argv[3])
+        i = int(sys.argv[2]); render_frame(i).save(sys.argv[3])
     elif mode == 'atime':  # render at an animation time
         render(float(sys.argv[2])).save(sys.argv[3])
     elif mode == 'frames':
@@ -1129,7 +1282,7 @@ if __name__ == '__main__':
         import time
         st = time.time()
         for i in range(a, b):
-            p.stdin.write(render(frame_time(i)).tobytes())
+            p.stdin.write(render_frame(i).tobytes())
             if (i - a) % 10 == 0:
                 print(f'frame {i} ({time.time() - st:.1f}s)', flush=True)
         p.stdin.close(); p.wait()
