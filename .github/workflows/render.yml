@@ -1,0 +1,52 @@
+name: Render stickman fight
+
+on:
+  push:
+    paths: ['fight.py', '.github/workflows/render.yml']
+  workflow_dispatch:
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        part: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pillow numpy && sudo apt-get install -y ffmpeg >/dev/null
+      - name: Render part ${{ matrix.part }}
+        run: |
+          N=$(python fight.py info | python -c "import sys,json;print(json.load(sys.stdin)['frames'])")
+          C=$(( (N + 19) / 20 ))
+          A=$(( ${{ matrix.part }} * C )); B=$(( A + C ))
+          python fight.py frames $A $B part_$(printf %02d ${{ matrix.part }}).mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: part-${{ matrix.part }}
+          path: part_*.mp4
+          retention-days: 3
+
+  merge:
+    needs: render
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: pip install pillow numpy && sudo apt-get install -y ffmpeg >/dev/null
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'part-*', merge-multiple: true }
+      - name: Concatenate + audio
+        run: |
+          ls part_*.mp4 | sort | sed "s/^/file '/;s/$/'/" > list.txt
+          ffmpeg -y -loglevel error -f concat -safe 0 -i list.txt -c copy video.mp4
+          python fight.py audio audio.wav
+          ffmpeg -y -loglevel error -i video.mp4 -i audio.wav -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart ronaldo_vs_messi.mp4
+          ls -lh ronaldo_vs_messi.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ronaldo-vs-messi
+          path: ronaldo_vs_messi.mp4
