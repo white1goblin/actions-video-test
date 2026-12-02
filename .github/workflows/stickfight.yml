@@ -30,7 +30,7 @@ jobs:
         run: |
           cd runner && npm install --no-audit --no-fund --loglevel=error
           npx playwright install --with-deps chromium
-          sudo apt-get install -y ffmpeg >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y ffmpeg >/dev/null
       - name: render
         run: |
           mkdir -p runner/gv && cp -r bundles/${{ inputs.bundle }}/. runner/gv/
@@ -56,7 +56,7 @@ jobs:
         with: { pattern: "seg-*", path: segs, merge-multiple: true }
       - name: concat + mux + publish to branch
         run: |
-          sudo apt-get install -y ffmpeg >/dev/null
+          sudo apt-get update -qq && sudo apt-get install -y ffmpeg >/dev/null
           ls segs | sort > l.txt; sed -i "s#^#file 'segs/#; s#\$#'#" l.txt; cat l.txt
           ffmpeg -v error -y -f concat -safe 0 -i l.txt -i bundles/${{ inputs.bundle }}/audio.m4a -map 0:v -map 1:a -c:v copy -c:a copy -shortest -movflags +faststart final.mp4
           ls -la final.mp4; ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate -of compact final.mp4

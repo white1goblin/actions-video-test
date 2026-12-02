@@ -42,7 +42,7 @@ export const POSES = {
   floatSign:{ lean: 0, hd: -4, hF: [54, -76], hB: [-10, 120], fF: [16, 180], fB: [-16, 174] },
   frozen:  { lean: -6, hd: -16, hF: [26, 112], hB: [-14, 118], fF: [20, 184], fB: [-20, 184] },
   point:   { lean: 2, hd: 0, hF: [150, -30], hB: [-8, 120], fF: [40, 184], fB: [-40, 184] },
-  siu:     { lean: -10, hd: -18, hF: [96, 80], hB: [-96, 80], fF: [96, 168], fB: [-96, 168] },
+  siu:     { lean: -16, hd: -30, hF: [44, 140], hB: [-58, 132], fF: [112, 166], fB: [-104, 168] },
   wipe:    { lean: 8, hd: 8, hF: [70, -140], hB: [-10, 120], fF: [30, 186], fB: [-30, 186] },
 };
 const PF = ['lean', 'hd']; const PV = ['hF', 'hB', 'fF', 'fB'];

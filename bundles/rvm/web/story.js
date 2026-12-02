@@ -26,7 +26,7 @@ const G = prep([
 const SPACE_G = prep([
   k(38.2, 'float', 0, -320, 1), k(38.9, 'float', 0, -330), k(39.3, 'twin', 0, -330, 1, 'o'), k(41.0, 'twin', 0, -330), k(41.8, ['twin', { hF: [100, 10], hB: [100, 20] }], 0, -330, 1, 'io'),
   k(42.4, ['palm', { hF: [120, 40], hB: [-10, 110] }], 0, -330, 1, 'o'), k(43.4, ['palm', { hF: [120, 40], hB: [-10, 110] }], 0, -330), k(43.6, ['palm', { hF: [80, 150], hB: [-10, 110] }], 0, -330, 1, 'oo'),
-  k(45, 'float', 0, -330), k(54.9, 'float', 0, -330), k(55.25, ['jump', { hF: [40, -60], hB: [-40, -60] }], 0, -420, 1, 'o'), k(55.55, ['siu', { hF: [60, -40], hB: [-60, -40] }], 0, -330, 1, 'i'), k(55.7, 'siu', 0, -320, 1, 'oo'), k(60, 'siu', 0, -320),
+  k(45, 'float', 0, -330), k(54.9, 'float', 0, -330), k(55.25, ['jump', { hF: [40, -60], hB: [-40, -60] }], 0, -420, 1, 'o'), k(55.4, ['jump', { hF: [-40, -60], hB: [40, -60] }], 0, -440, -1, 'o'), k(55.55, 'siu', 0, -330, 1, 'i'), k(55.7, 'siu', 0, -320, 1, 'oo'), k(60, 'siu', 0, -320),
 ]);
 const N = prep([
   k(0, 'jump', 300, -1500, -1), k(2.5, 'jump', 300, -1500, -1), k(2.9, 'land', 260, null, -1, 'i'), k(3.3, 'stance', 260), k(3.55, 'point', 260, null, -1, 'o'), k(4.5, 'point', 260), k(4.8, 'stance', 260),
@@ -55,7 +55,7 @@ const CL = [
   { ap: 5.95, poof: 8.6, K: prep([k(0, 'stance', 700, null, -1), k(7.85, 'crouch', 700), k(8.2, 'tuck', -560, -200, 1, 'io', 300), k(8.3, 'land', -560, null, 1, 'i'), k(8.45, 'punch', -410, null, 1, 'oo'), k(8.6, 'hurt', -420, null, 1, 'o')]) },
 ];
 // expression / state tracks
-const GX = { expr: [[0, 'smirk'], [12.75, 'grin'], [14.0, 'smirk'], [20.0, 'serious'], [23.0, 'smirk'], [25.2, 'shout'], [25.9, 'smirk'], [28.0, 'serious'], [29.6, 'smirk'], [31.8, 'grin'], [33.0, 'smirk'], [38.2, 'smirk'], [41.8, 'shout'], [43.0, 'serious'], [45, 'smirk'], [55.4, 'grin']],
+const GX = { expr: [[0, 'smirk'], [12.75, 'grin'], [14.0, 'smirk'], [20.0, 'serious'], [23.0, 'smirk'], [25.2, 'shout'], [25.9, 'smirk'], [28.0, 'serious'], [29.6, 'smirk'], [31.8, 'grin'], [33.0, 'smirk'], [38.2, 'smirk'], [41.8, 'shout'], [43.0, 'serious'], [45, 'smirk'], [55.4, 'shout']],
   blind: [[0, 'full'], [31.5, 'off']], glow: [[0, 0], [12.7, 0.3], [14.2, 0], [16.5, 0.6], [17.5, 0], [25.0, 0.8], [26.0, 0], [27.8, 0.7], [29.6, 0], [31.5, 1]],
   hand: [[0, 'fist'], [13.85, 'palm'], [14.4, 'fist'], [16.6, 'palm'], [17.0, 'fist'], [28.0, 'palm'], [29.9, 'fist'], [32.0, 'sign'], [35.2, 'fist'], [42.4, 'palm'], [45, 'fist']] };
 const NX = { expr: [[0, 'yell'], [2.9, 'angry'], [3.5, 'grin'], [4.7, 'angry'], [5.0, 'yell'], [6.2, 'angry'], [8.6, 'shock'], [9.2, 'angry'], [9.6, 'yell'], [11.2, 'pain'], [11.5, 'angry'], [12.75, 'yell'], [13.1, 'shock'], [13.9, 'pain'], [14.6, 'angry'], [15.25, 'yell'], [16.1, 'angry'], [16.8, 'shock'], [17.08, 'pain'], [18.6, 'angry'], [19.05, 'yell'], [21.4, 'angry'], [21.8, 'yell'], [22.9, 'pain'], [24.1, 'yell'], [24.6, 'angry'], [25.5, 'pain'], [26.4, 'angry'], [27.0, 'yell'], [28.9, 'pain'], [31.6, 'angry'], [33.8, 'shock']],
@@ -75,13 +75,13 @@ const CAM = [
   C(25.1, -60, -380, 1.5, 's'), C(25.42, -40, -380, 1.6, 'l'), C(25.5, 250, -360, 1.05, 's'), C(26.1, 450, -380, 0.8, 'o'),
   C(26.35, 740, -420, 1.25, 's'), C(27.9, 740, -460, 1.1, 'l'), C(28.0, 450, -420, 0.62, 's'), C(29.5, 470, -420, 0.6, 'l'), C(30.4, 480, -400, 0.66, 'io'),
   C(31.0, 200, -480, 1.9, 's'), C(31.9, 200, -480, 2.2, 'l'), C(32.0, 230, -420, 1.25, 's'), C(33.2, 300, -420, 0.95, 'io'), C(35.0, 500, -400, 0.85, 'io'), C(38.1, 650, -420, 1.15, 'io'),
-  C(38.2, 0, 0, 0.5, 's'), C(39.2, 0, -100, 0.6, 'io'), C(41.6, 0, -220, 1.0, 'io'), C(43.4, 0, -100, 0.62, 'io'), C(44.4, 0, 400, 0.45, 'o'), C(46.0, 0, 1700, 0.2, 'io'), C(50.8, 0, 1700, 0.18, 'l'),
+  C(38.2, 0, 0, 0.5, 's'), C(39.2, 0, -100, 0.6, 'io'), C(41.6, 0, -220, 1.0, 'io'), C(43.4, 0, -100, 0.62, 'io'), C(43.75, 30, 120, 0.95, 'io'), C(44.25, 30, 180, 1.0, 'l'), C(44.7, 0, 400, 0.45, 'o'), C(46.0, 0, 1700, 0.2, 'io'), C(50.8, 0, 1700, 0.18, 'l'),
   C(51.0, 0, -420, 1.15, 's'), C(60, 0, -400, 1.35, 'l'),
 ];
 const SHAKE = [[2.9, 22, 0.4], [7.15, 6, 0.15], [7.95, 8, 0.2], [8.55, 8, 0.2], [9.95, 6, 0.12], [10.15, 6, 0.12], [11.2, 10, 0.2], [12.1, 14, 0.25], [12.75, 4, 1.0], [13.9, 18, 0.3], [14.35, 8, 0.2],
   [15.85, 6, 1.0], [17.08, 26, 0.35], [17.95, 18, 0.3], [19.6, 30, 1.6], [21.8, 14, 0.2], [22.0, 8, 0.12], [22.15, 8, 0.12], [22.3, 8, 0.12], [22.9, 18, 0.25], [23.6, 22, 0.3], [23.85, 26, 0.4],
   [24.4, 34, 0.45], [25.5, 40, 0.6], [26.0, 20, 0.3], [27.0, 4, 1.1], [28.8, 60, 1.4], [33.2, 14, 0.8], [43.6, 20, 0.6], [44.3, 30, 1.6], [46.0, 60, 2.5]];
-const FLASH = [[2.9, 0.4, 0.2], [12.1, 0.3, 0.15], [13.9, 0.5, 0.2], [17.08, 0.6, 0.25], [19.6, 0.8, 0.35, '255,200,90'], [24.4, 0.9, 0.3], [25.5, 1, 0.35, '255,40,40'], [28.8, 1, 0.6], [33.2, 0.8, 0.5, '180,230,255'], [38.2, 1, 0.4, '200,230,255'], [44.3, 0.7, 0.5, '220,160,255'], [46.0, 0.85, 0.5, '255,240,220']];
+const FLASH = [[2.9, 0.4, 0.2], [12.1, 0.3, 0.15], [13.9, 0.5, 0.2], [17.08, 0.6, 0.25], [19.6, 0.8, 0.35, '255,200,90'], [24.4, 0.9, 0.3], [25.5, 1, 0.35, '255,40,40'], [28.8, 1, 0.6], [33.2, 0.35, 0.4, '180,230,255'], [38.2, 1, 0.4, '200,230,255'], [44.3, 0.7, 0.5, '220,160,255'], [46.0, 0.85, 0.5, '255,240,220']];
 const DECALS = [{ t: 2.9, x: 260, s: 1, seed: 1 }, { t: 17.95, x: 560, s: 0.9, seed: 2 }, { t: 19.6, x: 560, s: 1.6, seed: 3 }, { t: 23.85, x: 210, s: 1.3, seed: 4 }, { t: 26.0, x: 760, s: 1.0, seed: 5 }, { t: 28.8, x: 470, s: 2.2, seed: 6 }];
 // hits: [t, who-hand-key, x, y, scale, rgb]
 const HITS = [[7.15, -110, -330, 0.8], [7.72, -230, -420, 0.8], [7.95, -110, -440, 0.9], [8.5, -260, -420, 0.9], [9.95, -135, -400, 0.7, '255,200,120'], [10.15, -135, -390, 0.7, '255,200,120'], [10.35, -115, -260, 0.7],
@@ -109,7 +109,7 @@ function vel(K, t) { const a = sampleK(K, t), b = sampleK(K, t - 1 / 60); return
 function handTrail(K, t, key, n = 6) { const out = []; for (let i = 0; i < n; i++) { const tt = t - i / 120; out.push(solve(sampleK(K, tt))[key]); } return out; }
 
 // ================= RENDER =================
-export const SEGS = [[0,2.4],[2.4,6.6],[14.6,18.0],[19.0,22.2],[24.2,26.2],[26.5,31.5],[31.9,35.8],[36.2,37.4],[42.2,47.0],[55.2,59.2]];
+export const SEGS = [[0,2.4],[2.4,6.6],[6.6,14.6],[14.6,18.0],[19.0,26.2],[26.5,31.5],[31.9,35.8],[42.0,47.0],[52.0,59.2]];
 export const OUT_DUR = SEGS.reduce((a, s) => a + s[1] - s[0], 0);
 export function mapT(to) { let acc = 0; for (const [a, b] of SEGS) { if (to < acc + b - a) return a + (to - acc); acc += b - a; } return SEGS[SEGS.length - 1][1]; }
 export function render(ctx, to) { renderStory(ctx, mapT(to)); if (to > OUT_DUR - 0.35) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.fillStyle = `rgba(0,0,0,${clamp((to - (OUT_DUR - 0.35)) / 0.3, 0, 1)})`; ctx.fillRect(0, 0, W, H); } }
@@ -158,7 +158,7 @@ function renderStory(ctx, t) {
   // infinity stop
   if (t > 12.75 && t < 13.9) F.ripple(ctx, n.J.hF[0] - 22, n.J.hF[1], t - 12.75, 1.2);
   // rasengan
-  if (t > 14.75 && t < 16.95) { const r = 34 * EASE.o(clamp((t - 14.75) / 0.6, 0, 1)) * (t > 16.7 ? clamp((16.95 - t) / 0.25, 0, 1) : 1); const hp = n.J.hF; F.rasengan(ctx, hp[0] - 34, hp[1] - 4, r * 1.1, t, 0.7); F.football(ctx, hp[0] - 34, hp[1] - 4, r * 0.85, t, 1, 14); if (t > 15.85) { F.ripple(ctx, hp[0] - 70, hp[1], t - 15.85, 1.6); F.sparks(ctx, hp[0] - 60, hp[1], (t - 15.85) % 0.5, 14, Math.floor((t - 15.85) * 2), '170,220,255', 700, 400); } }
+  if (t > 14.75 && t < 16.95) { const r = 34 * EASE.o(clamp((t - 14.75) / 0.6, 0, 1)) * (t > 16.7 ? clamp((16.95 - t) / 0.25, 0, 1) : 1); const hp = n.J.hF; glow(ctx, hp[0] - 34, hp[1] - 4, r * 3.2, '255,210,90', 0.9); F.football(ctx, hp[0] - 34, hp[1] - 4, r * 1.15, t, 1, 14); if (t > 15.85) { F.ripple(ctx, hp[0] - 70, hp[1], t - 15.85, 1.6); F.sparks(ctx, hp[0] - 60, hp[1], (t - 15.85) % 0.5, 14, Math.floor((t - 15.85) * 2), '170,220,255', 700, 400); } }
   // blue
   if (t > 16.6 && t < 17.15) { const hp = g.J.hF; F.blueOrb(ctx, hp[0] + 40, hp[1], 26 + 16 * Math.sin((t - 16.6) * 12), t, clamp((17.15 - t) / 0.1, 0, 1)); }
   // kurama burst
@@ -212,7 +212,7 @@ function texts(ctx, t) {
   F.shout(ctx, 'KNUCKLEBALL', 'FREE-KICK FIST', W / 2, Y, t - 25.5, 1.1, '#ff3030', 'rgba(0,0,0,1)', 108);
   F.shout(ctx, "BALLON D'OR", 'SHURIKEN!', W / 2, Y, t - 27.0, 1.1, '#fff1b8', 'rgba(255,200,60,1)', 104);
   F.shout(ctx, 'CR7 FIREBALL', null, W / 2, Y, t - 28.2, 1.0, '#ffd0c8', 'rgba(255,40,30,1)', 100);
-  F.shout(ctx, 'DOMAIN', 'EXPANSION', W / 2, Y, t - 32.0, 1.6, '#ffffff', 'rgba(255,60,60,1)', 150);
+  F.shout(ctx, 'CR7', 'FULL POWER', W / 2, Y, t - 32.0, 1.6, '#ffffff', 'rgba(255,60,60,1)', 150);
   F.shout(ctx, 'SIUUU', 'INFINITE STADIUM', W / 2, Y, t - 34.2, 1.8, '#ffffff', 'rgba(255,80,60,1)', 170);
   F.caption(ctx, '"I am the best."', 1500, t - 36.3, 1.9, '#ffd0c8');
   F.caption(ctx, '"Go away, fool!"', 1500, t - 20.9, 1.3, '#bfe6ff');
@@ -256,7 +256,7 @@ function space(ctx, t) {
   const gS = sampleK(SPACE_G, t); gS.y += Math.sin(t * 1.6) * 8; const gJ = solve(gS);
   // naruto
   if (t < 44.9) { const nS = sampleK(SPACE_N, t); nS.y += Math.sin(t * 1.3 + 1) * 6; const nJ = jitterJ(solve(nS), t, 2); const al = t > 43.9 ? clamp(1 - (t - 43.9) / 0.9, 0, 1) : 1;
-    soft(ctx, cam, o => F.aura(o, nJ, t, 0.35 * al, '255,170,40')); drawFighter(ctx, nJ, { who: 'N', expr: 'shock', kurama: 1, alpha: al, vel: [0, 0] }, t); if (t > 43.9) F.disintegrate(ctx, nJ, (t - 43.9) / 0.9, t); }
+    soft(ctx, cam, o => F.aura(o, nJ, t, 0.35 * al, '255,170,40')); drawFighter(ctx, nJ, { who: 'N', expr: t > 43.7 ? 'pain' : 'shock', kurama: 1, alpha: al, vel: [0, 0] }, t); if (t > 43.9) F.disintegrate(ctx, nJ, (t - 43.9) / 0.9, t); }
   // gojo aura
   soft(ctx, cam, o => F.aura(o, gJ, t, 0.5, t > 41.8 && t < 45 ? '255,80,160' : '255,90,70'));
   // debris after explosion (in front)
@@ -273,12 +273,14 @@ function space(ctx, t) {
     if (t < 44.35) { // trail of erasure
       if (t > 43.6) { ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.strokeStyle = 'rgba(150,70,255,.18)'; ctx.lineWidth = r * 1.2; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(gJ.hF[0] + 60, gJ.hF[1]); ctx.lineTo(p[0], p[1]); ctx.stroke(); ctx.restore(); }
       F.purple(ctx, p[0], p[1], r, t); F.football(ctx, p[0], p[1], r * 0.62, t, 1, 5); } }
+  if (t > 55.55 && t < 56.6) { const u = (t - 55.55) / 1.05; ctx.save(); ctx.globalCompositeOperation = 'lighter'; for (let i = 0; i < 3; i++) { ctx.strokeStyle = `rgba(255,${120 + i * 50},90,${1 - u})`; ctx.lineWidth = 26 * (1 - u); ctx.beginPath(); ctx.ellipse(gJ.hip ? gJ.hip[0] : 0, -150, (120 + i * 140) * EASE.o(u) * 2.4, (40 + i * 50) * EASE.o(u) * 2.4, 0, 0, TAU); ctx.stroke(); } ctx.restore(); F.sparks(ctx, 0, -200, t - 55.55, 50, 91, '255,200,140', 1300, 300, 1.2); }
   ctx.restore();
   // purple impact on earth glow
   if (t > 44.3 && t < 46.2) { const ec = toS([0, 2200 - 1250]); glow(ctx, ec[0], ec[1], 500 * cam.z / 0.4, '200,120,255', 0.8 * (1 - (t - 44.3) / 1.9)); }
   post(ctx, t);
-  F.shout(ctx, 'SUPERNOVA', 'FREE KICK OF THE GODS', W / 2, 330, t - 42.3, 1.9, '#ffe0f0', 'rgba(255,60,120,1)', 140);
+  F.shout(ctx, 'SUPERNOVA', 'FREE KICK OF THE GODS', W / 2, 330, t - 42.2, 1.9, '#ffe0f0', 'rgba(255,60,120,1)', 140);
   F.caption(ctx, 'POWER SHOT  +  CR7 FIREBALL', 1500, t - 39.4, 2.0, '#ffe0e0');
+  F.shout(ctx, 'GOOOAL!', 'MESSI IS FINISHED', W / 2, 330, t - 44.3, 1.6, '#ffffff', 'rgba(255,60,60,1)', 150);
   
   F.caption(ctx, 'Throughout heaven and earth,', 1460, t - 52.0, 3.6, '#e6f4ff'); F.caption(ctx, 'I alone am the GOAT.', 1530, t - 52.0, 3.6, '#e6f4ff');
   F.shout(ctx, 'SIUUUUU!', null, W / 2, 330, t - 55.6, 1.6, '#ffffff', 'rgba(255,60,60,1)', 150);
