@@ -1,0 +1,65 @@
+name: stickfight
+run-name: "stickfight ${{ inputs.bundle }}"
+on:
+  workflow_dispatch:
+    inputs:
+      bundle: { description: "bundle dir", required: true, default: "gojo-v3" }
+      shards: { description: "JSON list of shard indexes", required: true, default: "[0,1,2,3,4,5,6,7,8,9,10,11]" }
+      per:    { description: "frames per shard", required: true, default: "300" }
+      total:  { description: "total frames", required: true, default: "3600" }
+permissions:
+  contents: write
+jobs:
+  render:
+    name: "shard ${{ matrix.shard }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(inputs.shards) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            runner
+            bundles/${{ inputs.bundle }}
+      - uses: actions/setup-node@v4
+        with: { node-version: "22" }
+      - name: install playwright
+        run: |
+          cd runner && npm install --no-audit --no-fund --loglevel=error
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y ffmpeg >/dev/null
+      - name: render
+        run: |
+          mkdir -p runner/gv && cp -r bundles/${{ inputs.bundle }}/. runner/gv/
+          A=$(( ${{ matrix.shard }} * ${{ inputs.per }} )); B=$(( A + ${{ inputs.per }} - 1 )); T=$(( ${{ inputs.total }} - 1 )); [ $B -gt $T ] && B=$T
+          echo "A=$A B=$B"; node runner/gv/render.mjs out $A $B
+          ls out | wc -l
+          ffmpeg -v error -y -framerate 60 -start_number $A -i out/f%05d.jpg -frames:v $(( B - A + 1 )) -c:v libx264 -preset slow -crf 17 -pix_fmt yuv420p -r 60 seg.mp4
+          mkdir -p segs && mv seg.mp4 segs/seg-$(printf %03d ${{ matrix.shard }}).mp4
+          # sanity: frame mean brightness of first frame must not be black
+          ffmpeg -v error -i segs/*.mp4 -vf "select=eq(n\,30),signalstats,metadata=print:key=lavfi.signalstats.YAVG" -f null - 2>&1 | tail -2
+      - uses: actions/upload-artifact@v4
+        with: { name: "seg-${{ matrix.shard }}", path: segs/, retention-days: 1 }
+  final:
+    needs: render
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            bundles/${{ inputs.bundle }}/audio.m4a
+          sparse-checkout-cone-mode: false
+      - uses: actions/download-artifact@v4
+        with: { pattern: "seg-*", path: segs, merge-multiple: true }
+      - name: concat + mux + publish to branch
+        run: |
+          sudo apt-get install -y ffmpeg >/dev/null
+          ls segs | sort > l.txt; sed -i "s#^#file 'segs/#; s#\$#'#" l.txt; cat l.txt
+          ffmpeg -v error -y -f concat -safe 0 -i l.txt -i bundles/${{ inputs.bundle }}/audio.m4a -map 0:v -map 1:a -c:v copy -c:a copy -shortest -movflags +faststart final.mp4
+          ls -la final.mp4; ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate -of compact final.mp4
+          mkdir pub && split -b 40M -d final.mp4 pub/final.mp4.part && sha256sum final.mp4 > pub/sha256.txt
+          git config user.name "render-bot"; git config user.email "render-bot@users.noreply.github.com"
+          B="out-${{ inputs.bundle }}"; git checkout --orphan "$B"; git rm -rf --cached . >/dev/null; git add pub; git commit -qm "render ${{ github.run_id }}"; git push -f origin "$B"

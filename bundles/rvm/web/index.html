@@ -1,0 +1,10 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#000}</style></head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script type="module">
+import {init,render} from './story.js';
+(async()=>{try{
+ const fs=[new FontFace('JP','url(NotoJP.ttf)',{weight:'900'}),new FontFace('MB','url(Montserrat-Black.ttf)')];
+ for(const f of fs){await f.load();document.fonts.add(f);}
+ init();const ctx=document.getElementById('c').getContext('2d');
+ window.renderAt=(f)=>{render(ctx,f/60);};
+ window.ready=true;}catch(e){window.err=String(e.stack||e);}})();
+</script></body></html>
