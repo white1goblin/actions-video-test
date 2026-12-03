@@ -63,4 +63,7 @@ jobs:
           ls -la final.mp4; ffprobe -v error -show_entries format=duration:stream=width,height,r_frame_rate -of compact final.mp4
           mkdir pub && split -b 40M -d final.mp4 pub/final.mp4.part && sha256sum final.mp4 > pub/sha256.txt
           git config user.name "render-bot"; git config user.email "render-bot@users.noreply.github.com"
-          B="out-${{ inputs.bundle }}"; git checkout --orphan "$B"; git rm -rf --cached . >/dev/null; git add pub; git commit -qm "render ${{ github.run_id }}"; git push -f origin "$B"
+          B="out-${{ inputs.bundle }}"; git checkout --orphan "$B"; git sparse-checkout disable || true; git rm -rf --cached . >/dev/null; git add --sparse pub || git add pub; git commit -qm "render ${{ github.run_id }}"; git push -f origin "$B"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "final", path: final.mp4, retention-days: 2 }
