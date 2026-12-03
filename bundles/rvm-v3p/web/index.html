@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{margin:0;background:#000}</style></head><body><canvas id="c" width="1080" height="1920"></canvas>
+<script src="mouths.js"></script>
+<script type="module">
+import {init,render,subT,SS} from './story.js';
+import {ssPatch} from './core.js';
+(async()=>{try{
+ const fs=[new FontFace('JP','url(NotoJP.ttf)',{weight:'900'}),new FontFace('MB','url(Montserrat-Black.ttf)')];
+ for(const f of fs){await f.load();document.fonts.add(f);}
+ init();const out=document.getElementById('c').getContext('2d');
+ const q=new URLSearchParams(location.search);const SUB=+(q.get('sub')||8),SHUT=+(q.get('shut')||0.5);
+ const HALF=q.get('half')==='1';if(HALF){const c=document.getElementById('c');c.width=540;c.height=960;}
+ const big=document.createElement('canvas');big.width=1080*SS;big.height=1920*SS;const ctx=big.getContext('2d');ssPatch(ctx,SS);
+ const acc=document.createElement('canvas');acc.width=big.width;acc.height=big.height;const ac=acc.getContext('2d');
+ window.renderAt=(f)=>{const tf=f/60;let cum=0;
+  for(let i=0;i<SUB;i++){const o=SUB>1?((i+0.5)/SUB-0.5)*SHUT/60:0,w=SUB>1?1-Math.abs(2*(i+0.5)/SUB-1)+1e-3:1;cum+=w;
+   render(ctx,subT(tf,o));ac.globalAlpha=w/cum;ac.drawImage(big,0,0);}
+  out.setTransform(1,0,0,1,0,0);out.globalAlpha=1;out.globalCompositeOperation='source-over';out.imageSmoothingEnabled=true;out.imageSmoothingQuality='high';
+  if(SS>1){const h=document.createElement('canvas');} out.drawImage(acc,0,0,HALF?540:1080,HALF?960:1920);};
+ window.ready=true;}catch(e){window.err=String(e.stack||e);}})();
+</script></body></html>
