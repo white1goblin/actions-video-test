@@ -17,7 +17,7 @@ export function dust(ctx, x, y, age, s = 1, seed = 1) {
     ctx.fillStyle = '#2b2d3a'; ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(px, py - sz); ctx.lineTo(px + sz, py); ctx.lineTo(px, py + sz * 0.7); ctx.lineTo(px - sz, py); ctx.closePath(); ctx.fill(); ctx.stroke(); }
 }
 export function impact(ctx, x, y, age, s = 1, rgb = '255,255,255', seed = 1) {
-  if (age < 0 || age > 0.5) return; const u = clamp(age / 0.5, 0, 1);
+  if (age < 0 || age > 0.38) return; const u = clamp(age / 0.38, 0, 1);
   ctx.save(); ctx.globalCompositeOperation = 'lighter';
   glow(ctx, x, y, 220 * s * (0.6 + u), rgb, (1 - u) * 0.9);
   // star spikes
@@ -27,7 +27,7 @@ export function impact(ctx, x, y, age, s = 1, rgb = '255,255,255', seed = 1) {
   ctx.strokeStyle = `rgba(${rgb},${1 - u})`; ctx.lineWidth = 10 * s * (1 - u); ctx.beginPath(); ctx.arc(x, y, (30 + 260 * EASE.o(u)) * s, 0, TAU); ctx.stroke();
   ctx.restore();
   // ink burst in front for anime feel (first frames)
-  if (u < 0.2) { ctx.fillStyle = `rgba(255,255,255,${1 - u * 5})`; ctx.beginPath(); ctx.arc(x, y, 60 * s, 0, TAU); ctx.fill(); }
+  if (u < 0.14) { ctx.fillStyle = `rgba(255,255,255,${1 - u / 0.14})`; ctx.beginPath(); ctx.arc(x, y, 40 * s, 0, TAU); ctx.fill(); }
 }
 export function sparks(ctx, x, y, age, n = 30, seed = 1, rgb = '255,220,160', spd = 900, g = 900, s = 1) {
   if (age < 0 || age > 1.2) return; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.lineCap = 'round';
