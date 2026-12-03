@@ -307,7 +307,8 @@ export function muskHead(ctx, st, t) {
   ctx.restore();
   // hair: short, combed up and back with a soft front lift
   ofill(ctx, () => { ctx.beginPath(); ctx.moveTo(-hr - 6, 16); ctx.bezierCurveTo(-hr - 16, -hr * 1.28, hr * 0.7, -hr * 1.42, hr + 14, -58); ctx.bezierCurveTo(hr * 0.9, -40, hr * 0.55, -52, 34, -70); ctx.bezierCurveTo(0, -64, -40, -56, -62, -30); ctx.bezierCurveTo(-74, -16, -78, 2, -80, 16); ctx.closePath(); }, lg(ctx, 0, -150, 0, 0, [[0, MH[0]], [1, MH[2]]]), 5);
-  ctx.strokeStyle = MH[3]; ctx.lineWidth = 2.4; for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(-70 + i * 30, -56 - i * 5); ctx.quadraticCurveTo(-60 + i * 30, -120 - i * 2, -100 + i * 28, -118 + i * 2); ctx.stroke(); }
+  hair2(ctx, 10, -70, hr * 0.62, [[-1.95, 13, .3, -.35], [-1.6, 17, .3, -.4], [-1.25, 16, .3, -.45], [-0.9, 11, .3, -.45]], MH, false, wind * 0.3);
+  ctx.strokeStyle = MH[3]; ctx.lineWidth = 2.4; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.moveTo(100 - i * 10, -62 - i * 13); ctx.quadraticCurveTo(20 - i * 4, -112 - i * 7, -86 + i * 6, -52 - i * 14); ctx.stroke(); }
   // sideburn
   ofill(ctx, () => { ctx.beginPath(); ctx.moveTo(-62, -30); ctx.lineTo(-50, 30); ctx.lineTo(-40, 28); ctx.lineTo(-44, -26); ctx.closePath(); }, MH[1], 2.5);
   earNose(ctx, '#d0a684', 0, 0);

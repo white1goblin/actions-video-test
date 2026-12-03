@@ -22,9 +22,9 @@ export function impact(ctx, x, y, age, s = 1, rgb = '255,255,255', seed = 1) {
   glow(ctx, x, y, 220 * s * (0.6 + u), rgb, (1 - u) * 0.9);
   // star spikes
   const R = rng(seed); ctx.fillStyle = `rgba(255,255,255,${1 - u})`;
-  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + R() * 0.3, L = (80 + R() * 170) * s * (0.5 + EASE.o(u)), w = (8 + R() * 10) * s * (1 - u);
+  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU + R() * 0.3, L = (60 + R() * 120) * s * (0.5 + EASE.o(u)), w = (8 + R() * 10) * s * (1 - u);
     ctx.beginPath(); ctx.moveTo(x + Math.cos(a + 1.57) * w, y + Math.sin(a + 1.57) * w); ctx.lineTo(x + Math.cos(a) * L, y + Math.sin(a) * L); ctx.lineTo(x - Math.cos(a + 1.57) * w, y - Math.sin(a + 1.57) * w); ctx.fill(); }
-  ctx.strokeStyle = `rgba(${rgb},${1 - u})`; ctx.lineWidth = 10 * s * (1 - u); ctx.beginPath(); ctx.arc(x, y, (30 + 260 * EASE.o(u)) * s, 0, TAU); ctx.stroke();
+  ctx.strokeStyle = `rgba(${rgb},${1 - u})`; ctx.lineWidth = 10 * s * (1 - u); ctx.beginPath(); ctx.arc(x, y, (30 + 170 * EASE.o(u)) * s, 0, TAU); ctx.stroke();
   ctx.restore();
   // ink burst in front for anime feel (first frames)
   if (u < 0.14) { ctx.fillStyle = `rgba(255,255,255,${1 - u / 0.14})`; ctx.beginPath(); ctx.arc(x, y, 40 * s, 0, TAU); ctx.fill(); }
