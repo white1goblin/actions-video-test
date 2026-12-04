@@ -543,7 +543,7 @@ function fight(ctx, t) {
   const r = fighterR(tb), m = fighterM(tb);
   const LS = lightsAt(t, r, m);
   const tints = [['255,90,30', track([[23.6, 0], [24.4, 0.75], [27.5, 0.4], [29.6, 0.5], [33.2, 0.6], [34.6, 0.3]], t)], ['60,200,255', track([[27.6, 0], [28.2, 0.5], [33.2, 0.5], [34, 0.1]], t)]];
-  const ENV = { decals: DECALS, tints, lights: LS, M: Mx, quake: cam.q * 0.9 + (t > 29.7 && t < 33.2 ? 7 : 0) + (t > 23.6 && t < 25 ? 5 : 0), fires: track([[8.8, 0], [9.4, 0.25], [26.15, 0.3], [26.8, 0.6], [34.3, 0.7], [35, 0.9]], t), dark: t > 37.3 ? 0.25 * clamp((t - 37.3) / 1, 0, 1) : 0, slams: SLAMS }; ENV.blow = blowAt(t);
+  const ENV = { decals: DECALS, tints, lights: LS, M: Mx, quake: cam.q * 0.9 + (t > 29.7 && t < 33.2 ? 7 : 0) + (t > 23.6 && t < 25 ? 5 : 0), fires: track([[8.8, 0], [9.4, 0.25], [26.15, 0.3], [26.8, 0.6], [34.3, 0.7], [35, 0.9]], t), dark: t > 37.3 ? 0.08 * clamp((t - 37.3) / 1, 0, 1) : 0, slams: SLAMS }; ENV.blow = blowAt(t);
   skyLayer(ctx, cam, t, S, Mx, ENV, r, m, LS);
   ctx.setTransform(S); ENV.groundOnly = true; drawCity(ctx, cam, t, ENV);
   groundGrade(ctx, Mx, cam, t, r, m);
@@ -631,8 +631,8 @@ function fight(ctx, t) {
   for (const [t0, wp, s, rgb, d] of FLARES) { const age = t - t0; if (age < 0 || age > d) continue; const sp = w2s(cam, ptOf(wp, t0)); F.lensFlare(ctx, sp[0], sp[1], s * cam.z, rgb, (1 - age / d)); }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   for (const [t0, wp, s, d] of RINGS) { const age = t - t0; if (age < 0 || age > d) continue; const sp = w2s(cam, ptOf(wp, t0)); F.distortRing(ctx, sp[0], sp[1], age / d, s * cam.z); }
-  if (t > 23.6 && t < 25.4) { const sp = w2s(cam, [300, 0]); F.heatWarp(ctx, sp[1] - 700 * cam.z, sp[1] + 60, 6, t); }
-  if (t > T6.BEAM && t < T6.DET) F.heatWarp(ctx, 400, 1500, 7, t);
+  if (t > 23.6 && t < 25.4) { const sp = w2s(cam, [300, 0]); F.heatWarp(ctx, sp[1] - 700 * cam.z, sp[1] + 60, 3, t); }
+  if (t > T6.BEAM && t < T6.DET) F.heatWarp(ctx, 400, 1500, 2.5, t);
   F.embers(ctx, t, 50, '255,170,60', track([[2, 0.3], [3, 0.1], [8.8, 0.1], [9.2, 0.5], [10.5, 0.15], [23.6, 0.15], [24, 1], [27.5, 0.6], [29.6, 0.8], [33.2, 1], [35, 0.6]], t), 3);
   F.embers(ctx, t, 40, '120,220,255', track([[27.6, 0], [28, 0.7], [33.2, 0.8], [33.8, 0]], t), 7);
   if (window.STOPC) return;
@@ -645,7 +645,7 @@ function post(ctx, t, cam, LS, r, m) {
   const inIF = CAMTAG === 'hs' && IFMAP[SEGNOW.a] && (TOUT - SEGNOW.o0) * 60 < IFMAP[SEGNOW.a][1];
   for (const [t0, a, d, rgb] of FLASH) { if (t < t0 || t > t0 + d) continue; const u = (t - t0) / d; ctx.fillStyle = `rgba(${rgb || '255,255,255'},${a * (1 - u) * (1 - u) * (inIF ? 0.2 : 1)})`; ctx.fillRect(0, 0, W, H); }
   if (t < 2.2) { ctx.fillStyle = `rgba(255,255,255,${clamp(1 - (t - 2.0) / 0.2, 0, 1)})`; ctx.fillRect(0, 0, W, H); }
-  if (t > T6.DOGE) { ctx.fillStyle = `rgba(0,0,10,${0.35 * clamp((t - T6.DOGE) / 0.8, 0, 1)})`; ctx.fillRect(0, 0, W, H); }
+  if (t > T6.DOGE) { ctx.fillStyle = `rgba(0,0,10,${0.12 * clamp((t - T6.DOGE) / 0.8, 0, 1)})`; ctx.fillRect(0, 0, W, H); }
   ctx.fillStyle = rg(ctx, W / 2, H / 2, H * 0.38, H * 0.75, [[0, 'rgba(0,0,0,0)'], [1, 'rgba(0,0,12,.5)']]); ctx.fillRect(0, 0, W, H);
   if (t > T6.END - 0.12) { ctx.fillStyle = `rgba(0,0,0,${clamp((t - (T6.END - 0.12)) / 0.12, 0, 1)})`; ctx.fillRect(0, 0, W, H); }
 }

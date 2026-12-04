@@ -39,8 +39,8 @@ export function heroRender(ctx, opt) {
     ex.forEach((e, i) => { const x = (i % 3), y = Math.floor(i / 3); ctx.save(); ctx.translate(110 + x * 180, 190 + y * 330); ctx.scale(0.62, 0.62); H3.ronaldoHead(ctx, { expr: e, wind: 0.5, dmg: i === 5 ? 1 : 0 }, 1); ctx.restore();
       ctx.save(); ctx.translate(620 + x * 180, 190 + y * 330); ctx.scale(-0.62, 0.62); H3.muskHead(ctx, { expr: e, wind: 0.5, dmg: i === 5 ? 1 : 0, mo: e === 'serious' ? 0.6 : 0 }, 1); ctx.restore(); }); return; }
   if (opt.faces6) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.fillStyle = lg(ctx, 0, 0, 0, H, [[0, '#1a1f4a'], [1, '#3a1d4a']]); ctx.fillRect(0, 0, W, H);
-    ctx.save(); ctx.translate(290, 330); ctx.scale(1.6, 1.6); ronaldoHead(ctx, { expr: 'smirk', wind: 0.3, rimC: 'rgba(110,200,255,.5)', bust: 1 }, 1); ctx.restore();
-    ctx.save(); ctx.translate(800, 330); ctx.scale(-1.6, 1.6); muskHead(ctx, { expr: 'grin', wind: 0.3, rimC: 'rgba(255,160,80,.5)', bust: 1 }, 1); ctx.restore();
+    ctx.save(); ctx.translate(290, 300); ctx.scale(1.25, 1.25); ronaldoHead(ctx, { expr: 'smirk', wind: 0.3, rimC: 'rgba(110,200,255,.5)', bust: 1 }, 1); ctx.restore();
+    ctx.save(); ctx.translate(800, 300); ctx.scale(-1.25, 1.25); muskHead(ctx, { expr: 'grin', wind: 0.3, rimC: 'rgba(255,160,80,.5)', bust: 1 }, 1); ctx.restore();
     const ex = ['serious', 'angry', 'shout', 'yell', 'pain', 'shock', 'pant', 'grin'];
     ex.forEach((e, i) => { const x = i % 4, y = Math.floor(i / 4); ctx.save(); ctx.translate(140 + x * 260, 1060 + y * 230); ctx.scale(0.7, 0.7); ronaldoHead(ctx, { expr: e, wind: 0.4, dmg: e === 'pain' ? 1 : 0, eyeGlow: e === 'yell' ? 0.8 : 0 }, 1); ctx.restore();
       ctx.save(); ctx.translate(140 + x * 260, 1530 + y * 230); ctx.scale(-0.7, 0.7); ctx.translate(-60, 0); muskHead(ctx, { expr: e, wind: 0.4, dmg: e === 'pain' ? 1 : 0, eyeGlow: e === 'yell' ? 0.8 : 0 }, 1); ctx.restore(); }); return; }
