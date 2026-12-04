@@ -1,0 +1,34 @@
+<!doctype html><html><body style="margin:0;background:#222"><canvas id="c" width="1800" height="1000"></canvas>
+<script type="module">
+import * as H from './heads5.js';
+const sp={};const L=n=>new Promise(r=>{const i=new Image();i.onload=()=>{sp[n]=i;r()};i.onerror=()=>r();i.src='sprites/'+n+'.png'});
+const SPR={R:{eye:[537,502],map:{smirk:'smirk',angry:'angry',shout:'shout',yell:'shout',pain:'pain',talk:'talk',grin:'talk'}},M:{eye:[558,510],map:{grin:'grin',smirk:'grin',angry:'angry',shout:'shout',yell:'shout',pain:'pain',talk:'talk'}}};
+await Promise.all(['R','M'].flatMap(w=>['smirk','angry','shout','pain','talk','grin'].map(e=>L(w+'_'+e))));
+window.draw=(o)=>{const c=document.getElementById('c'),x=c.getContext('2d');x.setTransform(1,0,0,1,0,0);x.fillStyle=o.bg||'#3a3c4a';x.fillRect(0,0,c.width,c.height);
+ const cells=o.cells;for(const q of cells){x.save();x.translate(q.x,q.y);const s=q.s;x.scale(q.flip?-s:s,s);
+  const who=q.who;if(q.mode!=='code'){const n=who+'_'+(SPR[who].map[q.ex]||q.ex);const im=sp[n];if(im){const K=0.3,P=SPR[who];x.drawImage(im,53-P.eye[0]*K,-3-P.eye[1]*K,im.width*K,im.height*K);}}
+  if(q.mode!=='sprite'){if(q.mode==='overlay')x.globalAlpha=0.55;(who==='R'?H.ronaldoHead:H.muskHead)(x,{expr:q.ex,mo:q.mo||0,eyeGlow:q.g||0,dmg:q.dmg||0,sweat:q.sweat,rim:q.rim,rimA:q.rimA,bust:q.bust,wind:q.wind||0},q.t||1.3);}
+  x.restore();}
+ return c.toDataURL('image/png');};
+
+import { glow, rg, lg } from './core.js';
+window.still=(nod)=>{window.NODET=nod;const c=document.getElementById('c'),x=c.getContext('2d');const W=c.width,Hh=c.height;x.setTransform(1,0,0,1,0,0);
+ // backdrop: split warm/cool with soft light pools
+ let g=x.createLinearGradient(0,0,W,0);g.addColorStop(0,'#2a1208');g.addColorStop(0.5,'#121420');g.addColorStop(1,'#061a2c');x.fillStyle=g;x.fillRect(0,0,W,Hh);
+ x.globalCompositeOperation='lighter';glow(x,W*0.22,520,900,'255,130,40',0.28);glow(x,W*0.78,520,900,'40,170,255',0.26);x.globalCompositeOperation='source-over';
+ // divider bolt-ish seam
+ x.fillStyle='rgba(255,255,255,.06)';x.fillRect(W/2-2,0,4,1180);
+ const R=(f,st,tx,ty,s,flip)=>{x.save();x.translate(tx,ty);x.scale(flip?-s:s,s);f(x,st,1.3);x.restore();};
+ // close-ups (chest-up)
+ R(H.ronaldoHead,{expr:'smirk',bust:1,eyeGlow:0.25,rim:'255,170,60',rimA:0.85,noBlink:1},600,470,2.45,false);
+ R(H.muskHead,{expr:'grin',bust:1,eyeGlow:0.15,rim:'90,210,255',rimA:0.85,noBlink:1},W-600,470,2.45,true);
+ // lower band: medium heads, expression range
+ x.fillStyle=lg(x,0,1120,0,1200,[[0,'rgba(4,5,10,0)'],[1,'rgba(4,5,10,1)']]);x.fillRect(0,1120,W,80);x.fillStyle='#04050a';x.fillRect(0,1200,W,Hh-1200);
+ const exR=['smirk','angry','shout','pain'],exM=['grin','angry','shout','pain'];
+ exR.forEach((e,i)=>R(H.ronaldoHead,{expr:e,dmg:e==='pain'?1:0,rim:'255,170,60',rimA:0.5,noBlink:1,mo:0},110+i*290,1380,0.95,false));
+ exM.forEach((e,i)=>R(H.muskHead,{expr:e,dmg:e==='pain'?1:0,rim:'90,210,255',rimA:0.5,noBlink:1,mo:0},W-80-i*290,1380,0.95,true));
+ x.font='600 26px sans-serif';x.fillStyle='rgba(255,255,255,.55)';x.textAlign='center';
+ ['SMIRK','ANGRY','SHOUT','PAIN'].forEach((t,i)=>{x.fillText(t,170+i*290,1620);});['GRIN','ANGRY','SHOUT','PAIN'].forEach((t,i)=>{x.fillText(t,W-140-i*290,1620);});
+ return c.toDataURL('image/png');};
+window.ready=1;
+</script></body></html>
