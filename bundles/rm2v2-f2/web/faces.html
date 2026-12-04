@@ -1,0 +1,12 @@
+<!doctype html><html><body style="margin:0"><canvas id="c" width="1080" height="1920"></canvas><script type="module">
+import {anyHead6} from './fig6.js';import {lg,glow} from './core.js';
+(async()=>{try{const f=new FontFace('MB','url(Montserrat-Black.ttf)');await f.load();document.fonts.add(f);
+const c=document.getElementById('c'),x=c.getContext('2d');
+window.renderHero=()=>{x.fillStyle=lg(x,0,0,0,1920,[[0,'#101830'],[1,'#05060c']]);x.fillRect(0,0,1080,1920);
+ const W=[['R','RONALDO','255,80,40'],['L','MESSI','120,200,255'],['M','MUSK','80,220,255'],['Z','ZUCKERBERG','40,120,255']];
+ W.forEach(([w,n,g],i)=>{const cx=270+(i%2)*540,cy=200+Math.floor(i/2)*470;glow(x,cx,cy,240,g,0.25);x.save();x.translate(cx,cy);x.scale(i%2?-0.7:0.7,0.7);anyHead6(x,w,{expr:'smirk',bust:1,wind:0.3},1.3);x.restore();
+  x.font='54px MB';x.textAlign='center';x.lineWidth=10;x.strokeStyle='#000';x.strokeText(n,cx,cy+330);x.fillStyle='#fff';x.fillText(n,cx,cy+330);});
+ const ex=['angry','shout','grin','shock','pain','yell'];
+ W.forEach(([w],j)=>ex.forEach((e,i)=>{x.save();x.translate(95+i*178,1180+j*185);x.scale(0.55,0.55);anyHead6(x,w,{expr:e,wind:0.2},1.3);x.restore();}));};
+window.ready=true;}catch(e){window.err=String(e.stack)}})();
+</script></body></html>
