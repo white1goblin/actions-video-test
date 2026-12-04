@@ -9,13 +9,16 @@ on:
       total:  { description: "total frames", required: true, default: "3600" }
       crf:    { description: "x264 crf", required: false, default: "14" }
       fps:    { description: "frame rate", required: false, default: "60" }
+      width:  { description: "output width (px)", required: false, default: "1080" }
+      height: { description: "output height (px)", required: false, default: "1920" }
+      ssk:    { description: "supersampling factor relative to the output", required: false, default: "2" }
 permissions:
   contents: write
 jobs:
   render:
     name: "shard ${{ matrix.shard }}"
     runs-on: ubuntu-24.04
-    timeout-minutes: 120
+    timeout-minutes: 180
     strategy:
       fail-fast: false
       matrix:
@@ -37,9 +40,9 @@ jobs:
         run: |
           mkdir -p runner/gv && cp -r bundles/${{ inputs.bundle }}/. runner/gv/
           A=$(( ${{ matrix.shard }} * ${{ inputs.per }} )); B=$(( A + ${{ inputs.per }} - 1 )); T=$(( ${{ inputs.total }} - 1 )); [ $B -gt $T ] && B=$T
-          echo "A=$A B=$B"; node runner/gv/render.mjs out $A $B
+          SSV=$(python3 -c "print(${{ inputs.ssk }}*${{ inputs.width }}/1080)"); echo "A=$A B=$B SS=$SSV"; node runner/gv/render.mjs out $A $B ${{ inputs.width }} $SSV
           ls out | wc -l
-          ffmpeg -v error -y -framerate ${{ inputs.fps }} -start_number $A -i out/f%05d.jpg -frames:v $(( B - A + 1 )) -c:v libx264 -preset slow -tune animation -crf ${{ inputs.crf }} -pix_fmt yuv420p -r ${{ inputs.fps }} seg.mp4
+          ffmpeg -v error -y -framerate ${{ inputs.fps }} -start_number $A -i out/f%05d.jpg -frames:v $(( B - A + 1 )) -vf "scale=${{ inputs.width }}:${{ inputs.height }}:flags=lanczos" -c:v libx264 -profile:v high -preset slow -tune animation -crf ${{ inputs.crf }} -pix_fmt yuv420p -r ${{ inputs.fps }} seg.mp4
           mkdir -p segs && mv seg.mp4 segs/seg-$(printf %03d ${{ matrix.shard }}).mp4
           # sanity: frame mean brightness of first frame must not be black
           ffmpeg -v error -i segs/*.mp4 -vf "select=eq(n\,30),signalstats,metadata=print:key=lavfi.signalstats.YAVG" -f null - 2>&1 | tail -2
