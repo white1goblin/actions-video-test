@@ -1,0 +1,15 @@
+<!doctype html><html><body style="margin:0"><canvas id="c" width="1080" height="1920"></canvas><script type="module">
+import {anyHead6} from './fig6.js';import {lg,glow} from './core.js';import {solve,drawFighter,POSES,groundHip} from './char.js';
+(async()=>{try{const f=new FontFace('MB','url(Montserrat-Black.ttf)');await f.load();document.fonts.add(f);
+const c=document.getElementById('c'),x=c.getContext('2d');
+window.renderHero=()=>{x.fillStyle=lg(x,0,0,0,1920,[[0,'#16203c'],[1,'#05060c']]);x.fillRect(0,0,1080,1920);
+ const W=[['B','MRBEAST','120,255,140','grin',0],['N','SONIC','60,170,255','smirk',0]];
+ W.forEach(([w,n,g,e,su],i)=>{const cx=280+i*520,cy=300;glow(x,cx,cy,260,g,0.22);x.save();x.translate(cx,cy);x.scale(i?-0.9:0.9,0.9);anyHead6(x,w,{expr:e,bust:1,wind:0.2,super:su},1.3);x.restore();
+  x.font='58px MB';x.textAlign='center';x.lineWidth=10;x.strokeStyle='#000';x.strokeText(n,cx,cy+430);x.fillStyle='#fff';x.fillText(n,cx,cy+430);});
+ const ex=['smirk','grin','angry','shout','shock','pain','yell','wink'];
+ ex.forEach((e,i)=>{const cx=90+(i%4)*250,cy=880+Math.floor(i/4)*250;x.save();x.translate(cx,cy);x.scale(0.62,0.62);anyHead6(x,'N',{expr:e,wind:0.2,super:i>5?1:0},1.3);x.restore();
+  x.font='24px MB';x.textAlign='center';x.fillStyle='#9ab';x.fillText(e,cx+40,cy+120);});
+ const P=(p,xx,fc,who,su,hsq)=>{const S={x:xx,y:groundHip(POSES[p]),fc,P:POSES[p]};const J=solve(S,1.25);x.save();x.translate(0,1820);drawFighter(x,J,{who,expr:'smirk',super:su,hsq,hand:'fist',handB:'fist'},1);x.restore();};
+ P('stance',200,1,'N',0,1.5);P('punch',470,1,'N',1,1.5);P('stance',870,-1,'B',0,1);};
+window.ready=true;}catch(e){window.err=String(e.stack)}})();
+</script></body></html>

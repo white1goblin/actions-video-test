@@ -1,0 +1,46 @@
+<!doctype html><html><body style="margin:0"><canvas id="c" width="1080" height="1920"></canvas><script type="module">
+import {anyHead6} from './fig6.js';import {lg,rg,glow,hash} from './core.js';
+(async()=>{try{const f=new FontFace('MB','url(Montserrat-Black.ttf)');await f.load();document.fonts.add(f);
+const c=document.getElementById('c'),x=c.getContext('2d');
+function title(s,cx,cy,size,stops,halo,maxW=1000,rot=0){x.save();x.translate(cx,cy);x.rotate(rot);x.font=`${size}px MB`;x.textAlign='center';x.textBaseline='middle';
+ const w=x.measureText(s).width,k=Math.min(1,maxW/w);x.scale(k,k);x.lineJoin='round';
+ // offset ink drop shadow
+ x.fillStyle='rgba(0,0,0,0.85)';x.strokeStyle='rgba(0,0,0,0.85)';x.lineWidth=size*0.26;x.strokeText(s,size*0.06,size*0.09);x.fillText(s,size*0.06,size*0.09);
+ // glow halo
+ x.save();x.shadowColor=`rgba(${halo},1)`;x.shadowBlur=size*0.45;x.strokeStyle=`rgba(${halo},0.9)`;x.lineWidth=size*0.24;x.strokeText(s,0,0);x.strokeText(s,0,0);x.restore();
+ // ink outline + gradient fill + top highlight
+ x.strokeStyle='#0b0710';x.lineWidth=size*0.2;x.strokeText(s,0,0);
+ x.fillStyle=lg(x,0,-size*0.5,0,size*0.5,stops);x.fillText(s,0,0);
+ x.save();x.beginPath();x.rect(-w,-size*0.6,2*w,size*0.42);x.clip();x.fillStyle='rgba(255,255,255,0.28)';x.fillText(s,0,0);x.restore();x.restore();}
+window.renderHero=()=>{
+ // split background: red fire (Speed) left, gold/blue (MrBeast) right, diagonal seam
+ x.fillStyle='#07060c';x.fillRect(0,0,1080,1920);
+ x.save();x.beginPath();x.moveTo(0,0);x.lineTo(640,0);x.lineTo(440,1920);x.lineTo(0,1920);x.closePath();x.clip();
+ x.fillStyle=lg(x,0,0,0,1920,[[0,'#2a0306'],[0.45,'#8a0f0c'],[0.8,'#3a0505'],[1,'#120203']]);x.fillRect(0,0,1080,1920);x.restore();
+ x.save();x.beginPath();x.moveTo(640,0);x.lineTo(1080,0);x.lineTo(1080,1920);x.lineTo(440,1920);x.closePath();x.clip();
+ x.fillStyle=lg(x,0,0,0,1920,[[0,'#06122e'],[0.45,'#7a5208'],[0.8,'#1d2a5c'],[1,'#040814']]);x.fillRect(0,0,1080,1920);x.restore();
+ // speed rays from the centre
+ x.save();x.globalCompositeOperation='lighter';for(let i=0;i<70;i++){const a=hash(i)*Math.PI*2,w=0.008+hash(i+3)*0.02,L=1500;const col=Math.cos(a)<0?'255,70,40':'255,200,70';
+  x.fillStyle=lg(x,540,980,540+Math.cos(a)*L,980+Math.sin(a)*L,[[0,`rgba(${col},0)`],[0.3,`rgba(${col},${0.10+hash(i+7)*0.12})`],[1,`rgba(${col},0)`]]);
+  x.beginPath();x.moveTo(540,980);x.lineTo(540+Math.cos(a-w)*L,980+Math.sin(a-w)*L);x.lineTo(540+Math.cos(a+w)*L,980+Math.sin(a+w)*L);x.fill();}
+ glow(x,250,1050,520,'255,50,30',0.55);glow(x,830,1000,520,'255,190,40',0.5);glow(x,540,980,200,'255,250,230',0.55);
+ // seam lightning
+ let px=640,py=0;x.lineCap='round';x.lineJoin='round';const P=[[px,py]];for(let i=1;i<=24;i++){py=i*80;px=640-200*i/24+(hash(i*7)-0.5)*70;P.push([px,py]);}
+ for(const [lw,al] of [[40,0.12],[16,0.35],[6,0.9],[2.5,1]]){x.strokeStyle=`rgba(255,240,210,${al})`;x.lineWidth=lw;x.beginPath();P.forEach((p,k)=>k?x.lineTo(...p):x.moveTo(...p));x.stroke();}
+ // embers
+ for(let i=0;i<120;i++){const ex=hash(i*3)*1080,ey=hash(i*5+1)*1920,r=2+hash(i)*5,col=ex<540?'255,120,60':'255,215,110';x.fillStyle=`rgba(${col},${0.35+hash(i+9)*0.6})`;x.beginPath();x.arc(ex,ey,r,0,7);x.fill();}
+ x.restore();
+ // busts: Speed left facing right (yelling), MrBeast right facing left (grin)
+ x.save();x.translate(265,1040);x.scale(1.38,1.38);anyHead6(x,'S',{expr:'yell',bust:1,wind:0.5},1.3);x.restore();
+ x.save();x.translate(815,990);x.scale(-1.38,1.38);anyHead6(x,'B',{expr:'grin',bust:1,wind:0.3},1.3);x.restore();
+ // fade the bottom of the busts into the dark so the lower text reads
+ x.fillStyle=lg(x,0,1250,0,1600,[[0,'rgba(5,4,10,0)'],[1,'rgba(5,4,10,0.92)']]);x.fillRect(0,1250,1080,670);
+ // titles (no boxes): names on top, money + question at the bottom
+ title('MRBEAST',540,190,168,[[0,'#fff6c8'],[0.5,'#ffd23a'],[1,'#ff9a00']],'255,190,40',980);
+ title('VS',540,345,120,[[0,'#ffffff'],[1,'#c8d4ff']],'255,255,255',400);
+ title('ISHOWSPEED',540,495,150,[[0,'#ffd0c0'],[0.5,'#ff3b2a'],[1,'#b80c10']],'255,50,30',1000);
+ title('$1,000,000',540,1500,190,[[0,'#eaffd8'],[0.5,'#56e06a'],[1,'#1c9a3a']],'90,255,120',1000,-0.04);
+ title('WHO WINS?',540,1715,150,[[0,'#ffffff'],[0.6,'#ffe066'],[1,'#ffb000']],'255,200,60',960,-0.02);
+};
+window.ready=true;}catch(e){window.err=String(e.stack)}})();
+</script></body></html>

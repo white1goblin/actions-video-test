@@ -1,0 +1,45 @@
+<!doctype html><html><body style="margin:0"><canvas id="c" width="1080" height="1920"></canvas><script type="module">
+import {anyHead6} from './fig6.js';import {moonDraw} from './moon10.js';import {ring} from './sonic9.js';import * as $ from './money6.js';import {lg,rg,glow,hash} from './core.js';
+(async()=>{try{const f=new FontFace('MB','url(Montserrat-Black.ttf)');await f.load();document.fonts.add(f);
+const c=document.getElementById('c'),x=c.getContext('2d');
+function title(s,cx,cy,size,stops,halo,maxW=1000,rot=0){x.save();x.translate(cx,cy);x.rotate(rot);x.font=`${size}px MB`;x.textAlign='center';x.textBaseline='middle';
+ const w=x.measureText(s).width,k=Math.min(1,maxW/w);x.scale(k,k);x.lineJoin='round';
+ // offset ink drop shadow
+ x.fillStyle='rgba(0,0,0,0.85)';x.strokeStyle='rgba(0,0,0,0.85)';x.lineWidth=size*0.26;x.strokeText(s,size*0.06,size*0.09);x.fillText(s,size*0.06,size*0.09);
+ // glow halo
+ x.save();x.shadowColor=`rgba(${halo},1)`;x.shadowBlur=size*0.45;x.strokeStyle=`rgba(${halo},0.9)`;x.lineWidth=size*0.24;x.strokeText(s,0,0);x.strokeText(s,0,0);x.restore();
+ // ink outline + gradient fill + top highlight
+ x.strokeStyle='#0b0710';x.lineWidth=size*0.2;x.strokeText(s,0,0);
+ x.fillStyle=lg(x,0,-size*0.5,0,size*0.5,stops);x.fillText(s,0,0);
+ x.save();x.beginPath();x.rect(-w,-size*0.6,2*w,size*0.42);x.clip();x.fillStyle='rgba(255,255,255,0.28)';x.fillText(s,0,0);x.restore();x.restore();}
+window.renderHero=()=>{
+ x.fillStyle='#05060d';x.fillRect(0,0,1080,1920);
+ // split background: money green (MrBeast) left, sonic blue right, diagonal seam
+ x.save();x.beginPath();x.moveTo(0,0);x.lineTo(620,0);x.lineTo(460,1920);x.lineTo(0,1920);x.closePath();x.clip();
+ x.fillStyle=lg(x,0,0,0,1920,[[0,'#03140a'],[0.45,'#0f6a34'],[0.8,'#06301a'],[1,'#020a05']]);x.fillRect(0,0,1080,1920);x.restore();
+ x.save();x.beginPath();x.moveTo(620,0);x.lineTo(1080,0);x.lineTo(1080,1920);x.lineTo(460,1920);x.closePath();x.clip();
+ x.fillStyle=lg(x,0,0,0,1920,[[0,'#020a24'],[0.45,'#0b3aa0'],[0.8,'#06204f'],[1,'#020614']]);x.fillRect(0,0,1080,1920);x.restore();
+ // the shattering moon behind the titles
+ x.save();x.globalCompositeOperation='lighter';for(let i=0;i<70;i++){const a=hash(i)*Math.PI*2,w=0.008+hash(i+3)*0.02,L=1500;const col=Math.cos(a)<0?'60,230,110':'80,170,255';
+  x.fillStyle=lg(x,540,1080,540+Math.cos(a)*L,1080+Math.sin(a)*L,[[0,`rgba(${col},0)`],[0.3,`rgba(${col},${0.08+hash(i+7)*0.1})`],[1,`rgba(${col},0)`]]);
+  x.beginPath();x.moveTo(540,1080);x.lineTo(540+Math.cos(a-w)*L,1080+Math.sin(a-w)*L);x.lineTo(540+Math.cos(a+w)*L,1080+Math.sin(a+w)*L);x.fill();}
+ glow(x,250,1150,520,'60,230,110',0.45);glow(x,830,1120,520,'60,160,255',0.45);
+ let px=620,py=0;x.lineCap='round';x.lineJoin='round';const P=[[px,py]];for(let i=1;i<=24;i++){py=i*80;px=620-160*i/24+(hash(i*7)-0.5)*70;P.push([px,py]);}
+ for(const [lw,al] of [[40,0.1],[16,0.3],[6,0.85],[2.5,1]]){x.strokeStyle=`rgba(230,245,255,${al})`;x.lineWidth=lw;x.beginPath();P.forEach((p,k)=>k?x.lineTo(...p):x.moveTo(...p));x.stroke();}
+ for(let i=0;i<110;i++){const ex=hash(i*3)*1080,ey=hash(i*5+1)*1920,r=2+hash(i)*5,col=ex<540?'120,255,150':'255,215,90';x.fillStyle=`rgba(${col},${0.3+hash(i+9)*0.6})`;x.beginPath();x.arc(ex,ey,r,0,7);x.fill();}
+ x.restore();
+ moonDraw(x,540,800,290,1,1,0.55,0,1);
+ for(let i=0;i<18;i++){$.bill(x,40+hash(i*11)*460,900+hash(i*13)*700,1.6,hash(i)*6,Math.cos(i),0.85);}
+ for(let i=0;i<12;i++){ring(x,600+hash(i*17)*440,900+hash(i*19)*700,22,i,1,0.5);}
+ // busts: MrBeast left facing right (shock), Sonic right facing left (smirk)
+ x.save();x.translate(275,1160);x.scale(1.35,1.35);anyHead6(x,'B',{expr:'shock',bust:1,wind:0.3},1.3);x.restore();
+ x.save();x.translate(805,1130);x.scale(-1.5,1.5);anyHead6(x,'N',{expr:'smirk',bust:1,wind:0.4},1.3);x.restore();
+ x.fillStyle=lg(x,0,1330,0,1640,[[0,'rgba(4,5,10,0)'],[1,'rgba(4,5,10,0.92)']]);x.fillRect(0,1330,1080,590);
+ title('MRBEAST',540,180,168,[[0,'#eaffd8'],[0.5,'#56e06a'],[1,'#1c9a3a']],'90,255,120',980);
+ title('VS',540,335,120,[[0,'#ffffff'],[1,'#c8d4ff']],'255,255,255',400);
+ title('SONIC',540,490,190,[[0,'#e0f2ff'],[0.5,'#4aa0ff'],[1,'#1a4fd0']],'60,150,255',1000);
+ title('HE BROKE THE MOON',540,1560,104,[[0,'#ffffff'],[0.6,'#ffe066'],[1,'#ffb000']],'255,200,60',1000,-0.03);
+ title('WHO WINS?',540,1730,150,[[0,'#ffffff'],[0.6,'#ffe066'],[1,'#ffb000']],'255,200,60',960,-0.02);
+};
+window.ready=true;}catch(e){window.err=String(e.stack)}})();
+</script></body></html>
