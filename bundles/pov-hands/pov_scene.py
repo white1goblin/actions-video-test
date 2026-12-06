@@ -25,9 +25,9 @@ def lin(h):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 sc.render.engine = 'CYCLES'
-cy = sc.cycles; cy.device = 'CPU'; cy.samples = CFG['SAMP']; cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.012
-cy.max_bounces = 6; cy.diffuse_bounces = 2; cy.glossy_bounces = 2; cy.transmission_bounces = 2; cy.volume_bounces = 0
-cy.transparent_max_bounces = 24; cy.use_denoising = True
+cy = sc.cycles; cy.device = 'CPU'; cy.samples = CFG['SAMP']; cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.02
+cy.max_bounces = 5; cy.diffuse_bounces = 2; cy.glossy_bounces = 2; cy.transmission_bounces = 2; cy.volume_bounces = 0
+cy.transparent_max_bounces = 16; cy.use_denoising = True
 try: cy.denoiser = 'OPENIMAGEDENOISE'
 except Exception: pass
 try: cy.denoising_input_passes = 'RGB_ALBEDO_NORMAL'
@@ -49,7 +49,7 @@ sc.view_settings.exposure = CFG['EXPO']
 sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGB'; sc.render.image_settings.color_depth = '8'
 sc.render.film_transparent = False
 world = bpy.data.worlds.new('W'); sc.world = world; world.use_nodes = True
-world.node_tree.nodes['Background'].inputs[0].default_value = (0.010, 0.014, 0.028, 1)
+world.node_tree.nodes['Background'].inputs[0].default_value = (0.022, 0.028, 0.05, 1)
 world.node_tree.nodes['Background'].inputs[1].default_value = 1.0
 
 # ------------------------------------------------------------------ node helpers
@@ -169,7 +169,8 @@ def _outline():
     geo = node(nt, 'ShaderNodeNewGeometry'); lp = node(nt, 'ShaderNodeLightPath')
     em = node(nt, 'ShaderNodeEmission'); em.inputs['Color'].default_value = (0.012, 0.010, 0.016, 1)
     tr = node(nt, 'ShaderNodeBsdfTransparent'); mx = node(nt, 'ShaderNodeMixShader'); o = node(nt, 'ShaderNodeOutputMaterial')
-    fac = mth(nt, 'MULTIPLY', geo.outputs['Backfacing'], lp.outputs['Is Camera Ray'])
+    # hull faces whose flipped normal faces the camera are the visible rim -> dark; everything else transparent
+    fac = mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', 1.0, geo.outputs['Backfacing']), lp.outputs['Is Camera Ray'])
     link(nt, fac, mx.inputs[0]); link(nt, tr.outputs[0], mx.inputs[1]); link(nt, em.outputs[0], mx.inputs[2])
     link(nt, mx.outputs[0], o.inputs['Surface'])
 _outline()
@@ -390,7 +391,7 @@ def rain_mat():
     link(nt, a, mx.inputs[0]); link(nt, tr.outputs[0], mx.inputs[1]); link(nt, em.outputs[0], mx.inputs[2]); link(nt, mx.outputs[0], o.inputs['Surface'])
     return m
 MAT['rainout'] = rain_mat()
-for k, dy in enumerate((0.5, 1.6)):
+for k, dy in enumerate((0.6,)):
     ro = plane('rain%d' % k, -3, 3, -1.5, 3.5, MAT['rainout'], uv=False); ro.location = (0.3 * k, WY + dy, 0); camera_only(ro)
 
 # ------------------------------------------------------------------ bed + blanket (draped cloth with real folds)
@@ -607,7 +608,7 @@ def skin_material():
     # build BSDFs directly here (need the vein-dependent base)
     pb = node(nt, 'ShaderNodeBsdfPrincipled')
     pb.inputs['Roughness'].default_value = 0.5; pb.inputs['Specular IOR Level'].default_value = 0.35
-    pb.inputs['Subsurface Weight'].default_value = 0.18; pb.inputs['Subsurface Radius'].default_value = (1.0, 0.38, 0.22); pb.inputs['Subsurface Scale'].default_value = 0.004
+    pb.subsurface_method = 'BURLEY'; pb.inputs['Subsurface Weight'].default_value = 0.18; pb.inputs['Subsurface Radius'].default_value = (1.0, 0.38, 0.22); pb.inputs['Subsurface Scale'].default_value = 0.004
     tb = node(nt, 'ShaderNodeBsdfToon', component='DIFFUSE'); tb.inputs['Size'].default_value = 0.62; tb.inputs['Smooth'].default_value = 0.12
     link(nt, mx.outputs['Color'], pb.inputs['Base Color']); link(nt, mx.outputs['Color'], tb.inputs['Color'])
     mxs_ = node(nt, 'ShaderNodeMixShader'); mxs_.inputs[0].default_value = 0.42
@@ -679,11 +680,11 @@ def light(name, kind, color, energy, size=0.0, loc=(0, 0, 0)):
 def aim(o, direction):
     o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector(direction).to_track_quat('-Z', 'Y')
 LT = {}
-LT['moon'] = light('moon', 'SUN', (0.62, 0.74, 1.0), 0.9, 0.8); aim(LT['moon'], (-0.15, -1.0, -0.62))
-LT['window'] = light('window', 'AREA', (0.45, 0.58, 0.9), 22.0, loc=(0.0, WY - 0.05, 1.5))
+LT['moon'] = light('moon', 'SUN', (0.62, 0.74, 1.0), 1.6, 0.8); aim(LT['moon'], (-0.15, -1.0, -0.62))
+LT['window'] = light('window', 'AREA', (0.45, 0.58, 0.9), 45.0, loc=(0.0, WY - 0.05, 1.5))
 LT['window'].data.shape = 'RECTANGLE'; LT['window'].data.size = WX1 - WX0; LT['window'].data.size_y = WZ1 - WZ0
 aim(LT['window'], (0, -1, -0.15))
-LT['city'] = light('citybounce', 'AREA', (1.0, 0.62, 0.38), 6.0, loc=(0.0, WY - 0.05, 0.75)); LT['city'].data.size = 2.4  # warm sodium glow from below
+LT['city'] = light('citybounce', 'AREA', (1.0, 0.62, 0.38), 12.0, loc=(0.0, WY - 0.05, 0.75)); LT['city'].data.size = 2.4  # warm sodium glow from below
 aim(LT['city'], (0, -1, 0.35))
 LT['phone'] = light('phonel', 'AREA', (0.55, 0.68, 1.0), 0.6, loc=tuple(PHONE_POS + Vector((0, 0, 0.08)) + nz_ * 0.01)); LT['phone'].data.size = 0.08
 aim(LT['phone'], tuple(nz_))

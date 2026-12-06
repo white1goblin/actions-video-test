@@ -395,7 +395,7 @@ def lids(t):
     c = max(c, 0.6 * np.exp(-((t - 1.5) / 0.06) ** 2))
     for tb_ in (5.1, 9.6, 14.9, 19.4, 26.2, 28.9):
         c = max(c, 0.95 * np.exp(-((t - tb_) / 0.055) ** 2))
-    c = max(c, 0.35 * ss(TB - 0.05, TB + 0.02, t) * (1 - ss(TB + 0.05, TB + 0.2, t)))
+    c = max(c, 0.12 * ss(TB - 0.05, TB + 0.02, t) * (1 - ss(TB + 0.05, TB + 0.2, t)))
     return float(c)
 
 def focus(t):

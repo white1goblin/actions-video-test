@@ -28,7 +28,7 @@ def process(img, f, meta=None):
     mb = (meta or {}).get('mblur', e.get('mblur', 0.0))
     if mb > 0.03:
         cx = (meta or {}).get('bx', 0.5) * W; cy = (meta or {}).get('by', 0.55) * H
-        a = radial_blur(a, cx, cy, 0.07 * mb)
+        a = radial_blur(a, cx, cy, 0.045 * mb)
     # bloom from bright areas only (skin never crosses this threshold)
     lum = a.max(2)
     br = a * np.clip((lum - 0.72) / 0.28, 0, 1)[..., None]

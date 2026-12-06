@@ -111,11 +111,11 @@ def set_frame(f):
     LT['lamp'].data.energy = 14.0 * e['lamp']
     LT['phone'].data.energy = 0.25 + 1.1 * e['phone']
     lf = e['outside_lightning']
-    LT['moon'].data.energy = 0.9 + 4.0 * lf; LT['window'].data.energy = 22.0 + 140.0 * lf
+    LT['moon'].data.energy = 1.6 + 5.0 * lf; LT['window'].data.energy = 45.0 + 160.0 * lf
     # warm skin key follows the camera (left-above), bounce from the blanket below
     LT['skinfill'].location = cpos + camR @ Vector((-0.35, 0.25, 0.05)); aim(LT['skinfill'], tuple(mid - LT['skinfill'].location))
     LT['skinbounce'].location = cpos + camR @ Vector((0.1, -0.55, -0.35)); aim(LT['skinbounce'], tuple(mid - LT['skinbounce'].location))
-    LT['skinfill'].data.energy = 1.6; LT['skinbounce'].data.energy = 0.8
+    LT['skinfill'].data.energy = 2.4; LT['skinbounce'].data.energy = 1.1
     # ---- material values
     set_all_value('T', t)
     set_all_value('VEIN', e['vein']); set_all_value('GROW', e['grow']); set_all_value('GLOWSKIN', min(e['glow'], 1.0))
