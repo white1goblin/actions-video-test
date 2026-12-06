@@ -402,51 +402,9 @@ box('footboard', B['x0'] - 0.05, B['x1'] + 0.05, B['y1'] + 0.03, B['y1'] + 0.07,
 pl = box('pillow', -0.18, 0.56, B['y0'] + 0.02, B['y0'] + 0.38, B['top'], B['top'] + 0.14, MAT['pillow'])
 sub = pl.modifiers.new('s', 'SUBSURF'); sub.levels = 3; sub.render_levels = 3
 
-_brng = np.random.RandomState(5)
-_FOLDS = [(_brng.uniform(0, 2 * np.pi), _brng.uniform(6, 22), _brng.uniform(0, 6.28), _brng.uniform(0.004, 0.012)) for _ in range(14)]
-def ridge(x): return 1 - abs(math.sin(x))   # sharp crease ridges
-def blanket_fn(u, v):
-    """duvet from chest (y=-0.36, folded-back hem) to past the footboard, hanging over the sides."""
-    X0 = B['x0'] - 0.30; X1 = B['x1'] + 0.30
-    x = X0 + u * (X1 - X0); y = -0.36 + v * (B['y1'] + 0.36 + 0.10)
-    top = B['top'] + 0.035
-    # body under the cover: thighs/knees/feet
-    legs = 0.0
-    for lx in (0.10, 0.30):
-        legs += 0.085 * math.exp(-((x - lx) / 0.10) ** 2) * (1 - 0.35 * min(1, max(0, (y - 0.3) / 0.5)))
-    knee = 0.05 * math.exp(-((y - 0.15) / 0.16) ** 2) * math.exp(-((x - 0.2) / 0.22) ** 2)
-    hip = 0.07 * math.exp(-((y + 0.25) / 0.12) ** 2) * math.exp(-((x - 0.2) / 0.28) ** 2)
-    feet = 0.06 * math.exp(-((y - 0.72) / 0.07) ** 2) * (math.exp(-((x - 0.1) / 0.06) ** 2) + math.exp(-((x - 0.32) / 0.06) ** 2))
-    z = top + legs + knee + hip + feet
-    # big soft drape folds + sharp creases
-    for (th, fr, ph, amp) in _FOLDS:
-        d = x * math.cos(th) + y * math.sin(th)
-        z += amp * (0.6 * math.sin(d * fr + ph) + 0.8 * ridge(d * fr * 0.5 + ph) - 0.5)
-    # creases radiating from the knees (tension folds)
-    a = math.atan2(y - 0.15, x - 0.2); rr = math.hypot(x - 0.2, y - 0.15)
-    z += 0.010 * ridge(a * 9) * math.exp(-rr / 0.25)
-    # hanging over the bed sides: drop + vertical curtain folds
-    over = 0.0; side_d = 0.0
-    if x < B['x0']: side_d = B['x0'] - x
-    if x > B['x1']: side_d = x - B['x1']
-    if side_d > 0:
-        k = min(side_d / 0.05, 1.0)
-        z = z * (1 - k) + (top - side_d * 1.6) * k + 0.0
-        hx = 0.02 * math.sin(y * 38 + x * 3) + 0.012 * ridge(y * 23 + 1.3)
-        x += (hx * min(side_d / 0.08, 1)) * (1 if x > B['x1'] else -1)
-        x = min(max(x, B['x0'] - 0.075), B['x1'] + 0.075) if side_d > 0.06 else x
-        z = max(z, 0.20)
-    # end over the footboard
-    if y > B['y1'] - 0.02:
-        e = (y - B['y1'] + 0.02)
-        z -= e * 2.4; y = min(y, B['y1'] + 0.02 + 0.01 * math.sin(x * 40))
-    # folded-back hem at the chest (a thick roll)
-    if v < 0.06:
-        hv = (0.06 - v) / 0.06
-        z += 0.035 * math.sin(hv * math.pi) + 0.01
-        y += -0.015 * hv
-    return (x, y, z)
-bl = grid_obj('blanket', 220, 190, blanket_fn, MAT['blanket'])
+from blanket_gen import blanket_grid
+_BG = blanket_grid(B, 240, 200)
+bl = grid_obj('blanket', 240, 200, lambda u, v: tuple(_BG[int(round(v * 200)), int(round(u * 240))]), MAT['blanket'])
 bl.modifiers.new('sol', 'SOLIDIFY').thickness = 0.022
 sb = bl.modifiers.new('sub', 'SUBSURF'); sb.levels = 1; sb.render_levels = 1
 add_outline(bl, 0.003)
@@ -496,13 +454,16 @@ tcu.size = 0.024; tcu.space_character = 0.95; tcu.offset_y = 0.0
 clock = bpy.data.objects.new('clock', tcu); sc.collection.objects.link(clock); tcu.materials.append(MAT['digits'])
 clock.parent = phone; clock.location = (0, 0.03, 0.0008); camera_only(clock)
 # stand the phone against a small dock, screen facing the pillow (where the head rests)
-cam_rest = Vector((0.28, -1.0, 0.74))
-nz_ = (cam_rest - PHONE_POS).normalized(); nz_ = (nz_ + Vector((0, 0, 0.25))).normalized()
-up_ = Vector((0, 0, 1)); ny_ = (up_ - nz_ * up_.dot(nz_)).normalized(); nx_ = ny_.cross(nz_)
+_Cr = M.camera_matrix(1.1); cam_rest = Vector(_Cr[:3, 3]); cam_up = Vector(_Cr[:3, 1])
+nz_ = (cam_rest - PHONE_POS).normalized()
+ny_ = (cam_up - nz_ * cam_up.dot(nz_)).normalized(); nx_ = ny_.cross(nz_)
 PHONE_ROT = Matrix((nx_, ny_, nz_)).transposed()
-dock = box('dock', -0.04, 0.04, -0.03, 0.03, 0.0, 0.025, MAT['lampm'], outline=0.0015)
-dock.location = PHONE_POS + Vector((0.03, 0.0, 0)) - nz_ * 0.02 * 0
-phone.matrix_world = Matrix.Translation(PHONE_POS + Vector((0, 0, 0.075))) @ PHONE_ROT.to_4x4()
+# lift so the lowest corner touches the nightstand
+_lo = min((PHONE_ROT @ Vector((sx * 0.037, sy * 0.077, -0.008))).z for sx in (-1, 1) for sy in (-1, 1))
+PHONE_C = PHONE_POS + Vector((0, 0, -_lo))
+stand = box('stand', -0.03, 0.03, -0.05, 0.03, -0.045, -0.009, MAT['lampm'], outline=0.0015, bevel=0.003)
+stand.matrix_world = Matrix.Translation(PHONE_C) @ PHONE_ROT.to_4x4()
+phone.matrix_world = Matrix.Translation(PHONE_C) @ PHONE_ROT.to_4x4()
 
 # ------------------------------------------------------------------ cup + books (levitate)
 cup = lathe('cup', [(0.0, 0.0), (0.036, 0.0), (0.04, 0.005), (0.043, 0.095), (0.039, 0.095), (0.036, 0.01), (0.0, 0.01)], MAT['cup'], 40)
@@ -676,6 +637,8 @@ def light(name, kind, color, energy, size=0.0, loc=(0, 0, 0)):
     if kind == 'AREA': ld.size = size if size else 0.5
     if kind == 'SUN': ld.angle = math.radians(size or 1.0)
     o = bpy.data.objects.new(name, ld); sc.collection.objects.link(o); o.location = loc
+    try: o.visible_camera = False
+    except Exception: pass
     return o
 def aim(o, direction):
     o.rotation_mode = 'QUATERNION'; o.rotation_quaternion = Vector(direction).to_track_quat('-Z', 'Y')
@@ -686,7 +649,7 @@ LT['window'].data.shape = 'RECTANGLE'; LT['window'].data.size = WX1 - WX0; LT['w
 aim(LT['window'], (0, -1, -0.15))
 LT['city'] = light('citybounce', 'AREA', (1.0, 0.62, 0.38), 12.0, loc=(0.0, WY - 0.05, 0.75)); LT['city'].data.size = 2.4  # warm sodium glow from below
 aim(LT['city'], (0, -1, 0.35))
-LT['phone'] = light('phonel', 'AREA', (0.55, 0.68, 1.0), 0.6, loc=tuple(PHONE_POS + Vector((0, 0, 0.08)) + nz_ * 0.01)); LT['phone'].data.size = 0.08
+LT['phone'] = light('phonel', 'AREA', (0.55, 0.68, 1.0), 0.6, loc=tuple(PHONE_C + nz_ * 0.012)); LT['phone'].data.size = 0.08
 aim(LT['phone'], tuple(nz_))
 LT['lamp'] = light('lampl', 'POINT', (1.0, 0.64, 0.34), 0.0, 0.03, loc=tuple(shade.location + Vector((0, 0, -0.07))))
 LT['glowR'] = light('glowR', 'POINT', (0.30, 0.82, 1.0), 0.0, 0.025)

@@ -28,7 +28,7 @@ def process(img, f, meta=None):
     mb = (meta or {}).get('mblur', e.get('mblur', 0.0))
     if mb > 0.03:
         cx = (meta or {}).get('bx', 0.5) * W; cy = (meta or {}).get('by', 0.55) * H
-        a = radial_blur(a, cx, cy, 0.045 * mb)
+        a = radial_blur(a, cx, cy, 0.03 * mb)
     # bloom from bright areas only (skin never crosses this threshold)
     lum = a.max(2)
     br = a * np.clip((lum - 0.72) / 0.28, 0, 1)[..., None]
@@ -47,7 +47,7 @@ def process(img, f, meta=None):
     vig = np.clip(1 - 0.32 * r2 ** 1.3, 0.3, 1)
     a *= vig[..., None]
     # flash: capped so the frame never goes white
-    fl = min(e.get('flash_cap', 0.28), e['flash'] * 0.35)
+    fl = min(e.get('flash_cap', 0.18), e['flash'] * 0.35)
     a = a + (1 - a) * fl * np.array([0.75, 0.92, 1.0])
     c = e['lids']
     if c > 0.005:

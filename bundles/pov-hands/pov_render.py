@@ -49,7 +49,7 @@ def pose(t):
         palms[s] = Mh @ Vector((0.0, 0.05, -0.03))
     e = M.fx(t)
     # phone buzz
-    ph = PHONE_POS + Vector((0, 0, 0.075))
+    ph = PHONE_C.copy()
     if e['phone_buzz'] > 0 and (t % 1.0) < 0.55:
         ph = ph + Vector((0.0015 * math.sin(t * 190), 0.0015 * math.cos(t * 170), 0))
     phone.matrix_world = Matrix.Translation(ph) @ PHONE_ROT.to_4x4()
@@ -105,9 +105,9 @@ def set_frame(f):
     g = min(e['glow'], 2.0); flash = min(e['flash'], 1.0)
     for s in 'RL':
         LT['glow' + s].location = palms[s]; LT['glow' + s + 's'].location = palms[s] + camR @ Vector((0, 0, 0.02))
-        LT['glow' + s].data.energy = 9.0 * g + 30.0 * flash
-        LT['glow' + s + 's'].data.energy = 0.6 * min(g, 1.0) + 3.0 * flash
-    LT['burst'].location = burst_pos; LT['burst'].data.energy = min(180.0 * flash + 25.0 * g * (t > M.TB), 160.0)
+        LT['glow' + s].data.energy = 9.0 * g + 12.0 * flash
+        LT['glow' + s + 's'].data.energy = 0.6 * min(g, 1.0) + 1.2 * flash
+    LT['burst'].location = burst_pos; LT['burst'].data.energy = min(70.0 * flash + 12.0 * g * (t > M.TB), 60.0)
     LT['lamp'].data.energy = 14.0 * e['lamp']
     LT['phone'].data.energy = 0.25 + 1.1 * e['phone']
     lf = e['outside_lightning']
@@ -196,6 +196,7 @@ t0 = time.time()
 for f in FRAMES:
     t1 = time.time()
     meta = set_frame(f)
+    t2 = time.time(); meta['setup_s'] = round(t2 - t1, 1)
     sc.render.filepath = os.path.join(OUT, '%04d.png' % f)
     bpy.ops.render.render(write_still=True)
     meta['render_s'] = round(time.time() - t1, 1)

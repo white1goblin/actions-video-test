@@ -4,7 +4,7 @@ import numpy as np
 FPS = 24
 NF = 720
 TB = 23.35          # burst time (s)
-FLASH_CAP = 0.28    # max additive white in post
+FLASH_CAP = 0.18    # max additive white in post
 SWAY = 1.0          # handheld drift strength
 BREATH_K = 0.25     # v2: breathing-like body motion mostly removed
 
@@ -104,8 +104,8 @@ BODY = tracks_from([
 ])
 HEAD = tracks_from([
     (0.0, dict(yaw=-78, pitch=-5, roll=0)), (1.0, dict(yaw=-82, pitch=-6, roll=0)), (1.75, dict(yaw=-83, pitch=-7, roll=-2)),
-    (2.4, dict(yaw=-30, pitch=-20, roll=-3)), (2.95, dict(yaw=-4, pitch=-21, roll=0)),
-    (3.45, dict(yaw=5, pitch=-25, roll=2.5)), (3.95, dict(yaw=-3, pitch=-29, roll=-1.5)), (4.4, dict(yaw=-2, pitch=-27, roll=1)), (6.2, dict(yaw=4, pitch=-24, roll=-2)), (8.2, dict(yaw=-3, pitch=-26, roll=1.5)),
+    (2.4, dict(yaw=-30, pitch=-20, roll=-3)), (2.95, dict(yaw=-4, pitch=-25, roll=0)),
+    (3.45, dict(yaw=5, pitch=-29, roll=2.5)), (3.95, dict(yaw=-3, pitch=-30, roll=-1.5)), (4.4, dict(yaw=-2, pitch=-27, roll=1)), (6.2, dict(yaw=4, pitch=-24, roll=-2)), (8.2, dict(yaw=-3, pitch=-26, roll=1.5)),
     (9.3, dict(yaw=10, pitch=-28, roll=0)), (10.2, dict(yaw=34, pitch=-30, roll=3)), (12.5, dict(yaw=38, pitch=-22, roll=4)),
     (14.2, dict(yaw=33, pitch=-18, roll=2)), (14.7, dict(yaw=28, pitch=-14, roll=-1)), (16.0, dict(yaw=16, pitch=-20, roll=0)),
     (17.0, dict(yaw=0, pitch=-28, roll=-2)), (19.0, dict(yaw=-5, pitch=-27, roll=3)), (21.0, dict(yaw=3, pitch=-28, roll=-3)),
@@ -170,7 +170,7 @@ def P(**k):
 R_KEYS = [
     (0.0, P(wx=0.22, wy=0.18, wz=-0.42, tw=10, fl=-10, dv=0, ci=0.35, cm=0.4, cr=0.45, cp=0.5, sp=0.1, th=0.3, tha=0.3, cl=0)),
     (2.7, P(wx=0.22, wy=0.20, wz=-0.40, tw=20, fl=-12, ci=0.35, cm=0.4, cr=0.45, cp=0.5)),
-    (3.5, P(wx=0.19, wy=0.27, wz=-0.27, tw=45, fl=-10, dv=-2, ci=0.33, cm=0.37, cr=0.43, cp=0.5, sp=0.12, th=0.3, tha=0.33)),
+    (3.2, P(wx=0.18, wy=0.30, wz=-0.22, tw=45, fl=-10, dv=-2, ci=0.33, cm=0.37, cr=0.43, cp=0.5, sp=0.12, th=0.3, tha=0.33)),
     (4.3, P(wx=0.15, wy=0.33, wz=-0.13, tw=70, fl=-6, dv=-4, ci=0.3, cm=0.34, cr=0.40, cp=0.48, sp=0.15, th=0.3, tha=0.35)),
     (5.4, P(wx=0.085, wy=0.36, wz=-0.06, tw=86, fl=2, dv=-6, ci=0.14, cm=0.18, cr=0.22, cp=0.28, sp=0.35, th=0.2, tha=0.5)),
     (6.4, P(wx=0.108, wy=0.355, wz=-0.05, tw=84, fl=6, dv=-5, ci=0.05, cm=0.06, cr=0.1, cp=0.14, sp=0.65, th=0.1, tha=0.7)),
@@ -201,7 +201,7 @@ R_KEYS = [
 L_KEYS = [
     (0.0, P(wx=0.22, wy=0.18, wz=-0.42, tw=10, fl=-10, dv=0, ci=0.35, cm=0.4, cr=0.45, cp=0.5, sp=0.1, th=0.3, tha=0.3, cl=0)),
     (2.95, P(wx=0.22, wy=0.20, wz=-0.40, tw=18, fl=-12, ci=0.35, cm=0.4, cr=0.45, cp=0.5)),
-    (3.8, P(wx=0.19, wy=0.27, wz=-0.26, tw=40, fl=-10, dv=-2, ci=0.34, cm=0.38, cr=0.44, cp=0.5, sp=0.12, th=0.3, tha=0.33)),
+    (3.5, P(wx=0.18, wy=0.30, wz=-0.21, tw=40, fl=-10, dv=-2, ci=0.34, cm=0.38, cr=0.44, cp=0.5, sp=0.12, th=0.3, tha=0.33)),
     (4.6, P(wx=0.15, wy=0.33, wz=-0.12, tw=66, fl=-8, dv=-3, ci=0.32, cm=0.36, cr=0.42, cp=0.5, sp=0.15, th=0.3, tha=0.35)),
     (5.7, P(wx=0.09, wy=0.355, wz=-0.05, tw=84, fl=0, dv=-6, ci=0.16, cm=0.2, cr=0.24, cp=0.3, sp=0.32, th=0.22, tha=0.5)),
     (6.7, P(wx=0.113, wy=0.35, wz=-0.045, tw=86, fl=5, dv=-4, ci=0.06, cm=0.07, cr=0.11, cp=0.16, sp=0.6, th=0.12, tha=0.65)),
@@ -395,7 +395,6 @@ def lids(t):
     c = max(c, 0.6 * np.exp(-((t - 1.5) / 0.06) ** 2))
     for tb_ in (5.1, 9.6, 14.9, 19.4, 26.2, 28.9):
         c = max(c, 0.95 * np.exp(-((t - tb_) / 0.055) ** 2))
-    c = max(c, 0.12 * ss(TB - 0.05, TB + 0.02, t) * (1 - ss(TB + 0.05, TB + 0.2, t)))
     return float(c)
 
 def focus(t):
