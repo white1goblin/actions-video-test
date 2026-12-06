@@ -509,18 +509,18 @@ for i in range(3):
 MAT['shard'] = None
 def shard_mat():
     m = bpy.data.materials.new('shard'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
-    gl = node(nt, 'ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0.04
+    gl = node(nt, 'ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0.04; gl.inputs['Color'].default_value = (0.7, 0.85, 1.0, 1)
     tr = node(nt, 'ShaderNodeBsdfTransparent'); em = node(nt, 'ShaderNodeEmission'); em.inputs['Color'].default_value = (0.45, 0.8, 1.0, 1)
     E_ = val(nt, 'E', 0.0); link(nt, E_, em.inputs['Strength'])
-    lw = node(nt, 'ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.3
+    lw = node(nt, 'ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.15
     mx = node(nt, 'ShaderNodeMixShader'); link(nt, lw.outputs['Fresnel'], mx.inputs[0]); link(nt, tr.outputs[0], mx.inputs[1]); link(nt, gl.outputs[0], mx.inputs[2])
     ad = node(nt, 'ShaderNodeAddShader'); link(nt, mx.outputs[0], ad.inputs[0]); link(nt, em.outputs[0], ad.inputs[1])
     o = node(nt, 'ShaderNodeOutputMaterial'); link(nt, ad.outputs[0], o.inputs['Surface']); return m
 MAT['shard'] = shard_mat()
 SHARDS = []
 _sr = np.random.RandomState(77)
-for k in range(48):
-    n_ = _sr.randint(3, 5); r_ = _sr.uniform(0.03, 0.12)
+for k in range(36):
+    n_ = _sr.randint(3, 5); r_ = _sr.uniform(0.02, 0.07)
     angs = np.sort(_sr.uniform(0, 2 * np.pi, n_)); pts = [(r_ * _sr.uniform(0.5, 1.0) * math.cos(a), 0, r_ * _sr.uniform(0.5, 1.0) * math.sin(a)) for a in angs]
     o = mesh_obj('shard%d' % k, pts, [tuple(range(n_))], MAT['shard'])
     o.rotation_mode = 'XYZ'; o.hide_render = True
@@ -703,8 +703,8 @@ def tube_glow_mat(name, col, core_strength, halo=False):
     else:
         link(nt, em.outputs[0], o.inputs['Surface'])
     return m
-MAT['bolt'] = tube_glow_mat('bolt', (0.80, 0.95, 1.0), 9.0)
-MAT['bolt_halo'] = tube_glow_mat('bolt_halo', (0.25, 0.7, 1.0), 2.2, halo=True)
+MAT['bolt'] = tube_glow_mat('bolt', (0.62, 0.9, 1.0), 8.0)
+MAT['bolt_halo'] = tube_glow_mat('bolt_halo', (0.18, 0.62, 1.0), 3.0, halo=True)
 MAT['spark'] = flat_emit('spark', (0.6, 0.95, 1.0), 6.0)
 def glowcard_mat(name, col, ring=False):
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()

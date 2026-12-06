@@ -85,7 +85,7 @@ seg_prims.append(('thumb_2', p2, p3, 0.95 * 0.82, 0.76 * 0.78, 1.2))
 
 # ---------------- SDF -----------------
 h = 0.12
-xs = np.arange(-8.6, 7.6, h); ys = np.arange(-27.5, 20.0, h); zs_ = np.arange(-4.6, 4.6, h)
+xs = np.arange(-8.6, 7.6, h); ys = np.arange(-27.5, 22.0, h); zs_ = np.arange(-4.6, 4.6, h)
 X, Y, Z = np.meshgrid(xs, ys, zs_, indexing='ij')
 P = np.stack([X, Y, Z], -1).reshape(-1, 3)
 print('grid', X.shape, len(P))

@@ -124,7 +124,7 @@ def set_frame(f):
     set_all_value('RIM', 0.06 + 0.22 * min(g, 1.5))
     set_all_value('CRACK', e['crack']); set_all_value('LFLASH', lf)
     set_all_value('HOLE', M.ss(M.TB + 0.06, M.TB + 0.32, t))
-    MAT['shard'].node_tree.nodes['E'].outputs[0].default_value = 0.6 * math.exp(-max(t - M.TB, 0) * 3.0)
+    MAT['shard'].node_tree.nodes['E'].outputs[0].default_value = 0.12 * math.exp(-max(t - M.TB, 0) * 3.0)
     MAT['bulb'].node_tree.nodes['Emission'].inputs['Strength'].default_value = 0.05 + 6.0 * e['lamp']
     MAT['screen'].node_tree.nodes['Emission'].inputs['Strength'].default_value = 0.5 + 1.5 * e['phone']
     MAT['digits'].node_tree.nodes['Emission'].inputs['Strength'].default_value = 1.2 + 2.2 * e['phone']
@@ -185,7 +185,7 @@ def set_frame(f):
                 bl_ += bolt(np.array(palms['R']), np.array(palms['L']), rb, 0.28, 5, 1, 0.8)
         curve_obj('bolts', bl_, MAT['bolt'], 0.0040)
         curve_obj('bolts_h', bl_, MAT['bolt_halo'], 0.016)
-        MAT['bolt_halo'].node_tree.nodes['A'].outputs[0].default_value = 0.55
+        MAT['bolt_halo'].node_tree.nodes['A'].outputs[0].default_value = 0.8
     # ---- lens
     LD.inputs[2].default_value = 0.003 + 0.012 * flash + 0.01 * min(e['shake'], 1)
     LD.inputs[1].default_value = -0.02 - 0.03 * flash
