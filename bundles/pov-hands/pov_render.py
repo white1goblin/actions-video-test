@@ -86,12 +86,14 @@ def set_frame(f):
     # ---- real motion blur: key the poses at the shutter edges, then the centre
     for o in MOVERS + [ARM_R, ARM_L]: o.animation_data_clear()
     for a in list(bpy.data.actions): bpy.data.actions.remove(a)
-    if CFG['MBLUR']:
+    mb_on = CFG['MBLUR'] == '1' or (CFG['MBLUR'] == 'auto' and 22.8 <= t <= 26.5)
+    sc.render.use_motion_blur = mb_on
+    if mb_on:
         for d in (-0.5, 0.5, 0.0):
             pose((f + d) / M.FPS); key_all(f + d)
         sc.frame_set(f)
     palms, Cm, e = pose(t)
-    sc.frame_set(f) if CFG['MBLUR'] else None
+    if mb_on: sc.frame_set(f)
     camR = Cm.to_3x3(); cpos = Cm.translation; fwd = camR @ Vector((0, 0, -1))
     # ---- DOF (same logic as v1)
     dh = min((palms['R'] - cpos).length, (palms['L'] - cpos).length)
@@ -106,7 +108,7 @@ def set_frame(f):
     for s in 'RL':
         LT['glow' + s].location = palms[s]; LT['glow' + s + 's'].location = palms[s] + camR @ Vector((0, 0, 0.02))
         LT['glow' + s].data.energy = 9.0 * g + 12.0 * flash
-        LT['glow' + s + 's'].data.energy = 0.6 * min(g, 1.0) + 1.2 * flash
+        LT['glow' + s + 's'].data.energy = 0.6 * min(g, 1.0) + 0.6 * flash
     LT['burst'].location = burst_pos; LT['burst'].data.energy = min(30.0 * flash + 6.0 * g * (t > M.TB), 26.0)
     LT['lamp'].data.energy = 14.0 * e['lamp']
     LT['phone'].data.energy = 0.25 + 1.1 * e['phone']

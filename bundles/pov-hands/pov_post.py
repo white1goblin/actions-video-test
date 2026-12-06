@@ -47,7 +47,7 @@ def process(img, f, meta=None):
     vig = np.clip(1 - 0.32 * r2 ** 1.3, 0.3, 1)
     a *= vig[..., None]
     # flash: capped so the frame never goes white
-    fl = min(e.get('flash_cap', 0.18), e['flash'] * 0.35)
+    fl = min(e.get('flash_cap', 0.12), e['flash'] * 0.35)
     a = a + (1 - a) * fl * np.array([0.75, 0.92, 1.0])
     c = e['lids']
     if c > 0.005:

@@ -13,9 +13,9 @@ CFG = dict(
     SAMP=int(os.environ.get('SAMP', '96')),
     RX=int(os.environ.get('RX', '1920')), RY=int(os.environ.get('RY', '1080')),
     EXPO=float(os.environ.get('EXPO', '0.0')),
-    MBLUR=os.environ.get('MBLUR', '1') == '1',
+    MBLUR=os.environ.get('MBLUR', 'auto'),   # '1' always, '0' never, 'auto' = only around the blast (22.8-26.5 s)
     LOOK=os.environ.get('LOOK', 'AgX - Medium High Contrast'),
-    NOLINK=os.environ.get('NOLINK', '0') == '1', NOSSS=os.environ.get('NOSSS', '0') == '1', NOBUMP=os.environ.get('NOBUMP', '0') == '1',
+    NOLINK=os.environ.get('NOLINK', '0') == '1', NOSSS=os.environ.get('NOSSS', '0') == '1', NOBUMP=os.environ.get('BUMP', '0') != '1',   # fabric micro-bump off by default (~28% render time, invisible at this scale)
 )
 print('THREADS', bpy.context.scene.render.threads if bpy.context.scene else '?', os.cpu_count(), flush=True)
 
@@ -28,7 +28,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
 sc.render.engine = 'CYCLES'
 cy = sc.cycles; cy.device = 'CPU'; cy.samples = CFG['SAMP']; cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.02
-cy.max_bounces = 5; cy.diffuse_bounces = 2; cy.glossy_bounces = 2; cy.transmission_bounces = 2; cy.volume_bounces = 0
+cy.max_bounces = 4; cy.diffuse_bounces = 1; cy.glossy_bounces = 1; cy.transmission_bounces = 1; cy.volume_bounces = 0
 cy.transparent_max_bounces = 16; cy.use_denoising = True
 try: cy.denoiser = 'OPENIMAGEDENOISE'
 except Exception: pass
@@ -40,7 +40,7 @@ try: cy.use_light_tree = True
 except Exception: pass
 sc.render.resolution_x = CFG['RX']; sc.render.resolution_y = CFG['RY']; sc.render.resolution_percentage = 100
 sc.render.fps = M.FPS
-sc.render.use_motion_blur = CFG['MBLUR']; sc.render.motion_blur_shutter = 0.5
+sc.render.use_motion_blur = CFG['MBLUR'] != '0'; sc.render.motion_blur_shutter = 0.5
 try: sc.render.motion_blur_position = 'CENTER'
 except Exception: pass
 try:

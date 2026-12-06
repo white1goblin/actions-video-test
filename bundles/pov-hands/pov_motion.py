@@ -4,7 +4,7 @@ import numpy as np
 FPS = 24
 NF = 720
 TB = 23.35          # burst time (s)
-FLASH_CAP = 0.18    # max additive white in post
+FLASH_CAP = 0.12    # max additive white in post
 SWAY = 1.0          # handheld drift strength
 BREATH_K = 0.25     # v2: breathing-like body motion mostly removed
 
