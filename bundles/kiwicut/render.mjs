@@ -9,7 +9,7 @@ const srv = http.createServer((q, s) => { const u = decodeURIComponent(q.url.spl
 await new Promise(r => srv.on('listening', r));
 const br = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--disable-gpu-sandbox'] });
 const pg = await br.newPage({ viewport: { width: 1080, height: 1920 } });
-const opts = { SUB: +(process.env.SUB || 4), NOLABEL: !!process.env.NOLABEL };
+const opts = { SUB: +(process.env.SUB || 4), NOLABEL: !!process.env.NOLABEL, CAM: process.env.CAM ? JSON.parse(process.env.CAM) : null };
 await pg.addInitScript(o => { window.OPTS = o; }, opts);
 pg.on('pageerror', e => console.log('ERR', e.message)); pg.on('console', m => console.log('PAGE', m.text()));
 const tl = Date.now();

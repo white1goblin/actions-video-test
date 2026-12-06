@@ -15,7 +15,18 @@ renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(34, W / H, 0.5, 80);
 const pmrem = new THREE.PMREMGenerator(renderer);
-const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+function studioEnv() {
+  const es = new THREE.Scene();
+  es.add(new THREE.Mesh(new THREE.SphereGeometry(20, 32, 16), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.035, 0.03, 0.026), side: THREE.BackSide })));
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.MeshBasicMaterial({ color: new THREE.Color(0.22, 0.17, 0.12) })); floor.rotation.x = -Math.PI / 2; floor.position.y = -2; es.add(floor);
+  const panel = (w, h, col, pos) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide })); m.position.set(...pos); m.lookAt(0, 0, 0); es.add(m); };
+  panel(9, 6, new THREE.Color(5.0, 4.2, 3.3), [-8, 9, 7]);      // warm key softbox
+  panel(2.5, 14, new THREE.Color(2.2, 2.4, 2.8), [9, 4, -8]);    // cool strip (rim)
+  panel(10, 2, new THREE.Color(1.2, 1.1, 1.0), [0, 12, -6]);     // top strip
+  panel(4, 3, new THREE.Color(0.9, 0.7, 0.5), [6, 2, 10]);       // small warm fill
+  return pmrem.fromScene(es, 0.02).texture;
+}
+const envTex = studioEnv();
 scene.environment = envTex;
 
 // ---------------- lights ----------------
@@ -88,7 +99,7 @@ const knife = new THREE.Group(); scene.add(knife);
   const c = document.createElement('canvas'); c.width = 1024; c.height = 64; const x = c.getContext('2d'); const r = rng(3);
   x.fillStyle = '#5a5a5a'; x.fillRect(0, 0, 1024, 64); for (let i = 0; i < 900; i++) { const v = 60 + r() * 70 | 0; x.fillStyle = `rgb(${v},${v},${v})`; x.fillRect(r() * 1024, r() * 64, 40 + r() * 300, 1); }
   const rt = new THREE.CanvasTexture(c); rt.wrapS = rt.wrapT = THREE.RepeatWrapping; rt.repeat.set(0.25, 1.5);
-  const steel = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.80, 0.81, 0.83), metalness: 1, roughness: 0.32, roughnessMap: rt, envMapIntensity: 1.25, clearcoat: 0.3, clearcoatRoughness: 0.15 });
+  const steel = new THREE.MeshPhysicalMaterial({ color: new THREE.Color(0.78, 0.79, 0.81), metalness: 1, roughness: 0.26, roughnessMap: rt, envMapIntensity: 1.0, clearcoat: 0.3, clearcoatRoughness: 0.15 });
   const blade = new THREE.Mesh(g, steel); blade.castShadow = true; knife.add(blade);
   // polished edge bevel strip
   const eg = new THREE.Shape(); eg.moveTo(0, 0); eg.lineTo(L * 0.62, 0); eg.quadraticCurveTo(L * 0.92, 0.02, L, Hh * 0.62); eg.lineTo(L * 0.985, Hh * 0.62); eg.quadraticCurveTo(L * 0.9, 0.12, L * 0.62, 0.11); eg.lineTo(0, 0.11);
@@ -130,32 +141,32 @@ vec3 kiwiCol(vec3 p, out vec3 mat){
   vec3 R = uR; float e = length(p/R);
   if (e > 0.972){ float fz = fbm(p*38.); float fz2 = vnoise(p*9.);
     mat = vec3(0.92, 1., 0.);
-    vec3 c = mix(srgb(0.27,0.19,0.09), srgb(0.44,0.34,0.18), fz) * (0.75+0.45*fz2) * (0.8+0.4*vnoise(p*95.));
+    vec3 c = mix(srgb(0.24,0.18,0.10), srgb(0.41,0.33,0.20), fz) * (0.75+0.45*fz2) * (0.8+0.4*vnoise(p*95.));
     c = mix(c, srgb(0.42,0.45,0.18), smoothstep(0.985,0.972,e)*0.6); // thin green under-skin on cut rim
     return c; }
   float u = clamp(p.x/R.x, -0.995, 0.995), rho = sqrt(1.-u*u);
   vec2 q = vec2(p.y/R.y, p.z/R.z)/rho; float r = length(q); float th = atan(q.y, q.x);
   float n1 = fbm(p*6.);
-  float coreR = 0.17*(1.-0.3*u*u);
+  float coreR = 0.2*(1.-0.3*u*u);
   float ray = pow(0.5+0.5*cos(6.2832*(th*(32./6.2832) + 0.55*fbm(vec3(th*2.5, r*3., p.x*4.)))), 8.);
-  vec3 gIn = srgb(0.64,0.84,0.20), gOut = srgb(0.34,0.64,0.10);
+  vec3 gIn = srgb(0.62,0.80,0.24), gOut = srgb(0.33,0.58,0.09);
   vec3 col = mix(gIn, gOut, smoothstep(0.34, 0.92, r));
   col = mix(col, srgb(0.24,0.50,0.07), smoothstep(0.86, 0.97, e));
-  col *= 0.9 + 0.2*n1;
+  col *= 0.86 + 0.28*n1; col = mix(col, col*vec3(1.05,1.0,0.8), 0.5*vnoise(p*22.));
   float rz = smoothstep(coreR, coreR+0.06, r)*(1.-smoothstep(0.30, 0.62, r));
   col = mix(col, srgb(0.88,0.92,0.58), ray*rz*0.8);
   col = mix(col, srgb(0.72,0.88,0.34), 0.22*ray*smoothstep(0.4, 0.9, r));
   float cw = vnoise(vec3(th*3., p.x*3., 1.7))-0.5;
   float core = 1.-smoothstep(coreR-0.025, coreR+0.02, r*(1.+0.25*cw));
-  col = mix(col, srgb(0.95,0.93,0.76)*(0.92+0.12*fbm(p*18.)), core);
+  col = mix(col, mix(srgb(0.93,0.91,0.66), srgb(0.97,0.95,0.80), fbm(p*14.))*(0.94+0.08*fbm(p*30.)), core);
   float seed = 0.;
-  for (int j=0;j<2;j++){ float fj=float(j); float N = 24.+9.*fj; float r0 = 0.25+0.08*fj;
-    float a = th/6.2832*N + 0.5*fj; float k = floor(a); float f = fract(a)-0.5;
-    float xb = floor(p.x/0.08 + 0.5*fj); vec3 hs = vec3(k, xb, fj+1.);
-    if (h13(hs*1.7+3.1) < 0.84){
-      float rj = r0 + (h13(hs+5.3)-0.5)*0.07; float xc = (xb + 0.5 - 0.5*fj + (h13(hs+9.1)-0.5)*0.35)*0.08;
-      float ff = f + (h13(hs+2.2)-0.5)*0.3;
-      float dr = (r-rj)/0.052, dt = (ff*6.2832*r/N)/0.017, dx = (p.x-xc)/0.03;
+  for (int j=0;j<3;j++){ float fj=float(j); float N = 30.+9.*fj; float r0 = 0.245+0.065*fj;
+    float a = th/6.2832*N + 0.37*fj; float k = floor(a); float f = fract(a)-0.5;
+    float xb = floor(p.x/0.07 + 0.33*fj); vec3 hs = vec3(k, xb, fj+1.);
+    if (h13(hs*1.7+3.1) < 0.9){
+      float rj = r0 + (h13(hs+5.3)-0.5)*0.05; float xc = (xb + 0.5 - 0.33*fj + (h13(hs+9.1)-0.5)*0.3)*0.07;
+      float ff = f + (h13(hs+2.2)-0.5)*0.35;
+      float dr = (r-rj)/0.048, dt = (ff*6.2832*r/N)/0.016, dx = (p.x-xc)/0.04;
       seed = max(seed, 1.-smoothstep(0.7, 1.0, dr*dr+dt*dt+dx*dx)); } }
   col = mix(col, srgb(0.045,0.035,0.025), seed);
   mat = vec3(mix(0.34, 0.18, seed), 0., seed);
@@ -432,6 +443,7 @@ renderer.setRenderTarget(rtScene); renderer.render(scene, camera); // warm-up (c
 uniforms.uShadowMap.value = key.shadow.map.texture; uniforms.uShadowOn.value = 1;
 let lastSt = {};
 window.renderAt = (f, opt = {}) => {
+  opt = Object.assign({}, OPTS.CAM ? { cam: OPTS.CAM } : {}, opt);
   const t = f / FPS; const n = opt.sub || SUB; const shutter = 0.5 / FPS;
   renderer.setRenderTarget(rtAcc); renderer.setClearColor(0x000000, 0); renderer.clear();
   const order = []; for (let j = 0; j < n; j++) order.push(j); if (n > 1) { const mid = Math.floor(n / 2); order.splice(order.indexOf(mid), 1); order.push(mid); }
