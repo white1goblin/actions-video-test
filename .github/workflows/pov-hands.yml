@@ -80,6 +80,7 @@ jobs:
           python3 $B/pov_post.py raw frames | tail -n 2
           mkdir -p frames/meta; cp raw/*.json frames/meta/ 2>/dev/null || true
           grep FRAME blender.log > frames/meta/times-${{ matrix.part }}.txt || true
+          grep -E "Fra:" blender.log | awk -F'|' '{print $2,$NF}' | uniq | tail -n 400 > frames/meta/blender-${{ matrix.part }}.log || true
           ls frames/*.png | wc -l
           test "$(ls frames/*.png | wc -l)" -gt 0
       - name: log on failure
