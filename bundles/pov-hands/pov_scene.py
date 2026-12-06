@@ -15,7 +15,9 @@ CFG = dict(
     EXPO=float(os.environ.get('EXPO', '0.0')),
     MBLUR=os.environ.get('MBLUR', '1') == '1',
     LOOK=os.environ.get('LOOK', 'AgX - Medium High Contrast'),
+    NOLINK=os.environ.get('NOLINK', '0') == '1', NOSSS=os.environ.get('NOSSS', '0') == '1', NOBUMP=os.environ.get('NOBUMP', '0') == '1',
 )
+print('THREADS', bpy.context.scene.render.threads if bpy.context.scene else '?', os.cpu_count(), flush=True)
 
 def lin(h):
     h = h.lstrip('#'); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
@@ -102,7 +104,7 @@ def surf(name, base=(0.5, 0.5, 0.5), base_fn=None, toon=0.55, rough=0.75, spec=0
     for n_ in (pb, tb):
         if col is not None: link(nt, col, n_.inputs[0])
         else: n_.inputs[0].default_value = (*base, 1)
-    if bump_fn:
+    if bump_fn and not CFG['NOBUMP']:
         bp_ = node(nt, 'ShaderNodeBump'); bp_.inputs['Strength'].default_value = bump; bp_.inputs['Distance'].default_value = 0.002
         link(nt, bump_fn(nt), bp_.inputs['Height'])
         link(nt, bp_.outputs['Normal'], pb.inputs['Normal']); link(nt, bp_.outputs['Normal'], tb.inputs['Normal'])
@@ -575,10 +577,10 @@ def skin_material():
     # build BSDFs directly here (need the vein-dependent base)
     pb = node(nt, 'ShaderNodeBsdfPrincipled')
     pb.inputs['Roughness'].default_value = 0.5; pb.inputs['Specular IOR Level'].default_value = 0.35
-    pb.subsurface_method = 'BURLEY'; pb.inputs['Subsurface Weight'].default_value = 0.18; pb.inputs['Subsurface Radius'].default_value = (1.0, 0.38, 0.22); pb.inputs['Subsurface Scale'].default_value = 0.004
-    tb = node(nt, 'ShaderNodeBsdfToon', component='DIFFUSE'); tb.inputs['Size'].default_value = 0.62; tb.inputs['Smooth'].default_value = 0.12
+    pb.subsurface_method = 'BURLEY'; pb.inputs['Subsurface Weight'].default_value = 0.0 if CFG['NOSSS'] else 0.18; pb.inputs['Subsurface Radius'].default_value = (1.0, 0.38, 0.22); pb.inputs['Subsurface Scale'].default_value = 0.004
+    tb = node(nt, 'ShaderNodeBsdfToon', component='DIFFUSE'); tb.inputs['Size'].default_value = 0.7; tb.inputs['Smooth'].default_value = 0.3
     link(nt, mx.outputs['Color'], pb.inputs['Base Color']); link(nt, mx.outputs['Color'], tb.inputs['Color'])
-    mxs_ = node(nt, 'ShaderNodeMixShader'); mxs_.inputs[0].default_value = 0.42
+    mxs_ = node(nt, 'ShaderNodeMixShader'); mxs_.inputs[0].default_value = 0.3
     link(nt, pb.outputs[0], mxs_.inputs[1]); link(nt, tb.outputs[0], mxs_.inputs[2])
     em = node(nt, 'ShaderNodeEmission'); link(nt, emit, em.inputs['Color'])
     ad = node(nt, 'ShaderNodeAddShader'); link(nt, mxs_.outputs[0], ad.inputs[0]); link(nt, em.outputs[0], ad.inputs[1])
@@ -672,6 +674,7 @@ for k in ('skinfill', 'skinbounce', 'glowRs', 'glowLs'):
 # light linking: skin-only lights touch the arms only; palm glow on the room does not tint the skin
 ARMS = [MESH_R, MESH_L]
 try:
+    if CFG['NOLINK']: raise RuntimeError('disabled by NOLINK')
     rx_skin = bpy.data.collections.new('rx_skin')
     for o in ARMS: rx_skin.objects.link(o)
     for k in ('skinfill', 'skinbounce', 'glowRs', 'glowLs'): LT[k].light_linking.receiver_collection = rx_skin
