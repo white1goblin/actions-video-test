@@ -178,7 +178,8 @@ const pinkM = phys('#f7a1b8', { roughness: 0.35, clearcoat: 0.6 });
 const splat = grp(head, [0.05, 0.5, 0.05]); splat.visible = false;
 mesh(new THREE.SphereGeometry(0.33, 24, 16), pinkM, splat, [0, 0, 0], [1.25, 0.32, 1.1]);
 const DRIPS = [[0.32, 0.43, 0.20], [-0.22, 0.46, 0.30], [0.05, 0.48, 0.14], [-0.44, 0.3, 0.17], [0.47, 0.1, 0.12]].map(([x, z, l]) => {
-  const g = grp(splat, [x, -0.02, z]); const m = mesh(new THREE.CylinderGeometry(0.042, 0.03, 1, 10).translate(0, -0.5, 0), pinkM, g); const b = mesh(new THREE.SphereGeometry(0.05, 12, 10), pinkM, g); return { g, m, b, l }; });
+  const g = grp(splat, [x * 0.92, 0.02, z * 0.92]); const prof = []; for (let k = 0; k <= 12; k++) { const u = k / 12; prof.push(new THREE.Vector2(0.034 + 0.05 * Math.pow(1 - u, 3), -u)); }
+  const m = mesh(new THREE.LatheGeometry(prof, 14), pinkM, g); const b = mesh(new THREE.SphereGeometry(0.046, 14, 12), pinkM, g, null, [1, 1.25, 1]); return { g, m, b, l }; });
 
 // ---- arms: shoulder -> elbow -> wrist with 2-bone IK, hands with phalanges that curl around the cone
 const UA = 0.4, FA = 0.38;
@@ -494,7 +495,7 @@ const DEADPAN_T = [20.24, 21.15];
 // blinks: natural every 2-5 s plus comic double-blinks
 const BLINKS = (() => { const R = rng(21), b = []; let t = 1.6; while (t < 25.8) { b.push(t); t += 2 + R() * 3; }
   const skip = ([a, c]) => b.filter(x => x < a || x > c);
-  let out = skip([0.9, 2.7]); out = out.filter(x => !(x > 4.5 && x < 5.6) && !(x > 14.3 && x < 16.6) && !(x > 21.1 && x < 24.4) && !(x > 18.7 && x < 20.2));
+  let out = skip([0.9, 2.7]); out = out.filter(x => !(x > 6.4 && x < 7.5) && !(x > 16.4 && x < 17.4) && !(x > 24.25 && x < 25.0) && !(x > 4.5 && x < 5.6) && !(x > 14.3 && x < 16.6) && !(x > 21.1 && x < 24.4) && !(x > 18.7 && x < 20.2));
   return out.concat([11.05, 11.42, 20.62, 20.86]).sort((a, c) => a - c); })();
 function blinkAt(t) { let v = 0; for (const b of BLINKS) { const u = t - b; if (u > -0.06 && u < 0.16) v = Math.max(v, u < 0 ? ss((u + 0.06) / 0.06) : u < 0.03 ? 1 : 1 - ss((u - 0.03) / 0.13)); } return v; }
 // ---- idle life layer (loop-periodic)
@@ -537,8 +538,8 @@ const T_TLAND = B2 + 0.05 + Math.sqrt(2 * 2.3 / 16);
 // ---- hologram + tags
 const holoTarget = t => t < B3 + 0.08 ? 0 : t < T_OFF ? 1 : 0;
 const TAGS = [{ txt: '25¢', col: '#38d27a', t0: 4.98, t1: B2, anchor: () => V3(0.32, 0.82, 0.05) },
-  { txt: '$24.99', col: '#ff4f6d', t0: 7.3, t1: B3, anchor: () => V3(0.82, 0.12, 0.62) },
-  { txt: '$999/mo', col: '#3fd8ff', t0: 17.2, t1: T_OFF, anchor: () => V3(0.66, 0.3, 0.3) }];
+  { txt: '$24.99', col: '#ff4f6d', t0: 7.3, t1: 10.15, anchor: () => V3(0.82, 0.12, 0.62) },
+  { txt: '$999/mo', col: '#3fd8ff', t0: 17.2, t1: 18.6, anchor: () => V3(0.66, 0.3, 0.3) }];
 // ---- camera shots: [t0, posA, tgA, posB, tgB, fov, easeKind, aperture]
 const SH = [];
 const shot = (t0, pa, ta, pb, tb, fov = 30, ek = 's', ap = 0.012) => SH.push({ t0, pa: V3(...pa), ta: V3(...ta), pb: V3(...pb), tb: V3(...tb), fov, ek, ap });
@@ -548,13 +549,13 @@ shot(1.0, [-0.3, 1.4, 4.8], [-0.33, 1.16, -0.9], [-0.3, 1.38, 4.4], [-0.32, 1.17
 shot(2.6, [0.36, 0.72, 2.95], [0.36, 0.38, -0.2], [0.36, 0.7, 2.7], [0.36, 0.39, -0.2], 26, 's', 0.02);
 shot(3.4, [0.16, 1.2, 4.3], [0.06, 0.74, -0.45], [0.14, 1.17, 4.0], [0.06, 0.74, -0.45], 28, 's', 0.014);
 shot(4.95, [0.02, 1.5, 5.4], [-0.02, 0.76, -0.3], [0.02, 1.55, 5.9], [-0.02, 0.76, -0.3], 30);
-shot(B2, [0.1, 1.64, 6.6], [0.08, 0.84, -0.2], [0.09, 1.6, 6.2], [0.08, 0.84, -0.2], 30);
+shot(B2, [0.1, 1.74, 6.6], [0.08, 0.95, -0.2], [0.09, 1.7, 6.2], [0.08, 0.95, -0.2], 30);
 shot(7.6, [-0.3, 1.4, 4.8], [-0.33, 1.17, -0.9], [-0.3, 1.38, 4.4], [-0.32, 1.18, -0.9], 26, 's', 0.018);
-shot(8.7, [-0.02, 1.42, 4.9], [-0.05, 0.86, -0.3], [-0.02, 1.4, 4.6], [-0.05, 0.86, -0.3], 28, 's', 0.014);
-shot(10.15, [-0.05, 1.42, 5.1], [-0.08, 0.98, -0.4], [-0.08, 1.38, 4.6], [-0.12, 1.02, -0.5], 28, 's', 0.014);
+shot(8.7, [-0.02, 1.5, 4.9], [-0.05, 0.98, -0.3], [-0.02, 1.48, 4.6], [-0.05, 0.98, -0.3], 28, 's', 0.014);
+shot(10.15, [-0.05, 1.56, 5.3], [-0.08, 1.24, -0.4], [-0.08, 1.52, 4.8], [-0.12, 1.26, -0.5], 28, 's', 0.014);
 shot(11.7, [0.78, 0.86, 3.7], [0.72, 0.5, 0.2], [0.76, 0.84, 3.4], [0.7, 0.5, 0.2], 26, 's', 0.02);
-shot(13.7, [0.42, 1.6, 6.6], [0.42, 0.72, -0.05], [0.4, 1.56, 6.2], [0.4, 0.74, -0.05], 30);
-shot(14.75, [0.12, 1.42, 5.3], [0.1, 0.9, -0.3], [0.1, 1.4, 4.85], [0.08, 0.92, -0.32], 28, 's', 0.014);
+shot(13.7, [0.42, 1.75, 6.7], [0.42, 0.95, -0.05], [0.4, 1.72, 6.3], [0.4, 0.97, -0.05], 30);
+shot(14.75, [0.12, 1.55, 5.4], [0.1, 1.12, -0.3], [0.1, 1.52, 4.95], [0.08, 1.14, -0.32], 28, 's', 0.014);
 shot(B3, [0.04, 1.55, 6.5], [0.02, 0.76, -0.3], [0.04, 1.52, 6.1], [0.02, 0.78, -0.3], 30);
 shot(17.6, [-0.3, 1.4, 4.8], [-0.33, 1.17, -0.9], [-0.28, 1.38, 4.4], [-0.31, 1.18, -0.9], 26, 's', 0.018);
 shot(18.6, [0.06, 1.32, 4.7], [0.0, 0.86, -0.35], [0.06, 1.3, 4.4], [0.02, 0.86, -0.35], 28, 's', 0.014);
@@ -582,7 +583,7 @@ function camAt(t, si) {
 const tmpM = new THREE.Matrix4(), tmpQ = new THREE.Quaternion(), tmpS = V3(1, 1, 1), tmpP = V3();
 const HAT_LOCAL = new THREE.Matrix4().compose(V3(0, 0.55, 0), new THREE.Quaternion().setFromAxisAngle(V3(0, 0, 1), 0.3), V3(1, 1, 1));
 const MOUTH_H = V3(0.02, -0.16, 0.5);
-const CONE_HAM = (t) => { const off = coneOffer(t); return new THREE.Matrix4().compose(V3(0, 0.7 + off * 0.12, 0.08 + off * 0.03), new THREE.Quaternion(), V3(1, 1, 1)); };
+const CONE_HAM = (t) => { const off = coneOffer(t); return new THREE.Matrix4().compose(V3(0, 0.67 + off * 0.12, 0.08 + off * 0.03), new THREE.Quaternion(), V3(1, 1, 1)); };
 function blendMat(A, Bm, w, outM) { const pa = V3(), pb = V3(), qa = new THREE.Quaternion(), qb = new THREE.Quaternion(), sa = V3(), sb = V3();
   A.decompose(pa, qa, sa); Bm.decompose(pb, qb, sb); return outM.compose(pa.lerp(pb, w), qa.slerp(qb, w), sa.lerp(sb, w)); }
 const coneW = new THREE.Matrix4();
@@ -794,7 +795,7 @@ const tSim0 = performance.now(); runSim(); console.log('sim', ((performance.now(
 // ============================================================ apply secondary + render
 function applySecondary(t, S) {
   ears.forEach((e, i) => { e.position.set((i ? 1 : -1) * 0.57 + S.ear[i][0], -0.06 + S.ear[i][1], 0); });
-  DRIPS.forEach((d, i) => { const L = Math.max(0.001, S.drip[i]); d.m.scale.set(1, L, 1); d.b.position.y = -L; d.b.scale.setScalar(0.8 + L * 1.2); d.g.rotation.set(S.dripSw[1], 0, S.dripSw[0]); });
+  DRIPS.forEach((d, i) => { const L = Math.max(0.001, S.drip[i]); d.m.scale.set(1, L, 1); d.b.position.y = -L - 0.01; const bs = 0.75 + L * 1.1; d.b.scale.set(bs, bs * 1.25, bs); d.g.rotation.set(S.dripSw[1], 0, S.dripSw[0]); });
   splat.scale.set(1 + Math.max(0, -S.hsq) * 0.8, 1, 1 + Math.max(0, -S.hsq) * 0.8);
   for (let s = 0; s < 2; s++) { let prev = stringAnchorWorld(s); for (let k = 0; k < 2; k++) { const p = S.str[s * 2 + k]; const m = strings[s].segs[k]; orientSeg(m, prev, p); m.scale.x = m.scale.z = 1; prev = p; }
     const tip = strings[s].tip; tip.position.copy(prev); tip.quaternion.copy(strings[s].segs[1].quaternion); }
@@ -817,7 +818,7 @@ function setRoom(t) {
   if (beatOf(t) === 2) { head.updateMatrixWorld(true); const hp = V3().setFromMatrixPosition(head.matrixWorld); const hc = V3(0.3, HOLO_Y + 0.3, 0.05); const d = hp.distanceTo(hc);
     const near = clamp(1 - (d - 0.5) / 0.6); let gl = 0; if ((t > T_CHOMP && t < T_CHOMP + 0.38) || (t > T_OFF - 0.1 && t < T_OFF + 0.3)) gl = 1; else if (Math.sin(t * 13.7) > 0.985) gl = 0.4;
     const R = rng(Math.floor(t * 60) + 3);
-    holoMats.forEach(m => m.opacity = m.userData.base * (1 - near * 0.92) * (1 - gl * 0.55 * R()));
+    holoMats.forEach(m => m.opacity = m.userData.base * (1 - near * (m.wireframe ? 0.5 : 0.92)) * (1 - gl * 0.55 * R()));
     holoCone.position.x = gl * (R() - 0.5) * 0.07; holo.userData.gl = gl; holoLight.intensity *= 1 - near * 0.85; }
 }
 // sparkler particles
@@ -839,10 +840,10 @@ const halton = (i, b) => { let f = 1, r = 0; while (i > 0) { f /= b; r += f * (i
 let lastFaceT = -1;
 function frameState(t, si, withFace) {
   const S = simAt(t); pose(t, S, 'full'); applySecondary(t, S); setRoom(t); setSparks(t);
-  if (withFace) { const tf = tcFace; const P = EXPR(tf); const lk = LOOK(tf); P.lookX = lk[0]; P.lookY = lk[1]; P.blink = blinkAt(tf);
+  if (withFace) { const tf = tcFace; const P = OPTS.EXPR ? { ...PRE.happy, ...PRE[OPTS.EXPR] } : EXPR(tf); const lk = OPTS.LOOK || LOOK(tf); P.lookX = lk[0]; P.lookY = lk[1]; P.blink = OPTS.EXPR ? 0 : blinkAt(tf);
     const mov = MOUTH_OV(tf); if (mov > 0) { const chew = tf > 19.5 ? 0.12 + 0.12 * Math.sin((tf - 19.5) * TAU * 3.2) : 0; P.mo = lerp(P.mo, chew, mov); P.teeth = lerp(P.teeth, 0, mov); P.tlo = lerp(P.tlo, 0, mov); P.mw = lerp(P.mw, 0.55, mov); }
     P.jig = (S.hsq) * 220 + S.ear[0][1] * 300; drawFace(P, tf); }
-  const c = camAt(t, si); camera.position.copy(c.p); camera.fov = c.fov; camera.updateProjectionMatrix(); camera.lookAt(c.tg); camera.userData.focus = c.tg.clone(); camera.userData.ap = c.ap;
+  const c = camAt(t, si); if (OPTS.CAM) { const k = OPTS.CAM; c.p.set(k[0], k[1], k[2]); c.tg.set(k[3], k[4], k[5]); c.fov = k[6]; } camera.position.copy(c.p); camera.fov = c.fov; camera.updateProjectionMatrix(); camera.lookAt(c.tg); camera.userData.focus = c.tg.clone(); camera.userData.ap = c.ap;
   return S;
 }
 let tcFace = 0;
