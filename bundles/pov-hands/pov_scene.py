@@ -162,22 +162,28 @@ def weave_bump(scale=900.0):
         return mth(nt, 'ADD', a, mth(nt, 'MULTIPLY', nz.outputs['Fac'], 0.6))
     return f
 
-# outline (inverted hull), camera rays only so it never darkens shadows
+# outline: a separate, camera-only hull object (shares the mesh, pushed out along normals).
+# Near side is transparent, the far side that peeks out at the silhouette is ink. Because the hull is
+# camera-only it costs nothing for shadow / bounce rays (v1-style solidify hulls made every shadow ray
+# evaluate a transparent shader, which was the main render-time cost).
 OUTL = bpy.data.materials.new('outline'); OUTL.use_nodes = True
 def _outline():
     nt = OUTL.node_tree; nt.nodes.clear()
-    geo = node(nt, 'ShaderNodeNewGeometry'); lp = node(nt, 'ShaderNodeLightPath')
+    geo = node(nt, 'ShaderNodeNewGeometry')
     em = node(nt, 'ShaderNodeEmission'); em.inputs['Color'].default_value = (0.012, 0.010, 0.016, 1)
     tr = node(nt, 'ShaderNodeBsdfTransparent'); mx = node(nt, 'ShaderNodeMixShader'); o = node(nt, 'ShaderNodeOutputMaterial')
-    # hull faces whose flipped normal faces the camera are the visible rim -> dark; everything else transparent
-    fac = mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', 1.0, geo.outputs['Backfacing']), lp.outputs['Is Camera Ray'])
-    link(nt, fac, mx.inputs[0]); link(nt, tr.outputs[0], mx.inputs[1]); link(nt, em.outputs[0], mx.inputs[2])
+    link(nt, geo.outputs['Backfacing'], mx.inputs[0]); link(nt, tr.outputs[0], mx.inputs[1]); link(nt, em.outputs[0], mx.inputs[2])
     link(nt, mx.outputs[0], o.inputs['Surface'])
 _outline()
-def add_outline(obj, thick):
-    obj.data.materials.append(OUTL)
-    md = obj.modifiers.new('outline', 'SOLIDIFY'); md.thickness = thick; md.offset = 1.0; md.use_flip_normals = True
-    md.use_rim = False; md.material_offset = len(obj.data.materials) - 1; md.use_even_offset = False
+HULLS = []
+def add_outline(obj, thick, local_scale=1.0):
+    h = obj.copy(); sc.collection.objects.link(h)
+    h.parent = obj; h.matrix_parent_inverse = Matrix.Identity(4); h.matrix_basis = Matrix.Identity(4)
+    md = h.modifiers.new('hull', 'DISPLACE'); md.direction = 'NORMAL'; md.mid_level = 0.0; md.strength = thick / local_scale
+    if len(h.material_slots) == 0: h.data.materials.append(OUTL)
+    for sl in h.material_slots: sl.link = 'OBJECT'; sl.material = OUTL
+    camera_only(h); HULLS.append(h)
+    return h
 
 # ------------------------------------------------------------------ mesh helpers
 def mesh_obj(name, V, F, mat=None, smooth=False):
@@ -439,7 +445,7 @@ bulb = lathe('bulb', [(0.0, -0.06), (0.03, -0.055), (0.035, -0.03), (0.02, -0.01
 bulb.location = shade.location; bulb.rotation_euler = shade.rotation_euler; camera_only(bulb)
 
 # ------------------------------------------------------------------ phone: lock screen with a readable "03:00" (diegetic, only text)
-PHONE_POS = Vector((0.93, -0.97, M.NIGHT['top'] + 0.005))
+PHONE_POS = Vector((0.89, -0.93, M.NIGHT["top"] + 0.005))
 phone = bpy.data.objects.new('phone', None); sc.collection.objects.link(phone)
 pbody = box('phonebody', -0.037, 0.037, -0.077, 0.077, -0.008, 0.0, MAT['phone'], outline=0.0012, bevel=0.004); pbody.parent = phone
 def screen_col(nt):
@@ -623,7 +629,7 @@ def cyl(name, mat, n=32, r0=1.0, r1=1.0):
 SLV = {}
 for s in 'RL':
     up = cyl('slv_up' + s, MAT['sleeve'], r0=1.0, r1=0.85); cuff = cyl('slv_cuff' + s, MAT['sleeve'], r0=1.0, r1=0.95)
-    for o in (up, cuff): add_outline(o, 0.002); o.rotation_mode = 'QUATERNION'
+    for o in (up, cuff): add_outline(o, 0.002, 0.05); o.rotation_mode = 'QUATERNION'
     SLV[s] = (up, cuff)
 def place_cyl(o, a, b, r):
     a = Vector(a); b = Vector(b); d = b - a; L = d.length; z = d.normalized()
@@ -671,7 +677,7 @@ try:
     for k in ('skinfill', 'skinbounce', 'glowRs', 'glowLs'): LT[k].light_linking.receiver_collection = rx_skin
     rx_room = bpy.data.collections.new('rx_room')
     for o in list(sc.collection.objects):
-        if o.type in ('MESH', 'CURVE', 'FONT') and o not in ARMS: rx_room.objects.link(o)
+        if o.type in ('MESH', 'CURVE', 'FONT') and o not in ARMS and o not in HULLS: rx_room.objects.link(o)
     for k in ('glowR', 'glowL'): LT[k].light_linking.receiver_collection = rx_room
     LIGHT_LINKING = True
 except Exception as ex:

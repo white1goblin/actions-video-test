@@ -149,7 +149,7 @@ def head_local(t):
     yw += 1.1 * hh * fbm(nH[0], t, 0.45); pt += 0.9 * hh * fbm(nH[1], t, 0.5); rl += 0.7 * hh * fbm(nH[2], t, 0.35)
     b, ba = breath(t); pt += 0.8 * BREATH_K * b * ba
     sh = shake(t)
-    yw += 2.2 * sh * nH[3](t, 18); pt += 2.2 * sh * nH[4](t, 21); rl += 1.4 * sh * nH[0](t + 50, 15)
+    yw += 1.5 * sh * nH[3](t, 9); pt += 1.5 * sh * nH[4](t, 10.5); rl += 0.9 * sh * nH[0](t + 50, 8)   # v2: lower-frequency shake reads cleaner with motion blur
     # surprise jolt when cup lifts
     j = np.exp(-((t - 11.6) / 0.12) ** 2); pt += 3.0 * j
     R = rz(yw) @ rx(pt) @ ry(rl)
@@ -399,5 +399,5 @@ def lids(t):
 
 def focus(t):
     # wrong focus at wake up, then on hands (~0.38 m), on cup when reaching
-    f = np.interp(t, [0, 0.55, 0.95, 1.8, 2.4, 3.0, 4.2, 9.5, 10.6, 15, 16.5, 30], [0.12, 0.2, 0.70, 0.72, 2.0, 1.6, 0.40, 0.40, 0.75, 0.70, 0.38, 0.38])
+    f = np.interp(t, [0, 0.55, 0.95, 1.8, 2.4, 3.0, 4.2, 9.5, 10.6, 15, 16.5, 30], [0.12, 0.2, 0.63, 0.65, 2.0, 1.6, 0.40, 0.40, 0.75, 0.70, 0.38, 0.38])
     return float(f)

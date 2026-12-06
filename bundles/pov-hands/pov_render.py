@@ -107,7 +107,7 @@ def set_frame(f):
         LT['glow' + s].location = palms[s]; LT['glow' + s + 's'].location = palms[s] + camR @ Vector((0, 0, 0.02))
         LT['glow' + s].data.energy = 9.0 * g + 12.0 * flash
         LT['glow' + s + 's'].data.energy = 0.6 * min(g, 1.0) + 1.2 * flash
-    LT['burst'].location = burst_pos; LT['burst'].data.energy = min(70.0 * flash + 12.0 * g * (t > M.TB), 60.0)
+    LT['burst'].location = burst_pos; LT['burst'].data.energy = min(30.0 * flash + 6.0 * g * (t > M.TB), 26.0)
     LT['lamp'].data.energy = 14.0 * e['lamp']
     LT['phone'].data.energy = 0.25 + 1.1 * e['phone']
     lf = e['outside_lightning']
@@ -127,7 +127,7 @@ def set_frame(f):
     MAT['screen'].node_tree.nodes['Emission'].inputs['Strength'].default_value = 0.5 + 1.5 * e['phone']
     MAT['digits'].node_tree.nodes['Emission'].inputs['Strength'].default_value = 1.2 + 2.2 * e['phone']
     # ---- orbs at palms
-    orb_size = 0.014 + 0.016 * g + 0.10 * flash
+    orb_size = 0.014 + 0.016 * g + 0.035 * flash
     MAT['orb'].node_tree.nodes['A'].outputs[0].default_value = min(0.08 + 0.16 * e['glow'], 0.5) if e['glow'] > 0.12 else 0.0
     MAT['orb'].node_tree.nodes['S'].outputs[0].default_value = 1.0 + 1.2 * min(e['glow'], 3)
     for s in 'RL': billboard(ORB[s], palms[s] + camR @ Vector((0, 0, 0.02)), orb_size, Cm)
@@ -138,8 +138,8 @@ def set_frame(f):
         rg.hide_render = False
         R = 0.05 + 2.4 * (1 - math.exp(-u * 4.5))
         billboard(rg, burst_pos + camR @ Vector((0, 0, -0.1 - 0.5 * u)), R, Cm)
-        MAT['ring'].node_tree.nodes['A'].outputs[0].default_value = 0.55 * max(0.0, 1.0 - u / 0.8)
-        MAT['ring'].node_tree.nodes['S'].outputs[0].default_value = 1.5 * max(0.0, 1.0 - u / 0.8) + 0.3
+        MAT['ring'].node_tree.nodes['A'].outputs[0].default_value = 0.25 * max(0.0, 1.0 - u / 0.8)
+        MAT['ring'].node_tree.nodes['S'].outputs[0].default_value = 1.0 * max(0.0, 1.0 - u / 0.8) + 0.2
     # ---- sparks: few, short, clean
     rng = np.random.RandomState(1234); lines = []
     for i in range(e['spark_n']):
