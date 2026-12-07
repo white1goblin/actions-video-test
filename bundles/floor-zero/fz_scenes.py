@@ -16,7 +16,7 @@ def mats():
     m['seam'] = surf('seam', base=lin('#16181b'), toon=0.6, rough=0.6)
     m['rubber'] = surf('rubber', base_fn=noise_tint(lin('#1a1b1d'), lin('#26272a'), 30), toon=0.5, rough=0.55, spec=0.4)
     m['ceil'] = surf('ceil', base=lin('#2c2f33'), toon=0.5, rough=0.5, metal=0.6)
-    m['lightpanel'] = flat_emit('lightpanel', (0.86, 0.93, 1.0), 6.0)
+    m['lightpanel'] = flat_emit('lightpanel', (0.86, 0.93, 1.0), 4.0)
     m['glass_blk'] = surf('glass_blk', base=lin('#050506'), toon=0.1, rough=0.08, spec=0.8, coat=1.0)
     m['concrete'] = surf('concrete', base_fn=noise_tint(lin('#2d302e'), lin('#4a4d48'), 3.5, 0.3, 0.75), toon=0.6, rough=0.9,
                          bump_fn=lambda nt: _nz(nt, 25), bump=0.15)
@@ -75,8 +75,8 @@ def build_elevator(o=(0, 0, 0), doors_open=0.0, lit=1.0):
     # ceiling light panel + light
     E['lp'] = box('lpanel', o[0] - 0.5, o[0] + 0.5, o[1] - 0.5, o[1] + 0.5, o[2] + H - 0.012, o[2] + H, m['lightpanel'])
     camera_only(E['lp'])
-    E['L'] = light('el_light', 'AREA', (0.84, 0.92, 1.0), 95.0 * lit, 1.0, loc=V3(o, 0, 0, H - 0.03)); E['L'].data.shape = 'SQUARE'
-    E['L0'] = 95.0
+    E['L'] = light('el_light', 'AREA', (0.84, 0.92, 1.0), 42.0 * lit, 1.0, loc=V3(o, 0, 0, H - 0.03)); E['L'].data.shape = 'SQUARE'
+    E['L0'] = 42.0
     # control panel on the right front wall segment
     px, pz0, pz1, py = o[0] + 0.625, o[2] + 0.92, o[2] + 1.58, o[1] + Y - 0.02
     box('panel', px - 0.1, px + 0.1, py - 0.012, py, pz0, pz1, m['steel_dk'], 0.0015, bevel=0.004)
@@ -114,8 +114,8 @@ def ease(a, b, t):
 def scene1():
     sc = reset(); m = mats(); E = build_elevator()
     compositor(fog_amt=0.0)
-    EYE = Vector((0.02, -0.32, 1.58)); TGT = Vector((0.50, 0.78, 1.25))
     btn5 = Vector(E['btn'][4][3])
+    EYE = btn5 + Vector((-0.36, -0.46, 0.20)); TGT = Vector((0.60, 0.78, 1.30))
     rng = np.random.RandomState(5)
     def state(t, still=False):
         # camera: subtle vibration once the car moves (t > 2.3)
@@ -126,7 +126,7 @@ def scene1():
         ph = t * 31.0
         off = Vector((vib * math.sin(ph * 1.7), vib * math.sin(ph * 2.3 + 1) - jolt, 0))
         roll = mv * 0.12 * math.sin(ph * 1.3)
-        Cm = set_cam(EYE + off, TGT + off * 0.5, roll=roll, lens=21, focus=0.75, fstop=4.0)
+        Cm = set_cam(EYE + off, TGT + off * 0.5, roll=roll, lens=21, focus=0.62, fstop=4.0)
         # hand: rises from below, presses, withdraws
         if still: u, push, back = 1.0, 1.0, 0.0
         else: u = ease(0.25, 1.55, t); push = ease(1.55, 1.72, t) * (1 - ease(1.72, 1.95, t)); back = ease(2.0, 3.2, t)
@@ -135,14 +135,14 @@ def scene1():
         k = min(u * 1.4, 1.0) * (1 - back * 0.85)
         p = {kk: rl[kk] + (pr[kk] - rl[kk]) * k for kk in pr}
         tip = btn5 + Vector((0, -0.002 + 0.006 * push, 0))
-        low = Vector((0.06, -0.30, -0.45))   # camera-space offset when the hand is out of frame / lowered
+        low = Vector((0.10, -0.42, 0.10))   # camera-space offset when the hand is out of frame / lowered
         Cinv = Cm.inverted()
         tc = Cinv @ tip
-        d = (np.array(tc) - np.array((0.20, -0.36, 0.05))); d /= np.linalg.norm(d)
+        d = np.array((-0.10, 0.62, -1.0)); d /= np.linalg.norm(d)
         Wc = np.array(tc) - d * 0.175
         w = (1.0 - u) if back == 0 else back * 0.9
         target = tip.lerp(Cm @ (tc + low), w)
-        pose_arm('R', Wc, d, (-0.45, 1.0, 0.35), p, Cm, tip_target=target)
+        pose_arm('R', Wc, d, (-0.55, 0.45, 0.6), p, Cm, tip_target=target, shoulder=(0.18, -0.26, 0.08))
         if 'SKL' not in G: skin_lights(Cm, btn5 + Vector((0, -0.15, -0.1)))
         else: move_skin_lights(Cm, btn5 + Vector((0, -0.15, -0.1)))
         # button 5 lights on press
@@ -160,7 +160,7 @@ def scene1():
         if not still and 4.35 <= t < 4.6:
             fl = (0.08, 0.6, 0.03, 0.25, 0.9, 0.05)[int((t - 4.35) / 0.0417) % 6]
         E['L'].data.energy = E['L0'] * fl
-        G['MATS']['lightpanel'].node_tree.nodes['Emission'].inputs['Strength'].default_value = 6.0 * fl
+        G['MATS']['lightpanel'].node_tree.nodes['Emission'].inputs['Strength'].default_value = 4.0 * fl
         return dict(t=t, digit=dg, flicker=fl)
     return state
 
@@ -173,7 +173,7 @@ def creature_mat():
     nz = node(nt, 'ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 9.0; nz.inputs['Detail'].default_value = 6
     edge = mth(nt, 'MULTIPLY', mth(nt, 'POWER', lw.outputs['Facing'], 2.0), mth(nt, 'ADD', 0.4, nz.outputs['Fac']))
     tr = node(nt, 'ShaderNodeBsdfTransparent'); mx = node(nt, 'ShaderNodeMixShader')
-    link(nt, mth(nt, 'MULTIPLY', edge, 0.85, clamp=True), mx.inputs[0]); link(nt, pb.outputs[0], mx.inputs[1]); link(nt, tr.outputs[0], mx.inputs[2])
+    link(nt, mth(nt, 'MULTIPLY', edge, 0.5, clamp=True), mx.inputs[0]); link(nt, pb.outputs[0], mx.inputs[1]); link(nt, tr.outputs[0], mx.inputs[2])
     o = node(nt, 'ShaderNodeOutputMaterial'); link(nt, mx.outputs[0], o.inputs['Surface'])
     return m
 
@@ -269,10 +269,10 @@ def build_corridor(o=(0, 0, 0), red_state=None, Lx=26.5):
         if st > 0.05:
             if st < 0.99:
                 mm = flat_emit('red_dim%d' % k, (1.0, 0.07, 0.04), 9.0 * st); lens.data.materials[0] = mm
-            l = light('red%d' % k, 'POINT', (1.0, 0.05, 0.025), 30.0 * st, 0.05, loc=(ox + x, y + s * 0.2, oz + 2.18)); RL.append(l)
+            l = light('red%d' % k, 'POINT', (1.0, 0.05, 0.025), 45.0 * st, 0.05, loc=(ox + x, y + s * 0.2, oz + 2.18)); RL.append(l)
     # «طبقه صفر» painted on the wall opposite the elevator
     wm = label_mat('wall_zero', 'wall_zero.png', (0.5, 0.5, 0.5), lin('#cfc8b6'), alpha_bg=True, toon=0.6, rough=0.85)
-    quad('wall_zero', (ox + 0.05, oy + CY1 - 0.008, oz + 1.62), (1, 0, 0), (0, 0, 1), 1.35, 1.35 * 383 / 1219, wm)
+    quad('wall_zero', (ox + 0.75, oy + CY1 - 0.008, oz + 1.62), (1, 0, 0), (0, 0, 1), 1.35, 1.35 * 383 / 1219, wm)
     return RL
 
 def red_glow_world():
@@ -281,30 +281,32 @@ def red_glow_world():
 def scene2():
     reset(); m = mats(); E = build_elevator(doors_open=1.0); build_corridor(red_state={3: 0.0, 5: 0.25})
     set_display(E, 0); red_glow_world()
-    compositor(fog=(0.03, 0.006, 0.006), fog_amt=0.55, mist=(1.5, 18.0))
+    compositor(fog=(0.03, 0.006, 0.006), fog_amt=0.35, mist=(3.0, 18.0))
     def state(t, still=True):
-        Cm = set_cam((0.05, -0.30, 1.60), (0.55, 2.62, 1.42), roll=-1.0, lens=20, focus=2.9, fstop=4.0)
+        Cm = set_cam((-0.12, 0.30, 1.60), (1.25, 2.62, 1.40), roll=-1.0, lens=20, focus=2.4, fstop=4.0)
         # right hand reaching toward the doors (they opened before it got there)
         p = hand_params(ci=0.15, cm=0.22, cr=0.3, cp=0.38, th=0.25, tha=0.5, sp=0.35, fl=-12.0, dv=0.0, tw=-35.0)
         pose_arm('R', (0.16, -0.28, -0.42), (0.05, 0.38, -1.0), (-0.2, 1.0, 0.3), p, Cm)
         p2 = hand_params(ci=0.45, cm=0.5, cr=0.55, cp=0.6, th=0.35, tha=0.4, sp=0.15, fl=15.0, tw=10.0)
         pose_arm('L', (0.22, -0.48, -0.30), (0.15, 0.25, -1.0), (-0.6, 0.8, 0.2), p2, Cm)
-        skin_lights(Cm, Cm @ Vector((0, -0.3, -0.5)), key=2.0, bounce=0.7)
+        skin_lights(Cm, Cm @ Vector((0, -0.3, -0.5)), key=0.8, bounce=0.3)
         return dict()
     return state
 
 def scene3():
     reset(); m = mats(); E = build_elevator(doors_open=1.0, lit=1.0); build_corridor(red_state={3: 0.0, 5: 0.25})
     set_display(E, 0); red_glow_world()
-    build_creature(Vector((14.6, 1.95, 0)), (-1, 0))
+    build_creature(Vector((12.2, 1.85, 0)), (-1, 0))
+    light('cr_back', 'POINT', (1.0, 0.06, 0.03), 60.0, 0.3, loc=(14.2, 1.7, 1.6))
+    light('cr_far', 'AREA', (1.0, 0.08, 0.04), 80.0, 1.5, loc=(25.0, 1.72, 1.4)).rotation_euler = (0, math.radians(-90), 0)
     compositor(fog=(0.035, 0.007, 0.007), fog_amt=0.6, mist=(2.0, 17.0))
     def state(t, still=True):
-        Cm = set_cam((0.05, 1.05, 1.58), (14.6, 1.85, 1.55), roll=1.5, lens=22, focus=14.0, fstop=4.0)
+        Cm = set_cam((0.05, 1.05, 1.58), (12.2, 1.85, 1.45), roll=1.5, lens=22, focus=12.0, fstop=4.0)
         p = hand_params(ci=0.35, cm=0.42, cr=0.5, cp=0.58, th=0.3, tha=0.45, sp=0.25, fl=8.0, tw=-20.0)
-        pose_arm('R', (0.12, -0.36, -0.30), (0.12, 0.45, -1.0), (-0.3, 1.0, 0.25), p, Cm)
+        pose_arm('R', (0.10, -0.30, -0.38), (0.10, 0.55, -1.0), (-0.3, 1.0, 0.25), p, Cm)
         p2 = hand_params(ci=0.25, cm=0.35, cr=0.45, cp=0.5, th=0.25, tha=0.5, sp=0.3, fl=12.0, tw=15.0)
-        pose_arm('L', (0.17, -0.40, -0.26), (0.2, 0.4, -1.0), (-0.5, 0.9, 0.2), p2, Cm)
-        skin_lights(Cm, Cm @ Vector((0, -0.35, -0.4)), key=1.8, bounce=0.6)
+        pose_arm('L', (0.14, -0.33, -0.34), (0.2, 0.5, -1.0), (-0.5, 0.9, 0.2), p2, Cm)
+        skin_lights(Cm, Cm @ Vector((0, -0.35, -0.4)), key=0.8, bounce=0.3)
         return dict()
     return state
 
@@ -318,11 +320,11 @@ def scene4():
     cam = G['CAM']
     def pose_at(tt):
         bob = 0.025 * math.sin(tt * 2 * math.pi * 2.6); sway = 0.012 * math.sin(tt * 2 * math.pi * 1.3)
-        eye = Vector((7.0 + 4.2 * tt, 1.78 + sway, 1.52 + bob))
+        eye = Vector((9.0 + 4.2 * tt, 1.85 + sway, 1.52 + bob))
         Cm = set_cam(eye, eye + Vector((7.0, -0.25, -0.08)), roll=4.0 + 2.0 * math.sin(tt * 2 * math.pi * 1.3), lens=20, focus=4.0, fstop=4.0)
         sw = math.sin(tt * 2 * math.pi * 1.3)          # arm swing phase
         p = hand_params(ci=0.55, cm=0.62, cr=0.68, cp=0.72, th=0.45, tha=0.3, sp=0.05, fl=6.0, tw=-25.0)
-        pose_arm('R', (0.20 - 0.03 * sw, -0.40 + 0.10 * sw, -0.34 - 0.10 * sw), (0.05, 0.75 - 0.3 * sw, -1.0), (-0.7, 0.6, 0.2), p, Cm,
+        pose_arm('R', (0.13 - 0.03 * sw, -0.30 + 0.08 * sw, -0.40 - 0.08 * sw), (0.05, 0.85 - 0.3 * sw, -1.0), (-0.7, 0.6, 0.2), p, Cm,
                  shoulder=(0.20, -0.26, 0.14))
         return Cm
     def key(fr):
@@ -334,7 +336,7 @@ def scene4():
         t0 = 0.30   # arm mid forward swing -> fast
         for d, fr in ((-0.5, 9.5), (0.5, 10.5), (0.0, 10)):
             Cm = pose_at(t0 + d / 24.0)
-            if 'SKL' not in G: skin_lights(Cm, Cm @ Vector((0.1, -0.35, -0.45)), key=1.8, bounce=0.6)
+            if 'SKL' not in G: skin_lights(Cm, Cm @ Vector((0.1, -0.35, -0.45)), key=0.8, bounce=0.3)
             # decompose matrices into keyable channels
             for o in (cam, G['armR'][0], G['armR_up']):
                 mw = o.matrix_world.copy(); o.rotation_mode = 'QUATERNION' if o is not G['armR_up'] else 'XYZ'
@@ -374,7 +376,7 @@ def crt_feed(src_png, label_png, out_png, seed):
     cx, cy, rr = 16, H - 6 - hp // 2, max(4, hp // 4)
     out[(xx - cx) ** 2 + (yy - cy) ** 2 < rr * rr] = (1.0, 0.1, 0.08)
     o = bpy.data.images.new(os.path.basename(out_png), W, H); px = np.concatenate([out, np.ones((H, W, 1), np.float32)], -1)
-    o.pixels.foreach_set(px.ravel()); o.filepath_raw = out_png; o.file_format = 'PNG'; o.save()
+    o.pixels.foreach_set(px.astype(np.float32).ravel()); o.filepath_raw = out_png; o.file_format = 'PNG'; o.save()
     return o
 
 def screen_mat(name, img):
@@ -457,7 +459,7 @@ def scene5():
         pf = hand_params(ci=0.06, cm=0.08, cr=0.1, cp=0.14, th=0.15, tha=0.6, sp=0.35, fl=-8.0, tw=0.0)
         pose_w('R', (0.24, 0.66, 0.80), (0.15, 1.0, -0.05), (0, 0, 1), pf, Cm, shoulder=(0.17, -0.30, 0.05))
         pose_w('L', (-0.26, 0.68, 0.80), (-0.12, 1.0, -0.05), (0, 0, 1), dict(pf, sp=0.3, th=0.2), Cm, shoulder=(0.17, -0.30, 0.05))
-        skin_lights(Cm, Vector((0, 0.8, 0.8)), key=1.6, bounce=0.5)
+        skin_lights(Cm, Vector((0, 0.8, 0.8)), key=0.8, bounce=0.3)
         return dict(feed_s=G['feed_s'])
     return state
 
@@ -482,9 +484,9 @@ def scene6():
     light('s_light', 'AREA', (0.82, 0.93, 1.0), 70.0, 0.9, loc=(-1.17, W0 + 1.3, 2.55)).data.shape = 'RECTANGLE'
     light('s_light2', 'POINT', (0.82, 0.93, 1.0), 40.0, 0.2, loc=(-1.17, W0 + 3.4, 3.6))
     # exit sign: green box, white Persian text, lit
-    box('ex_box', -1.52, -0.82, W0 - 0.1, W0, 2.34, 2.6, m['housing'], 0.0015)
+    box('ex_box', -1.62, -0.72, W0 - 0.1, W0, 2.3, 2.62, m['housing'], 0.0015)
     em = label_mat('exit', 'exit.png', (0.02, 0.42, 0.16), (0.95, 1.0, 0.95), emit_ink=6.0, emit_bg=2.2, toon=0.3)
-    quad('ex_q', (-1.17, W0 - 0.101, 2.47), (1, 0, 0), (0, 0, 1), 0.66, 0.22, em)
+    quad('ex_q', (-1.17, W0 - 0.101, 2.46), (1, 0, 0), (0, 0, 1), 0.86, 0.29, em)
     light('ex_glow', 'POINT', (0.2, 1.0, 0.45), 4.0, 0.1, loc=(-1.17, W0 - 0.35, 2.45))
     # right: dark corridor going deep, one dying red light far away
     box('d_floor', 0.45, 1.9, W0, W0 + 16, -0.1, 0, m['floor_wet'])
@@ -495,10 +497,10 @@ def scene6():
     light('d_redl', 'POINT', (1.0, 0.05, 0.025), 6.0, 0.05, loc=(1.7, W0 + 11.1, 2.0))
     cyl_between('d_pipe', (0.6, W0 + 0.2, 2.3), (0.6, W0 + 16, 2.3), 0.05, m['pipe'], outline=0.002)
     # minus-one sign: dark plate, dirty white letters, lit by a caged bulb above
-    box('m1_box', 0.62, 1.73, W0 - 0.06, W0, 2.34, 2.6, m['housing'], 0.0015)
-    sm = label_mat('minus1', 'minus1.png', lin('#1b1c1e'), lin('#c9c2b0'), emit_ink=0.25, toon=0.5)
-    quad('m1_q', (1.175, W0 - 0.061, 2.47), (1, 0, 0), (0, 0, 1), 1.04, 1.04 * 274 / 1277 * 1.0, sm)
-    light('m1_bulb', 'SPOT', (1.0, 0.72, 0.45), 9.0, 0.03, loc=(1.175, W0 - 0.35, 2.78)).rotation_euler = (math.radians(30), 0, 0)
+    box('m1_box', 0.55, 1.8, W0 - 0.06, W0, 2.3, 2.62, m['housing'], 0.0015)
+    sm = label_mat('minus1', 'minus1.png', lin('#1b1c1e'), lin('#c9c2b0'), emit_ink=0.6, toon=0.5)
+    quad('m1_q', (1.175, W0 - 0.061, 2.46), (1, 0, 0), (0, 0, 1), 1.18, 1.18 * 274 / 1277, sm)
+    light('m1_bulb', 'SPOT', (1.0, 0.72, 0.45), 30.0, 0.03, loc=(1.175, W0 - 0.35, 2.78)).rotation_euler = (math.radians(30), 0, 0)
     bulb = box('m1_bulbg', 1.155, 1.195, W0 - 0.37, W0 - 0.33, 2.72, 2.76, flat_emit('bulb', (1.0, 0.7, 0.4), 3.0))
     # control-room door frame behind / around the camera + red light over it
     box('cr_jl', -0.62, -0.5, -0.9, -0.8, 0, 2.15, m['steel_dk'], 0.002); box('cr_jr', 0.5, 0.62, -0.9, -0.8, 0, 2.15, m['steel_dk'], 0.002)
@@ -506,17 +508,18 @@ def scene6():
     for nm, a, b in (('a', -2.3, -0.62), ('b', 0.62, 2.3)): box('cr_wall' + nm, a, b, -0.95, -0.85, 0, 2.8, m['concrete'])
     box('cr_wtop', -0.62, 0.62, -0.95, -0.85, 2.2, 2.8, m['concrete'])
     leaf = box('cr_leaf', 0, 1.0, 0, 0.05, 0, 2.08, m['door'], 0.002)
-    leaf.matrix_world = Matrix.Translation((0.5, -0.82, 0)) @ Matrix.Rotation(math.radians(115), 4, 'Z')
-    light('cr_red', 'POINT', (1.0, 0.05, 0.025), 10.0, 0.05, loc=(0, -1.1, 2.35))
+    leaf.matrix_world = Matrix.Translation((0.5, -0.82, 0)) @ Matrix.Rotation(math.radians(70), 4, 'Z')
+    light('cr_red', 'POINT', (1.0, 0.05, 0.025), 35.0, 0.05, loc=(0, -0.6, 2.35))
+    light('f_dim', 'AREA', (0.75, 0.85, 1.0), 18.0, 0.8, loc=(0.2, 1.3, 2.75))
     G['sc'].world.node_tree.nodes['Background'].inputs[0].default_value = (0.003, 0.003, 0.004, 1)
     compositor(fog=(0.012, 0.012, 0.016), fog_amt=0.45, mist=(3.0, 14.0))
     def state(t, still=True):
-        Cm = set_cam((0.0, -1.05, 1.6), (0.0, W0, 1.62), roll=0.0, lens=17, focus=4.0, fstop=4.0)
+        Cm = set_cam((0.0, -0.55, 1.6), (0.0, W0, 1.75), roll=0.0, lens=17, focus=4.0, fstop=4.0)
         # right hand on the edge of the door leaf, left hand on the jamb
         p = hand_params(ci=0.25, cm=0.3, cr=0.35, cp=0.4, th=0.15, tha=0.6, sp=0.3, fl=-25.0, tw=-10.0)
-        pose_arm('R', (0.30, -0.42, -0.36), (0.25, 0.35, -1.0), (-0.1, 0.6, 0.9), p, Cm)
+        pose_arm('R', (0.13, -0.33, -0.40), (0.25, 0.30, -1.0), (-0.1, 0.6, 0.9), p, Cm)
         p2 = hand_params(ci=0.55, cm=0.6, cr=0.65, cp=0.7, th=0.5, tha=0.3, sp=0.1, fl=-10.0, tw=20.0)
-        pose_arm('L', (0.40, -0.30, -0.30), (0.45, 0.4, -1.0), (0.2, 0.7, 0.7), p2, Cm)
-        skin_lights(Cm, Cm @ Vector((0, -0.3, -0.5)), key=1.8, bounce=0.6)
+        pose_arm('L', (0.16, -0.36, -0.36), (0.3, 0.35, -1.0), (0.2, 0.7, 0.7), p2, Cm)
+        skin_lights(Cm, Cm @ Vector((0, -0.3, -0.5)), key=0.8, bounce=0.3)
         return dict()
     return state

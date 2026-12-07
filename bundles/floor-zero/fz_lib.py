@@ -380,7 +380,7 @@ def pose_arm(side, Wc, dc, uc, p, cam_m, tip_target=None, tip_bone='index_3', sh
     cap.matrix_world = Matrix.Translation(elbow) @ dv.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((1, 1, dv.length / 0.28, 1))
     return arm
 
-def skin_lights(cam_m, mid_world, key=2.4, bounce=0.9):
+def skin_lights(cam_m, mid_world, key=0.8, bounce=0.3):
     """camera-relative warm key + bounce that light ONLY the arms (light linking) -> identical skin tone in every shot"""
     camR = cam_m.to_3x3(); cpos = cam_m.translation; mid = Vector(mid_world)
     k = light('skinkey', 'AREA', (1.0, 0.80, 0.66), key, 0.6, loc=cpos + camR @ Vector((-0.35, 0.28, 0.05))); aim(k, tuple(mid - k.location))
