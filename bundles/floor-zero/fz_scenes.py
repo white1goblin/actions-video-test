@@ -491,7 +491,7 @@ def scene6():
     light('s_light2', 'POINT', (0.82, 0.93, 1.0), 40.0, 0.2, loc=(-1.17, W0 + 3.4, 3.6))
     # exit sign: green box, white Persian text, lit
     box('ex_box', -1.62, -0.72, W0 - 0.1, W0, 2.3, 2.62, m['housing'], 0.0015)
-    em = label_mat('exit', 'exit.png', (0.02, 0.42, 0.16), (0.95, 1.0, 0.95), emit_ink=6.0, emit_bg=2.2, toon=0.3)
+    em = label_mat('exit', 'exit.png', (0.01, 0.30, 0.10), (0.95, 1.0, 0.95), emit_ink=5.0, emit_bg=0.8, toon=0.3)
     quad('ex_q', (-1.17, W0 - 0.101, 2.46), (1, 0, 0), (0, 0, 1), 0.86, 0.29, em)
     light('ex_glow', 'POINT', (0.2, 1.0, 0.45), 4.0, 0.1, loc=(-1.17, W0 - 0.35, 2.45))
     # right: dark corridor going deep, one dying red light far away
