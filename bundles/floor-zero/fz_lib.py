@@ -394,7 +394,7 @@ def skin_lights(cam_m, mid_world, key=None, bounce=None, rim_col=(0.6, 0.75, 1.0
     for l_ in (k, b, r): l_.light_linking.receiver_collection = col
     ex = bpy.data.collections.new('rx_noskin')
     for o in G['ARMS']: ex.objects.link(o)
-    for o in G['ARMS']: ex.collection_objects[o.name].light_linking.link_state = 'EXCLUDE'
+    for co in ex.collection_objects: co.light_linking.link_state = 'EXCLUDE'
     for l_ in others: l_.light_linking.receiver_collection = ex
     G['SKL'] = (k, b, r)
     move_skin_lights(cam_m, mid_world)
@@ -413,3 +413,10 @@ def pose_w(side, W, d, u, p, cam_m, tip_target=None, tip_bone='index_3', shoulde
     if side == 'L':
         mx = np.array([-1, 1, 1.0]); Wc, dc, uc = Wc * mx, dc * mx, uc * mx
     return pose_arm(side, Wc, dc, uc, p, cam_m, tip_target, tip_bone, shoulder)
+
+def capsule_ball(mb, a, b, r):
+    """metaball capsule element from a to b with radius r"""
+    a = Vector(a); b = Vector(b); d = b - a
+    e = mb.elements.new(); e.type = 'CAPSULE'; e.co = (a + b) / 2; e.radius = r; e.size_x = d.length / 2
+    e.rotation = d.to_track_quat('X', 'Z'); e.stiffness = 2.0
+    return e
