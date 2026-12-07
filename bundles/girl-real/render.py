@@ -29,7 +29,7 @@ for it in items:
         if v == 'end': fr = sc.frame_end
         sc.frame_set(fr)
         if v in VIEWS and VIEWS[v]:
-            cam.animation_data_clear() if cam.animation_data else None
+            cam.animation_data_clear() if cam.animation_data else None; cam.data.animation_data_clear() if cam.data.animation_data else None
             yaw, dist, dz, lens = VIEWS[v]
             fc = Vector(sc['fc']); tt = fc + Vector((0, 0, dz)); r = math.radians(yaw)
             cam.location = tt + Vector((math.sin(r) * dist, -math.cos(r) * dist, 0.01))
