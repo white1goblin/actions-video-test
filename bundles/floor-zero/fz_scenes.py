@@ -21,7 +21,7 @@ def mats():
     m['concrete'] = surf('concrete', base_fn=noise_tint(lin('#2d302e'), lin('#4a4d48'), 3.5, 0.3, 0.75), toon=0.6, rough=0.9,
                          bump_fn=lambda nt: _nz(nt, 25), bump=0.15)
     m['concrete_dk'] = surf('concrete_dk', base_fn=noise_tint(lin('#1d1f1e'), lin('#323431'), 3.0, 0.3, 0.75), toon=0.6, rough=0.9)
-    m['floor_wet'] = surf('floor_wet', base_fn=noise_tint(lin('#151617'), lin('#2a2b2b'), 6, 0.3, 0.8), toon=0.35, rough=0.18, spec=0.6, coat=0.6)
+    m['floor_wet'] = surf('floor_wet', base_fn=noise_tint(lin('#151617'), lin('#2a2b2b'), 6, 0.3, 0.8), toon=0.45, rough=0.42, spec=0.4, coat=0.15)
     m['pipe'] = surf('pipe', base_fn=noise_tint(lin('#2b2a28'), lin('#4c4339'), 8), toon=0.5, rough=0.45, metal=0.7)
     m['door'] = surf('door', base_fn=noise_tint(lin('#28302f'), lin('#3c4442'), 5), toon=0.55, rough=0.55, metal=0.4)
     m['housing'] = surf('housing', base=lin('#202224'), toon=0.5, rough=0.5, metal=0.5)
@@ -94,11 +94,17 @@ def build_elevator(o=(0, 0, 0), doors_open=0.0, lit=1.0):
         E['btn'].append((b, rm, z, (px, py - 0.0215, z)))
     # floor display (black glass, Persian digit)
     E['disp'] = []
-    for nm, c, w in (('panel', (px, py - 0.013, o[2] + 1.49), 0.11), ('hdr', (o[0], o[1] + Y - 0.022, o[2] + 2.225), 0.16)):
-        box('disp_' + nm, c[0] - w / 2, c[0] + w / 2, c[1] - 0.006, c[1], c[2] - w * 0.36, c[2] + w * 0.36, m['glass_blk'], 0.0012)
-        dm = img_emit_mat('dispm_' + nm, 'disp5.png', (1.0, 0.16, 0.04), 7.0)
-        quad('dispq_' + nm, (c[0], c[1] - 0.0065, c[2]), (1, 0, 0), (0, 0, 1), w * 0.5, w * 0.62, dm)
-        E['disp'].append(dm)
+    c = (px, py - 0.013, o[2] + 1.49); w = 0.11
+    box('disp_panel', c[0] - w / 2, c[0] + w / 2, c[1] - 0.006, c[1], c[2] - w * 0.36, c[2] + w * 0.36, m['glass_blk'], 0.0012)
+    dm = img_emit_mat('dispm_panel', 'disp5.png', (1.0, 0.16, 0.04), 7.0)
+    quad('dispq_panel', (c[0], c[1] - 0.0065, c[2]), (1, 0, 0), (0, 0, 1), w * 0.5, w * 0.62, dm); E['disp'].append(dm)
+    # header: wide black-glass LED strip above the doors (digit normally; text line in S3)
+    c = (o[0], o[1] + Y - 0.022, o[2] + 2.225)
+    box('disp_hdr', c[0] - 0.27, c[0] + 0.27, c[1] - 0.006, c[1], c[2] - 0.075, c[2] + 0.075, m['glass_blk'], 0.0012)
+    dm = img_emit_mat('dispm_hdr', 'disp5.png', (1.0, 0.16, 0.04), 7.0)
+    quad('dispq_hdr', (c[0], c[1] - 0.0065, c[2]), (1, 0, 0), (0, 0, 1), 0.08, 0.1, dm); E['disp'].append(dm)
+    E['hdr_txt'] = img_emit_mat('dispm_hdrtxt', 'presence.png', (1.0, 0.16, 0.04), 0.0)
+    quad('dispq_hdrtxt', (c[0], c[1] - 0.0066, c[2]), (1, 0, 0), (0, 0, 1), 0.50, 0.50 * 198 / 1803, E['hdr_txt'])
     return E
 
 def set_display(E, digit):
@@ -122,8 +128,8 @@ def scene1():
     rng = np.random.RandomState(5)
     def state(t, still=False):
         # camera: subtle vibration once the car moves (t > 2.3)
-        mv = ease(2.25, 2.5, t)
-        jolt = 0.004 * math.exp(-max(t - 2.3, 0) * 6) * (t > 2.3)
+        mv = ease(2.25, 2.5, t) * (1 - ease(5.95, 6.15, t))
+        jolt = 0.004 * math.exp(-max(t - 2.3, 0) * 6) * (t > 2.3) + 0.007 * math.exp(-max(t - 6.05, 0) * 7) * (t > 6.05) * math.cos((t - 6.05) * 30)
         vib = mv * 0.0012
         r1 = rng.RandomState if False else None
         ph = t * 31.0
