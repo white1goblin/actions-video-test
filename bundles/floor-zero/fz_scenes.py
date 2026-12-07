@@ -300,7 +300,7 @@ def scene3():
     set_display(E, 0); red_glow_world()
     build_creature(Vector((9.0, 1.80, 0)), (-1, 0), thick=1.7)
     light('cr_back', 'POINT', (1.0, 0.10, 0.05), 22.0, 0.3, loc=(11.0, 1.7, 2.45))
-    light('cr_far', 'AREA', (1.0, 0.14, 0.07), 70.0, 1.6, loc=(24.0, 1.72, 1.4)).rotation_euler = (0, math.radians(90), 0)
+    light('cr_far', 'AREA', (1.0, 0.14, 0.07), 40.0, 1.6, loc=(24.0, 1.72, 1.4)).rotation_euler = (0, math.radians(90), 0)
     compositor(fog=(0.035, 0.007, 0.007), fog_amt=0.6, mist=(2.0, 17.0))
     def state(t, still=True):
         Cm = set_cam((0.05, 1.50, 1.58), (9.0, 1.80, 1.28), roll=1.5, lens=30, focus=9.0, fstop=4.0)
@@ -402,7 +402,7 @@ def build_room(o=(0, 0, 0)):
     box('desk', ox - 1.5, ox + 1.5, oy + 0.95, oy + 1.6, oz + 0.72, oz + 0.77, m['wood'], 0.002, bevel=0.004)
     box('desk_front', ox - 1.5, ox + 1.5, oy + 1.0, oy + 1.04, oz + 0.05, oz + 0.72, m['housing'], 0.002)
     box('keyboard', ox - 0.16, ox + 0.16, oy + 0.95, oy + 1.07, oz + 0.77, oz + 0.795, m['plastic'], 0.0012, bevel=0.004)
-    box('papers', ox + 0.55, ox + 0.85, oy + 0.98, oy + 1.18, oz + 0.77, oz + 0.775, surf('paper', base=lin('#8c877a'), toon=0.6, rough=0.9), 0.001)
+    box('papers', ox + 0.55, ox + 0.85, oy + 0.98, oy + 1.18, oz + 0.77, oz + 0.775, surf('paper', base=lin('#4f4b43'), toon=0.6, rough=0.9), 0.001)
     box('rack', ox + 1.45, ox + 1.9, oy - 0.2, oy + 0.6, oz, oz + 1.9, m['housing'], 0.002)
     for k in range(7):
         box('rack_u%d' % k, ox + 1.44, ox + 1.45, oy - 0.15, oy + 0.55, oz + 0.3 + k * 0.22, oz + 0.45 + k * 0.22, m['plastic_dk'], 0.001)

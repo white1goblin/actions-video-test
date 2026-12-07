@@ -374,7 +374,7 @@ def pose_arm(side, Wc, dc, uc, p, cam_m, tip_target=None, tip_bone='index_3', sh
     if side == 'L': sh = sh * np.array([-1, 1, 1])
     shw = cam_m @ Vector(sh)
     if key + '_up' not in G:
-        cap = capsule_mesh(key + '_upper', (0, 0, 0), (0, 0, 0.28), 0.027, 0.035, G['SKIN_UP'])
+        cap = capsule_mesh(key + '_upper', (0, 0, 0), (0, 0, 0.28), 0.025, 0.032, G['SKIN_UP'])
         add_outline(cap, 0.0011); G['ARMS'].append(cap); G[key + '_up'] = cap
     cap = G[key + '_up']; dv = shw - elbow
     cap.matrix_world = Matrix.Translation(elbow) @ dv.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((1, 1, dv.length / 0.28, 1))
