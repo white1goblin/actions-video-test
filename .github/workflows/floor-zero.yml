@@ -1,0 +1,112 @@
+name: floor-zero
+run-name: "floor-zero ${{ inputs.tag }}"
+# Blender 4.3 Cycles render of bundles/floor-zero (fz_render.py). ITEMS: sN = still of scene N, numbers = scene-1 clip frames; split round-robin.
+on:
+  workflow_dispatch:
+    inputs:
+      items:  { description: "e.g. s1,s2,s3,s4,s5,s6,0-119", required: true, default: "s1,s2,s3,s4,s5,s6,0-119" }
+      shards: { description: "number of shards (max 20)", required: true, default: "20" }
+      samp:   { description: "Cycles samples", required: false, default: "64" }
+      rx:     { description: "width", required: false, default: "720" }
+      ry:     { description: "height", required: false, default: "1280" }
+      envs:   { description: "extra env", required: false, default: "X=1" }
+      tag:    { description: "label", required: false, default: "" }
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      idx: ${{ steps.p.outputs.idx }}
+    steps:
+      - id: p
+        run: echo "idx=$(python3 -c "print(list(range(int('${{ inputs.shards }}'))))" | tr -d ' ')" >> $GITHUB_OUTPUT
+  render:
+    needs: plan
+    name: "shard ${{ matrix.part }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: ${{ fromJson(needs.plan.outputs.idx) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: bundles/floor-zero
+      - name: items for this shard
+        id: fr
+        run: |
+          python3 - <<'EOF' >> $GITHUB_OUTPUT
+          spec = "${{ inputs.items }}"; n = int("${{ inputs.shards }}"); i = int("${{ matrix.part }}")
+          it = []
+          for p in spec.split(','):
+              p = p.strip()
+              if not p: continue
+              if p.startswith('s'): it.append(p)
+              elif '-' in p:
+                  a, b = p.split('-'); it += [str(x) for x in range(int(a), int(b) + 1)]
+              else: it.append(p)
+          mine = it[i::n]
+          print('list=' + ','.join(mine)); print('count=%d' % len(mine))
+          EOF
+      - name: Install Blender 4.3
+        if: steps.fr.outputs.count != '0'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 > /dev/null
+          sleep $(( ${{ matrix.part }} * 2 ))
+          F=blender-4.3.2-linux-x64.tar.xz
+          for i in 1 2 3 4 5; do
+            for U in https://download.blender.org/release/Blender4.3/$F https://mirrors.ocf.berkeley.edu/blender/release/Blender4.3/$F https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.3/$F; do
+              wget -q -O $F "$U" && tar -tf $F > /dev/null 2>&1 && break 2
+              echo "failed $U"; sleep 5
+            done
+          done
+          tar -xf $F
+      - name: Render
+        if: steps.fr.outputs.count != '0'
+        env:
+          SAMP: ${{ inputs.samp }}
+          RX: ${{ inputs.rx }}
+          RY: ${{ inputs.ry }}
+        run: |
+          nproc; free -g | head -2
+          B=bundles/floor-zero
+          env ${{ inputs.envs }} ITEMS=${{ steps.fr.outputs.list }} OUTDIR=$PWD/raw ./blender-4.3.2-linux-x64/blender -b -noaudio -P $B/fz_render.py 2>&1 | tee blender.log | grep -E "Error|Traceback|FRAME|line |DONE|Exception|rror" | tail -n 150
+          python3 -m pip install -q numpy scipy pillow
+          python3 $B/fz_post.py raw frames | tail -n 2
+          mkdir -p frames/meta; cp raw/*.json frames/meta/ 2>/dev/null || true; cp raw/feed*.png frames/meta/ 2>/dev/null || true
+          grep FRAME blender.log > frames/meta/times-${{ matrix.part }}.txt || true
+          ls frames/*.png | wc -l
+          test "$(ls frames/*.png | wc -l)" -gt 0
+      - name: log on failure
+        if: failure()
+        run: tail -n 200 blender.log || true
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.fr.outputs.count != '0'
+        with: { name: "frames-${{ matrix.part }}", path: frames/, retention-days: 3 }
+  final:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: "frames-*", path: frames, merge-multiple: true }
+      - name: assemble
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          mkdir -p out/stills seq
+          cp frames/still_*.png out/stills/ 2>/dev/null || true
+          cp frames/meta/feed*.png out/stills/ 2>/dev/null || true
+          i=0; for f in $(ls frames/[0-9]*.png 2>/dev/null | sort); do cp "$f" seq/$(printf %05d $i).png; i=$((i+1)); done
+          if [ $i -gt 0 ]; then
+            ffmpeg -v error -y -framerate 24 -i seq/%05d.png -vf "format=yuv420p" -c:v libx264 -preset slow -crf 16 -movflags +faststart out/floorzero_test720.mp4
+            ffmpeg -v error -y -i out/floorzero_test720.mp4 -vf "scale=1080:1920:flags=lanczos,unsharp=5:5:0.6:5:5:0.0,format=yuv420p" -c:v libx264 -preset slow -crf 16 -movflags +faststart out/floorzero_test_1080.mp4
+          fi
+          cat frames/meta/times-*.txt > out/times.txt 2>/dev/null || true
+          mkdir -p out/meta; cp frames/meta/*.json out/meta/ 2>/dev/null || true
+          ls frames/[0-9]*.png 2>/dev/null | xargs -n1 basename | tr '\n' ' ' > out/frame_list.txt
+          ls -la out out/stills
+      - uses: actions/upload-artifact@v4
+        with: { name: "final", path: out/, retention-days: 3 }
