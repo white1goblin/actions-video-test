@@ -76,7 +76,7 @@ jobs:
           env ${{ inputs.envs }} ITEMS=${{ steps.fr.outputs.list }} OUTDIR=$PWD/raw ./blender-4.3.2-linux-x64/blender -b -noaudio -P $B/fz_render.py 2>&1 | tee blender.log | grep -E "Error|Traceback|FRAME|line |DONE|Exception|rror" | tail -n 150
           python3 -m pip install -q numpy scipy pillow
           python3 $B/fz_post.py raw frames | tail -n 2
-          mkdir -p frames/meta; cp raw/*.json frames/meta/ 2>/dev/null || true; cp raw/feed*.png frames/meta/ 2>/dev/null || true
+          mkdir -p frames/meta; cp raw/*.json frames/meta/ 2>/dev/null || true; cp raw/feed_src*.png frames/meta/ 2>/dev/null || true
           grep FRAME blender.log > frames/meta/times-${{ matrix.part }}.txt || true
           ls frames/*.png | wc -l
           test "$(ls frames/*.png | wc -l)" -gt 0
