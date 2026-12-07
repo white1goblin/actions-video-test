@@ -10,7 +10,7 @@ import pov_motion as M
 TEX = os.path.join(HERE, 'tex')
 
 CFG = dict(SAMP=int(os.environ.get('SAMP', '64')), RX=int(os.environ.get('RX', '720')), RY=int(os.environ.get('RY', '1280')),
-           EXPO=float(os.environ.get('EXPO', '0.0')), LOOK=os.environ.get('LOOK', 'AgX - Medium High Contrast'))
+           EXPO=float(os.environ.get('EXPO', '0.35')), LOOK=os.environ.get('LOOK', 'AgX - Medium High Contrast'))
 G = {}   # per-scene state: sc, OUTL, HULLS, ARMS, MATS
 
 def lin(h):
@@ -360,7 +360,7 @@ def pose_arm(side, Wc, dc, uc, p, cam_m, tip_target=None, tip_bone='index_3', sh
     Wc = np.array(Wc, float); d = M.nrm(np.array(dc, float)); u = np.array(uc, float); u = M.nrm(u - d * np.dot(u, d)); x = np.cross(d, u)
     A = M.M4(np.stack([x, d, u], 1), Wc)
     Mx = np.diag([-1.0, 1, 1, 1]) if side == 'L' else np.eye(4)
-    arm.matrix_world = cam_m @ mat4(Mx @ A)
+    arm.matrix_world = cam_m @ mat4(Mx @ A) @ Matrix.Diagonal((0.88, 1.0, 0.86, 1.0))   # slimmer, more delicate forearm/hand
     q = M.bone_rotations(p)
     for pb in arm.pose.bones: pb.rotation_quaternion = q.get(pb.name, (1, 0, 0, 0))
     bpy.context.view_layer.update()
@@ -374,7 +374,7 @@ def pose_arm(side, Wc, dc, uc, p, cam_m, tip_target=None, tip_bone='index_3', sh
     if side == 'L': sh = sh * np.array([-1, 1, 1])
     shw = cam_m @ Vector(sh)
     if key + '_up' not in G:
-        cap = capsule_mesh(key + '_upper', (0, 0, 0), (0, 0, 0.28), 0.031, 0.040, G['SKIN_UP'])
+        cap = capsule_mesh(key + '_upper', (0, 0, 0), (0, 0, 0.28), 0.027, 0.035, G['SKIN_UP'])
         add_outline(cap, 0.0011); G['ARMS'].append(cap); G[key + '_up'] = cap
     cap = G[key + '_up']; dv = shw - elbow
     cap.matrix_world = Matrix.Translation(elbow) @ dv.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((1, 1, dv.length / 0.28, 1))
