@@ -290,14 +290,14 @@ def skin_material(tattoo=True, rest_attr=True):
     if tattoo:
         # fine-line tattoo on the back of the hand just above the wrist, 2.0 cm wide, faint healed ink
         x, y, z = sep(nt, rest.outputs['Vector'])
-        S = 2.0; CX, CY = 0.55, 2.3
+        S = 2.5; CX, CY = 0.5, 2.6
         u = mth(nt, 'ADD', mth(nt, 'DIVIDE', mth(nt, 'SUBTRACT', x, CX), S), 0.5)
         v = mth(nt, 'ADD', mth(nt, 'DIVIDE', mth(nt, 'SUBTRACT', y, CY), S), 0.5)
         t = node(nt, 'ShaderNodeTexImage', extension='CLIP', interpolation='Cubic')
         t.image = bpy.data.images.get('tattoo.png') or bpy.data.images.load(os.path.join(TEX, 'tattoo.png'))
         link(nt, comb(nt, mth(nt, 'SUBTRACT', 1.0, u), v, 0.0), t.inputs['Vector'])   # mirrored so it reads on the right hand's back
         back = mth(nt, 'GREATER_THAN', z, 0.2)
-        a = mth(nt, 'MULTIPLY', mth(nt, 'MULTIPLY', t.outputs['Alpha'], back), float(os.environ.get('TAT', '0.42')))
+        a = mth(nt, 'MULTIPLY', mth(nt, 'MULTIPLY', t.outputs['Alpha'], back), float(os.environ.get('TAT', '0.55')))
         col = mixc(nt, a, col, lin('#3e4a57'))
     pb = node(nt, 'ShaderNodeBsdfPrincipled')
     pb.inputs['Roughness'].default_value = 0.5; pb.inputs['Specular IOR Level'].default_value = 0.35
