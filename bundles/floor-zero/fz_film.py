@@ -266,7 +266,7 @@ def _cam_space(side, key, Cm, t):
         Ci = Cm.inverted(); R = Ci.to_3x3()
         W = np.array(Ci @ Vector(Wd)); d = np.array(R @ Vector(key[3])); u = np.array(R @ Vector(key[4]))
         if side == 'L': mx = np.array([-1, 1, 1.0]); W, d, u = W * mx, d * mx, u * mx
-    p = key[5] if len(key) > 5 and key[5] else (FIST if kind == 'run' else RELAX)
+    p = key[5] if len(key) > 5 and key[5] else (FIST if kind == 'run' else hp())
     return np.array(W, float), M.nrm(np.array(d, float)), M.nrm(np.array(u, float)), p
 def hand_eval(side, keys, t, Cm):
     if t <= keys[0][0]: k0 = k1 = keys[0]; s = 0
