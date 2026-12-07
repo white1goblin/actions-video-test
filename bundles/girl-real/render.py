@@ -25,7 +25,7 @@ for it in items:
     t0 = time.time()
     if it.startswith('still_'):
         v = it[6:]
-        fr = int(os.environ.get('STILL_FRAME', '1'))
+        fr = int(os.environ.get('STILL_FRAME', '64'))
         if v == 'end': fr = sc.frame_end
         sc.frame_set(fr)
         if v in VIEWS and VIEWS[v]:
@@ -34,7 +34,9 @@ for it in items:
             fc = Vector(sc['fc']); tt = fc + Vector((0, 0, dz)); r = math.radians(yaw)
             cam.location = tt + Vector((math.sin(r) * dist, -math.cos(r) * dist, 0.01))
             cam.rotation_euler = (tt - cam.location).to_track_quat('-Z', 'Y').to_euler(); cam.data.lens = lens
-            cam.data.dof.use_dof = True; cam.data.dof.focus_distance = dist; cam.data.dof.aperture_fstop = 2.8
+            rg = bpy.data.objects['Rig']; eyes = [(rg.matrix_world @ rg.pose.bones[b].head) for b in ('eye.L', 'eye.R')]
+            ec = (eyes[0] + eyes[1]) * 0.5
+            cam.data.dof.use_dof = True; cam.data.dof.focus_distance = (ec - cam.location).length; cam.data.dof.aperture_fstop = float(os.environ.get('FSTOP', '5.6'))
         sc.render.filepath = os.path.join(OUT, it + '.png')
     else:
         f = int(it); sc.frame_set(f)
