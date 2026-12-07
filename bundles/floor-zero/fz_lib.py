@@ -380,27 +380,31 @@ def pose_arm(side, Wc, dc, uc, p, cam_m, tip_target=None, tip_bone='index_3', sh
     cap.matrix_world = Matrix.Translation(elbow) @ dv.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((1, 1, dv.length / 0.28, 1))
     return arm
 
-def skin_lights(cam_m, mid_world, key=0.8, bounce=0.3):
-    """camera-relative warm key + bounce that light ONLY the arms (light linking) -> identical skin tone in every shot"""
+SKIN_KEY = 1.5; SKIN_BOUNCE = 0.5
+def skin_lights(cam_m, mid_world, key=None, bounce=None, rim_col=(0.6, 0.75, 1.0), rim=0.6):
+    """Arms are lit ONLY by these camera-relative lights (warm key + bounce + a subtle scene-coloured rim); every other
+    light in the scene excludes the arms via light linking -> identical skin tone in every shot (fixes the per-cut drift)."""
     camR = cam_m.to_3x3(); cpos = cam_m.translation; mid = Vector(mid_world)
-    k = light('skinkey', 'AREA', (1.0, 0.80, 0.66), key, 0.6, loc=cpos + camR @ Vector((-0.35, 0.28, 0.05))); aim(k, tuple(mid - k.location))
-    b = light('skinbounce', 'AREA', (1.0, 0.72, 0.58), bounce, 0.8, loc=cpos + camR @ Vector((0.1, -0.55, -0.3))); aim(b, tuple(mid - b.location))
+    others = [o for o in G['sc'].objects if o.type == 'LIGHT']
+    k = light('skinkey', 'AREA', (1.0, 0.80, 0.66), SKIN_KEY, 0.6)
+    b = light('skinbounce', 'AREA', (1.0, 0.72, 0.58), SKIN_BOUNCE, 0.8)
+    r = light('skinrim', 'AREA', rim_col, rim, 0.5)
     col = bpy.data.collections.new('rx_skin')
     for o in G['ARMS']: col.objects.link(o)
-    for l in (k, b): l.light_linking.receiver_collection = col
-    G['SKL'] = (k, b)
+    for l_ in (k, b, r): l_.light_linking.receiver_collection = col
+    ex = bpy.data.collections.new('rx_noskin')
+    for o in G['ARMS']: ex.objects.link(o)
+    for o in G['ARMS']: ex.collection_objects[o.name].light_linking.link_state = 'EXCLUDE'
+    for l_ in others: l_.light_linking.receiver_collection = ex
+    G['SKL'] = (k, b, r)
+    move_skin_lights(cam_m, mid_world)
 
-def move_skin_lights(cam_m, mid_world):
-    camR = cam_m.to_3x3(); cpos = cam_m.translation; mid = Vector(mid_world); k, b = G['SKL']
+def move_skin_lights(cam_m, mid_world, scale=1.0):
+    camR = cam_m.to_3x3(); cpos = cam_m.translation; mid = Vector(mid_world); k, b, r = G['SKL']
     k.location = cpos + camR @ Vector((-0.35, 0.28, 0.05)); aim(k, tuple(mid - k.location))
     b.location = cpos + camR @ Vector((0.1, -0.55, -0.3)); aim(b, tuple(mid - b.location))
-
-def capsule_ball(mb, a, b, r):
-    """metaball capsule element from a to b with radius r"""
-    a = Vector(a); b = Vector(b); d = b - a
-    e = mb.elements.new(); e.type = 'CAPSULE'; e.co = (a + b) / 2; e.radius = r; e.size_x = d.length / 2
-    e.rotation = d.to_track_quat('X', 'Z'); e.stiffness = 2.0
-    return e
+    r.location = mid + camR @ Vector((0.45, 0.35, -0.45)); aim(r, tuple(mid - r.location))
+    k.data.energy = SKIN_KEY * scale; b.data.energy = SKIN_BOUNCE * scale
 
 def pose_w(side, W, d, u, p, cam_m, tip_target=None, tip_bone='index_3', shoulder=None):
     """same as pose_arm but wrist / directions in WORLD space"""
