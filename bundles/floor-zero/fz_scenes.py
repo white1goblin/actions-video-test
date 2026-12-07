@@ -47,7 +47,7 @@ def img_emit_mat(name, png, col, strength):
 
 # ---------------------------------------------------------------- elevator car (floor centre at o; doors in the +y wall)
 EL = dict(x=0.8, y=0.8, h=2.35, dx=0.45, dh=2.1)
-def build_elevator(o=(0, 0, 0), doors_open=0.0, light=1.0):
+def build_elevator(o=(0, 0, 0), doors_open=0.0, lit=1.0):
     m = mats(); X, Y, H = EL['x'], EL['y'], EL['h']; T = 0.04
     E = {}
     box('el_floor', o[0] - X, o[0] + X, o[1] - Y, o[1] + Y, o[2] - T, o[2], m['rubber'])
@@ -75,7 +75,7 @@ def build_elevator(o=(0, 0, 0), doors_open=0.0, light=1.0):
     # ceiling light panel + light
     E['lp'] = box('lpanel', o[0] - 0.5, o[0] + 0.5, o[1] - 0.5, o[1] + 0.5, o[2] + H - 0.012, o[2] + H, m['lightpanel'])
     camera_only(E['lp'])
-    E['L'] = light('el_light', 'AREA', (0.84, 0.92, 1.0), 95.0 * light, 1.0, loc=V3(o, 0, 0, H - 0.03)); E['L'].data.shape = 'SQUARE'
+    E['L'] = light('el_light', 'AREA', (0.84, 0.92, 1.0), 95.0 * lit, 1.0, loc=V3(o, 0, 0, H - 0.03)); E['L'].data.shape = 'SQUARE'
     E['L0'] = 95.0
     # control panel on the right front wall segment
     px, pz0, pz1, py = o[0] + 0.625, o[2] + 0.92, o[2] + 1.58, o[1] + Y - 0.02
@@ -294,7 +294,7 @@ def scene2():
     return state
 
 def scene3():
-    reset(); m = mats(); E = build_elevator(doors_open=1.0, light=1.0); build_corridor(red_state={3: 0.0, 5: 0.25})
+    reset(); m = mats(); E = build_elevator(doors_open=1.0, lit=1.0); build_corridor(red_state={3: 0.0, 5: 0.25})
     set_display(E, 0); red_glow_world()
     build_creature(Vector((14.6, 1.95, 0)), (-1, 0))
     compositor(fog=(0.035, 0.007, 0.007), fog_amt=0.6, mist=(2.0, 17.0))
@@ -309,7 +309,7 @@ def scene3():
     return state
 
 def scene4():
-    reset(); m = mats(); E = build_elevator(doors_open=0.0, light=0.0)
+    reset(); m = mats(); E = build_elevator(doors_open=0.0, lit=0.0)
     # lights behind her (x < 7) are already off
     build_corridor(red_state={0: 0, 1: 0, 2: 0, 3: 0.0, 5: 0.6})
     red_glow_world()
