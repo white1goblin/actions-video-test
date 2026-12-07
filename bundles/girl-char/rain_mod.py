@@ -198,13 +198,14 @@ def mat_hair():
     # fine strand lines across the ribbon width
     wv = N(nt, 'ShaderNodeTexWave', wave_type='BANDS', bands_direction='X')
     wv.inputs['Scale'].default_value = 9.0; wv.inputs['Distortion'].default_value = 3.0; wv.inputs['Detail'].default_value = 2.0
-    sc = N(nt, 'ShaderNodeCombineXYZ'); L(nt, sep.outputs['X'], sc.inputs['X'])
+    us = N(nt, 'ShaderNodeAttribute', attribute_name='us', attribute_type='GEOMETRY')
+    sc = N(nt, 'ShaderNodeCombineXYZ'); L(nt, mth(nt, 'MULTIPLY', sep.outputs['X'], us.outputs['Fac']), sc.inputs['X'])
     L(nt, mth(nt, 'MULTIPLY', sep.outputs['Y'], 0.05), sc.inputs['Y'])
     L(nt, mth(nt, 'ADD', mth(nt, 'MULTIPLY', hv.outputs['Fac'], 13.0), 0.0), sc.inputs['Z'])
     L(nt, sc.outputs[0], wv.inputs['Vector'])
-    bump = N(nt, 'ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.25; bump.inputs['Distance'].default_value = 0.0004
+    bump = N(nt, 'ShaderNodeBump'); bump.inputs['Strength'].default_value = 0.4; bump.inputs['Distance'].default_value = 0.0004
     L(nt, wv.outputs['Fac'], bump.inputs['Height']); L(nt, bump.outputs[0], b.inputs['Normal'])
-    dark = mixrgb(nt, hv.outputs['Fac'], (0.007, 0.0068, 0.0072, 1), (0.020, 0.018, 0.019, 1))
+    dark = mixrgb(nt, hv.outputs['Fac'], (0.005, 0.005, 0.0055, 1), (0.026, 0.024, 0.025, 1))
     white = (0.62, 0.62, 0.64, 1)
     col = mixrgb(nt, st.outputs['Fac'], dark, white)
     L(nt, col, b.inputs['Base Color'])
@@ -244,71 +245,102 @@ def build_hair(mat):
     skull = bvh_of(['GEO-rain-hair_main', 'GEO-rain-head'])
     body = bvh_of(['GEO-rain-head', 'GEO-rain-body', 'GEO-rain-top', 'GEO-rain-hair_main'])
     AY = -0.02; ZC = 1.475
-    verts = []; faces = []; uvs = []; hvs = []; strk = []; wts = []
+    verts = []; faces = []; uvs = []; hvs = []; strk = []; wts = []; uss = []
+
+    def path(side, y, off, a0, zend, a_start=None):
+        pts = []; nA = 16
+        for k in range(nA + 1):
+            al = a0 + (math_rad(84) - a0) * (k / nA) ** 1.1
+            d = Vector((side * math.sin(al), 0, math.cos(al)))
+            sw = max(0.0, min(1.0, al / math_rad(84))) ** 1.5
+            ya = y + (max(y, -0.100) - y) * sw
+            c = Vector((0, ya, ZC))
+            r = last_hit(skull, c, d, 0.4)
+            if r is None: continue
+            pts.append(c + d * (r + off))
+        if len(pts) < 4: return None
+        cs = [Vector((0, q.y, ZC)) for q in pts]
+        rs = [(q - c).length for q, c in zip(pts, cs)]; ds = [(q - c).normalized() for q, c in zip(pts, cs)]
+        rd = [max(rs[max(0, k - 1):k + 2]) for k in range(len(rs))]
+        for _ in range(3): rd = [sum(rd[max(0, k - 2):k + 3]) / len(rd[max(0, k - 2):k + 3]) for k in range(len(rd))]
+        rd = [max(x, r0 - 0.001) for x, r0 in zip(rd, rs)]
+        pts = [c + dd * x for c, dd, x in zip(cs, ds, rd)]
+        p = pts[-1].copy()
+        dxy = Vector((p.x, p.y - AY, 0)); rad = dxy.length; dxy.normalize()
+        z = p.z
+        while z > zend:
+            z -= 0.012
+            h = last_hit(body, Vector((0, AY, z)), dxy, 0.6)
+            if h is not None: rad = max(rad, h + off + 0.004)
+            rad += 0.0007
+            pts.append(Vector((0, AY, z)) + dxy * rad)
+        return pts
+
+    def resample(pts, M):
+        L = [0.0]
+        for a, b in zip(pts, pts[1:]): L.append(L[-1] + (b - a).length)
+        out = []; k = 0
+        for i in range(M):
+            s = L[-1] * i / (M - 1)
+            while k < len(L) - 2 and L[k + 1] < s: k += 1
+            t = (s - L[k]) / max(1e-9, L[k + 1] - L[k])
+            out.append(pts[k].lerp(pts[k + 1], t))
+        return out
+
+    def push_vert(p, uv, hv, st, us):
+        verts.append(p); uvs.append(uv); hvs.append(hv); strk.append(st); uss.append(us); wts.append(p.z)
+
+    # ---- continuous sheets (smooth top, no stacked edges)
+    NSH = int(E('SHEET_ROWS', '56')); M = 46
+    y_front, y_back = -0.145, 0.118
+    for side in (-1, 1):
+        for layer, off in ((0, 0.004), (1, 0.0095)):
+            rows = []
+            for j in range(NSH + 1):
+                u = j / NSH
+                y = y_front + (y_back - y_front) * u
+                zend = 1.228 + 0.03 * (1 - abs(u - 0.45)) + random.uniform(-0.028, 0.012) + (0.012 if layer == 1 else 0.0)
+                pts = path(side, y, off, -0.022 + 0.01 * layer, zend)
+                if pts is None: continue
+                rows.append((u, resample(pts, M)))
+            base = len(verts)
+            for r, (u, pts) in enumerate(rows):
+                rh = random.random()
+                st = 1.0 if (side == -1 and layer == 1 and 0.058 <= u <= 0.088) else 0.0
+                for i, p in enumerate(pts): push_vert(p, (u, i / (M - 1)), rh, st, 28.0)
+            for r in range(len(rows) - 1):
+                for i in range(M - 1):
+                    a = base + r * M + i
+                    faces.append((a, a + 1, a + M + 1, a + M))
+    # ---- loose clumps over the hanging part (break the silhouette, pointy tips)
     def ribbon(pts, width, hv, streak):
         n = len(pts); base = len(verts)
-        cen = Vector((0, AY, ZC))
         for i, p in enumerate(pts):
             t = (pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)]).normalized()
             nr = (p - Vector((0, AY, min(p.z, ZC)))); nr = nr.normalized() if nr.length > 1e-6 else Vector((0, 0, 1))
             side = t.cross(nr).normalized()
             v = i / (n - 1)
-            w = width * (0.8 + 0.2 * min(1, v / 0.08)) * (1.0 if v < 0.62 else max(0.06, 1 - (v - 0.62) / 0.38) ** 0.8)
-            bulge = nr * (0.0022 * w / 0.02)
+            w = width * min(1.0, v / 0.25) * (1.0 if v < 0.6 else max(0.05, 1 - (v - 0.6) / 0.4) ** 0.8)
+            bulge = nr * (0.0018 * width / 0.02)
             for k, s in enumerate((-0.5, 0.0, 0.5)):
-                verts.append(p + side * (s * w) + (bulge if s == 0 else Vector())); uvs.append((k / 2, v)); hvs.append(hv); strk.append(streak)
-                wts.append(p.z)
+                push_vert(p + side * (s * w) + (bulge if s == 0 else Vector()), (k / 2, v), hv, streak, 1.0)
         for i in range(n - 1):
             for k in range(2):
                 a = base + i * 3 + k
                 faces.append((a, a + 1, a + 4, a + 3))
-
-    NS = int(E('HAIR_SLICES', '42'))
-    y_front, y_back = -0.145, 0.112
+    NCL = int(E('CLUMPS', '26'))
     for side in (-1, 1):
-        for layer in range(3):
-            offL = 0.003 + layer * 0.005
-            for j in range(NS + (1 if layer == 2 else 0)):
-                u = (j + (0.5 if layer == 1 else 0.0) + random.uniform(-0.2, 0.2)) / NS
-                y = y_front + (y_back - y_front) * min(1.0, max(0.0, u))
-                # skull arc in slice plane y
-                off = offL + random.uniform(0, 0.004)
-                pts = []; a0 = -0.025 + 0.012 * layer + 0.015 * random.random()
-                nA = 14
-                for k in range(nA + 1):
-                    al = a0 + (math_rad(84) - a0) * (k / nA) ** 1.1
-                    d = Vector((side * math.sin(al), 0, math.cos(al)))
-                    sw = max(0.0, min(1.0, al / math_rad(84))) ** 1.5
-                    ya = y + (max(y, -0.100) - y) * sw
-                    c = Vector((0, ya, ZC))
-                    r = last_hit(skull, c, d, 0.4)
-                    if r is None: continue
-                    pts.append(c + d * (r + off))
-                if len(pts) < 4: continue
-                cs = [Vector((0, q.y, ZC)) for q in pts]
-                rs = [(q - c).length for q, c in zip(pts, cs)]; ds = [(q - c).normalized() for q, c in zip(pts, cs)]
-                rd = [max(rs[max(0, k - 1):k + 2]) for k in range(len(rs))]
-                for _ in range(3): rd = [sum(rd[max(0, k - 2):k + 3]) / len(rd[max(0, k - 2):k + 3]) for k in range(len(rd))]
-                rd = [max(x, r0 - 0.001) for x, r0 in zip(rd, rs)]
-                pts = [c + dd * x for c, dd, x in zip(cs, ds, rd)]
-                # drop straight down with outward push
-                p = pts[-1].copy()
-                dxy = Vector((p.x, p.y - AY, 0)); rad = dxy.length; dxy.normalize()
-                # front strands angle slightly forward (frame face), back ones slightly back
-                zend = 1.215 + 0.03 * (1 - abs(u - 0.45)) + random.uniform(-0.022, 0.02)
-                if layer == 2: zend -= 0.01
-                z = p.z
-                while z > zend:
-                    z -= 0.016
-                    h = last_hit(body, Vector((0, AY, z)), dxy, 0.6)
-                    if h is not None: rad = max(rad, h + off + 0.004)
-                    rad += 0.0008
-                    pts.append(Vector((0, AY, z)) + dxy * rad)
-                width = 0.016 + 0.008 * random.random()
-                hv = random.random()
-                streak = 1.0 if (side == -1 and layer == 2 and j in (2, 3)) else 0.0
-                if streak: width = 0.013
-                ribbon(pts, width, hv, streak)
+        for j in range(NCL):
+            u = (j + random.uniform(0.1, 0.9)) / NCL
+            y = y_front + (y_back - y_front) * u
+            zend = 1.212 + 0.03 * (1 - abs(u - 0.45)) + random.uniform(-0.03, 0.015)
+            pts = path(side, y, 0.0135 + random.uniform(0, 0.003), 0.0, zend)
+            if pts is None: continue
+            # keep only from the side of the head downward (top stays the clean sheet)
+            k0 = next((i for i, q in enumerate(pts) if q.z < 1.50), None)
+            if k0 is None or len(pts) - k0 < 5: continue
+            pts = pts[k0:]
+            ribbon(pts, 0.012 + 0.008 * random.random(), random.random(), 0.0)
     me = bpy.data.meshes.new('GEO-girl-hair')
     me.from_pydata([tuple(v) for v in verts], [], faces); me.update()
     uvl = me.uv_layers.new(name='UVMap')
@@ -317,6 +349,7 @@ def build_hair(mat):
             uvl.data[li].uv = uvs[me.loops[li].vertex_index]
     a = me.attributes.new('hv', 'FLOAT', 'POINT'); a.data.foreach_set('value', hvs)
     a = me.attributes.new('streak', 'FLOAT', 'POINT'); a.data.foreach_set('value', strk)
+    a = me.attributes.new('us', 'FLOAT', 'POINT'); a.data.foreach_set('value', uss)
     for p in me.polygons: p.use_smooth = True
     me.materials.append(mat)
     ob = bpy.data.objects.new('GEO-girl-hair', me)
@@ -399,13 +432,14 @@ def rk(pb):
     return 'rotation_quaternion' if pb.rotation_mode == 'QUATERNION' else 'rotation_euler'
 
 # face controls (calibrated values in env overridable)
-LID = float(E('LID', '0.45'))
+LID = float(E('LID', '0.55'))
 LIDLOW = float(E('LIDLOW', '-0.3'))       # tired upper-lid rotation (rad around local X)
 LIDBLINK = float(E('LIDBLINK', '1.1'))
 def face(f, lid=0.0, brow=0.0, smile=0.0, lidL=None):
     for s in 'LR':
-        pb = PB('ACT-Eyelid_Upper.' + s); pb.rotation_euler = (lid if lidL is None or s == 'R' else lidL, 0, 0)
-        pb.keyframe_insert('rotation_euler', frame=f)
+        pb = PB('ACT-Eyelid_Upper.' + s); pb.rotation_euler = (min(lid, 0.69), 0, 0)
+        pb.location = (0, -max(0.0, lid - 0.69) / 0.41 * float(E('BLINKY', '0.042')), 0)
+        pb.keyframe_insert('rotation_euler', frame=f); pb.keyframe_insert('location', frame=f)
         pb = PB('ACT-Eyelid_Lower.' + s); pb.rotation_euler = (LIDLOW * (1 - min(1, lid / max(LID, 1e-3)) * 0) if lid <= LID else LIDLOW * 0.3, 0, 0)
         pb.keyframe_insert('rotation_euler', frame=f)
         pb = PB('MSTR-Eyebrow.' + s); pb.location = (0, brow + (0.0008 if s == 'L' else 0), 0)
@@ -439,8 +473,8 @@ def animate():
     # face: tired -> blink -> brows lift -> slight smile
     face(1, LID); face(40, LID)
     face(43, LIDBLINK); face(45, LIDBLINK); face(49, LID * 0.6)
-    face(54, LID * 0.25, 0.0045, 0.0); face(64, LID * 0.25, 0.0045, 0.0035)
-    face(80, LID * 0.45, 0.0022, 0.0055); face(96, LID * 0.5, 0.0018, 0.0058)
+    face(54, LID * 0.25, 0.006, 0.0); face(64, LID * 0.25, 0.006, 0.0045)
+    face(80, LID * 0.45, 0.0028, 0.0075); face(96, LID * 0.5, 0.0024, 0.0078)
     # breathing + sway
     ch = PB('MSTR-Chest_Parent'); pv = PB('MSTR-Pelvis_Parent')
     for f in range(1, 97, 6):
@@ -468,8 +502,8 @@ def lights():
     H = (0, -0.03, 1.45)
     area('key', (-0.85, -1.25, 2.05), H, float(E('KEY', '42')), (1.0, 0.95, 0.90), 1.3)
     area('fill', (1.1, -1.0, 1.35), H, float(E('FILL', '6')), (0.85, 0.9, 1.0), 1.5)
-    area('rimL', (0.75, 0.75, 1.75), (0, -0.05, 1.40), float(E('RIM', '45')), (1.0, 0.10, 0.05), 0.6)
-    area('rimR', (-0.75, 0.75, 1.65), (0, -0.05, 1.35), float(E('RIM', '45')) * 0.8, (1.0, 0.10, 0.05), 0.6)
+    area('rimL', (0.75, 0.75, 1.75), (0, -0.05, 1.40), float(E('RIM', '36')), (1.0, 0.10, 0.05), 0.6)
+    area('rimR', (-0.75, 0.75, 1.65), (0, -0.05, 1.35), float(E('RIM', '36')) * 0.8, (1.0, 0.10, 0.05), 0.6)
     area('top', (0.0, 0.25, 2.4), H, 7, (1, 1, 1), 1.0)
     # backdrop glow
     pl = bpy.data.lights.new('glow', 'POINT'); pl.energy = float(E('GLOW', '0')); pl.color = (1.0, 0.12, 0.06); pl.shadow_soft_size = 0.3
@@ -485,7 +519,7 @@ def lights():
     w.node_tree.nodes['Background'].inputs[1].default_value = 1.0
 
 CAMS = {
-    'front': dict(lens=85, tgt=(0, -0.04, 1.47), dist=1.2, h=0.0),
+    'front': dict(lens=85, tgt=(0, -0.04, 1.475), dist=1.32, h=0.0),
     'mid': dict(lens=85, tgt=(0, -0.04, 1.37), dist=1.72, h=0.03),
 }
 def camera(name, frame=None):
