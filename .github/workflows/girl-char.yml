@@ -1,0 +1,105 @@
+name: girl-char
+run-name: "girl-char ${{ inputs.tag }}"
+# Blender 4.3.2 Cycles (x86, OIDN) render of bundles/girl-char (render_girl.py). ITEMS: portrait,profile,expr_*,hand, frame ranges 0-95; split round-robin.
+on:
+  workflow_dispatch:
+    inputs:
+      items:  { description: "e.g. portrait,profile,expr_neutral,0-95", required: true, default: "portrait,profile" }
+      shards: { description: "number of shards (max 20)", required: true, default: "4" }
+      samp:   { description: "Cycles samples", required: false, default: "64" }
+      rx:     { description: "width", required: false, default: "720" }
+      ry:     { description: "height", required: false, default: "1280" }
+      envs:   { description: "extra env", required: false, default: "X=1" }
+      tag:    { description: "label", required: false, default: "" }
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      idx: ${{ steps.p.outputs.idx }}
+    steps:
+      - id: p
+        run: echo "idx=$(python3 -c "print(list(range(int('${{ inputs.shards }}'))))" | tr -d ' ')" >> $GITHUB_OUTPUT
+  render:
+    needs: plan
+    name: "shard ${{ matrix.part }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: ${{ fromJson(needs.plan.outputs.idx) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: bundles/girl-char
+      - name: items for this shard
+        id: fr
+        run: |
+          python3 - <<'PY' >> $GITHUB_OUTPUT
+          spec = "${{ inputs.items }}"; n = int("${{ inputs.shards }}"); i = int("${{ matrix.part }}")
+          it = []
+          for p in spec.split(','):
+              p = p.strip()
+              if not p: continue
+              if p[0].isdigit() and '-' in p:
+                  a, b = p.split('-'); it += [str(x) for x in range(int(a), int(b) + 1)]
+              else: it.append(p)
+          mine = it[i::n]
+          print('list=' + ','.join(mine)); print('count=%d' % len(mine))
+          PY
+      - name: Install Blender 4.3
+        if: steps.fr.outputs.count != '0'
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 > /dev/null
+          sleep $(( ${{ matrix.part }} * 2 ))
+          F=blender-4.3.2-linux-x64.tar.xz
+          for i in 1 2 3 4 5; do
+            for U in https://download.blender.org/release/Blender4.3/$F https://mirrors.ocf.berkeley.edu/blender/release/Blender4.3/$F https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.3/$F; do
+              wget -q -O $F "$U" && tar -tf $F > /dev/null 2>&1 && break 2
+              echo "failed $U"; sleep 5
+            done
+          done
+          tar -xf $F
+      - name: Render
+        if: steps.fr.outputs.count != '0'
+        env:
+          SAMP: ${{ inputs.samp }}
+          RX: ${{ inputs.rx }}
+          RY: ${{ inputs.ry }}
+        run: |
+          nproc; free -g | head -2
+          B=bundles/girl-char
+          env ${{ inputs.envs }} ITEMS=${{ steps.fr.outputs.list }} OUTDIR=$PWD/raw ./blender-4.3.2-linux-x64/blender -b -noaudio -P $B/render_girl.py 2>&1 | tee blender.log | grep -E "Error|Traceback|FRAME|line |DONE|Exception|SAVED" | tail -n 150
+          mkdir -p frames/meta; cp raw/*.png frames/ 2>/dev/null || true; cp raw/*.blend frames/ 2>/dev/null || true
+          grep FRAME blender.log > frames/meta/times-${{ matrix.part }}.txt || true
+          ls frames | wc -l
+          test "$(ls frames/*.png | wc -l)" -gt 0
+      - name: log on failure
+        if: failure()
+        run: tail -n 200 blender.log || true
+      - uses: actions/upload-artifact@v4
+        if: always() && steps.fr.outputs.count != '0'
+        with: { name: "frames-${{ matrix.part }}", path: frames/, retention-days: 3 }
+  final:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: bundles/girl-char
+      - uses: actions/download-artifact@v4
+        with: { pattern: "frames-*", path: frames, merge-multiple: true }
+      - name: assemble
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg fonts-dejavu-core > /dev/null
+          python3 -m pip install -q numpy scipy pillow
+          python3 bundles/girl-char/assemble.py frames out
+          cat frames/meta/times-*.txt > out/times.txt 2>/dev/null || true
+          rm -rf out/_seq; mkdir -p out/raw_stills; cp frames/still_*.png out/raw_stills/ 2>/dev/null || true
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with: { name: "final", path: out/, retention-days: 3 }
