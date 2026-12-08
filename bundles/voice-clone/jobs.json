@@ -1,0 +1,6 @@
+[
+  {"name": "jedi_A_excited", "text": "جدی خودشی؟", "exaggeration": 0.70, "cfg_weight": 0.40, "temperature": 0.65},
+  {"name": "jedi_B_mid",     "text": "جدی خودشی؟", "exaggeration": 0.58, "cfg_weight": 0.50, "temperature": 0.60},
+  {"name": "jedi_C_calm",    "text": "جدی خودشی؟", "exaggeration": 0.42, "cfg_weight": 0.50, "temperature": 0.58},
+  {"name": "neutral_salam",  "text": "سلام، این صدای منه.", "exaggeration": 0.45, "cfg_weight": 0.50, "temperature": 0.58}
+]
