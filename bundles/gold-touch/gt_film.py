@@ -202,7 +202,7 @@ def coin_material():
     bp = node(nt, 'ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.55; bp.inputs['Distance'].default_value = 0.0005
     link(nt, mth(nt, 'ADD', hgt, mth(nt, 'MULTIPLY', wear.outputs['Fac'], 0.06)), bp.inputs['Height'])
     # silver: slightly tarnished in the recesses; gold: warm polished
-    silver = mixc(nt, mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', 1.0, hgt), face), (0.64, 0.65, 0.67), (0.40, 0.41, 0.43))
+    silver = mixc(nt, mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', 1.0, hgt), face), (0.50, 0.51, 0.53), (0.30, 0.31, 0.33))
     gold = mixc(nt, mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', 1.0, hgt), face), (1.0, 0.66, 0.22), (0.80, 0.46, 0.12))
     col = mixc(nt, g, silver, gold)
     pb = node(nt, 'ShaderNodeBsdfPrincipled'); pb.inputs['Metallic'].default_value = 1.0
@@ -250,7 +250,7 @@ def P(**k): return hand_params(**k)
 REST_R = dict(ci=0.14, cm=0.18, cr=0.22, cp=0.27, sp=0.18, th=0.18, tha=0.4)
 REST_L = dict(ci=0.15, cm=0.19, cr=0.24, cp=0.29, sp=0.15, th=0.18, tha=0.4)
 POINT = dict(ci=0.02, cm=0.45, cr=0.55, cp=0.62, sp=0.05, th=0.45, tha=0.3)
-PINCH = dict(ci=0.36, cm=0.92, cr=0.98, cp=1.0, sp=0.0, th=0.55, tha=0.75)
+PINCH = dict(ci=0.45, cm=0.92, cr=0.98, cp=1.0, sp=0.0, th=0.6, tha=0.85)
 
 def lerp_d(a, b, u): return {k: a[k] * (1 - u) + b[k] * u for k in a}
 def lerpv(a, b, u): return Vector(a).lerp(Vector(b), u)
@@ -310,14 +310,16 @@ def place_hand(side, t, cam_m):
     sh = shoulder_cam(cam_m, side, t)
     W0 = (C0 + Vector((0.2 if side == 'R' else -0.2, -0.2, 0.05)))
     if grip is not None:
-        # solve the thumb so the index and thumb tips sit on opposite rims of the coin
-        lo, hi = 0.05, 1.1
-        for _ in range(14):
-            p['th'] = (lo + hi) / 2
-            arm = pose_w(side, W0, d, u, P(**p), cam_m, None, shoulder=sh)
-            dd = (tip_of(arm, 'index_3') - tip_of(arm, 'thumb_2')).length
-            if dd > 2 * CR + 0.010: lo = p['th']
-            else: hi = p['th']
+        # solve index curl + thumb flexion so the two tips sit on opposite rims of the coin (pinch)
+        best = None; tgt = 2 * CR + 0.009
+        for ci in np.linspace(0.2, 0.9, 8):
+            for th in np.linspace(0.15, 1.05, 8):
+                p['ci'] = ci; p['th'] = th
+                arm = pose_w(side, W0, d, u, P(**p), cam_m, None, shoulder=sh)
+                dd = (tip_of(arm, 'index_3') - tip_of(arm, 'thumb_2')).length
+                cost = abs(dd - tgt) + 0.004 * abs(ci - 0.45) + 0.004 * abs(th - 0.6)
+                if best is None or cost < best[0]: best = (cost, ci, th)
+        p['ci'], p['th'] = best[1], best[2]
         arm = pose_w(side, W0, d, u, P(**p), cam_m, None, shoulder=sh)
         a = tip_of(arm, 'index_3'); b = tip_of(arm, 'thumb_2'); mid = (a + b) / 2
         off = grip - mid
@@ -335,7 +337,7 @@ def build():
     build_room()
     coin = build_coin()
     # lights: morning sun through the window (real shadows), sky through the window, soft room bounce
-    sun = light('sun', 'SUN', (1.0, 0.86, 0.68), 3.0); sun.data.angle = math.radians(2.0)
+    sun = light('sun', 'SUN', (1.0, 0.86, 0.68), 2.3); sun.data.angle = math.radians(2.0)
     aim(sun, (0.30, -0.78, -0.58))
     win = light('window', 'AREA', (0.78, 0.86, 1.0), 22.0, loc=(-0.1, WY - 0.06, 1.62)); win.data.shape = 'RECTANGLE'
     win.data.size = WX1 - WX0; win.data.size_y = WZ1 - WZ0; aim(win, (0, -1, -0.25))
@@ -390,7 +392,7 @@ def frame_state(S, t):
     nt.nodes['RV'].outputs[0].default_value = 0.0005 + 0.05 * (uv ** 0.8) if t >= T_TOUCH else -1.0
     nt.nodes['RF'].outputs[0].default_value = -0.003 + 0.054 * uf if t >= T_FILL0 else -1.0
     ve = ss(T_TOUCH, T_TOUCH + 0.25, t) * (1 - 0.85 * ss(T_GOLD - 0.3, T_GOLD + 0.8, t))
-    nt.nodes['VE'].outputs[0].default_value = 1.1 * ve
+    nt.nodes['VE'].outputs[0].default_value = 0.45 * ve
     # warm light the gold throws on the fingertip while it changes
     S['coinpt'].location = coin.matrix_world @ Vector((0, 0, 0.01)); S['coinpt'].data.energy = 0.0; S['coinpt'].hide_render = True
     # tap glow + sparkles along the vein front
