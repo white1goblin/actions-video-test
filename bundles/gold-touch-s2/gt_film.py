@@ -28,7 +28,7 @@ T_OWL = 10.9; T_OF1 = 12.6
 T_BAG0 = 20.6; T_BAG1 = 21.4
 COINS = [dict(p=Vector((1.395, -0.935, 0.0)), tg=22.0, tl=22.85, tr=23.1), dict(p=Vector((1.50, -1.015, 0.0)), tg=24.25, tl=25.05, tr=25.3)]
 BAG_P = Vector((1.47, -0.69, DT))
-CAR_P = Vector((5.35, -0.95, -0.35))
+CAR_P = Vector((10.4, -0.95, -0.45))
 CR2 = 0.0135; CT2 = 0.0022    # gold coin radius / thickness
 
 def tr(keys): return Track(keys)
@@ -52,18 +52,19 @@ OWL_CONTACT_L = Vector((0.0, -0.0275, 0.184)); OWL_N = Vector((0.0, -0.45, 0.89)
 
 # ---------------------------------------------------------------- camera
 # before the cut: standing at the sideboard (body faces +y); after: seated at the table (body faces +x)
-EYE_A = vtr([(0.0, (0.30, 0.05, 1.60)), (1.0, (0.20, 0.15, 1.59)), (2.2, (-0.28, 0.38, 1.55)), (2.9, (-0.30, 0.43, 1.50)),
-             (4.6, (-0.29, 0.42, 1.51)), (5.4, (-0.12, 0.41, 1.53)), (6.5, (0.03, 0.42, 1.51)), (8.6, (0.05, 0.42, 1.51)),
-             (9.6, (0.25, 0.41, 1.52)), (10.5, (0.41, 0.42, 1.51)), (12.6, (0.42, 0.42, 1.51)), (13.4, (0.30, 0.30, 1.55)),
-             (14.6, (0.05, 0.12, 1.60)), (18.0, (0.03, 0.14, 1.60)), (20.4, (0.02, 0.24, 1.57))])
+EYE_A = vtr([(0.0, (0.30, 0.05, 1.60)), (1.0, (0.20, 0.15, 1.59)), (2.2, (-0.26, 0.42, 1.54)), (2.9, (-0.28, 0.48, 1.49)),
+             (4.6, (-0.27, 0.47, 1.50)), (5.4, (-0.12, 0.47, 1.52)), (6.5, (0.04, 0.51, 1.49)), (8.6, (0.06, 0.51, 1.49)),
+             (9.6, (0.26, 0.50, 1.50)), (10.5, (0.42, 0.51, 1.49)), (12.6, (0.43, 0.51, 1.49)), (13.5, (0.28, 0.36, 1.54)),
+             (14.6, (0.06, 0.20, 1.58)), (18.0, (0.03, 0.26, 1.57)), (20.4, (0.02, 0.36, 1.54))])
 TGT_A = vtr([(0.0, (2.0, -0.55, 1.35)), (0.9, (0.9, 0.75, 1.10)), (2.0, (-0.38, 0.80, SB + 0.12)), (3.0, (-0.39, 0.80, SB + 0.10)),
              (3.6, (-0.40, 0.80, SB + 0.12)), (4.9, (-0.40, 0.80, SB + 0.19)), (5.3, (-0.30, 0.81, SB + 0.16)), (6.4, (0.03, 0.84, SB + 0.15)),
              (8.6, (0.04, 0.84, SB + 0.14)), (9.5, (0.25, 0.82, SB + 0.13)), (10.4, (0.44, 0.80, SB + 0.12)), (12.6, (0.44, 0.80, SB + 0.10)),
-             (13.4, (0.30, 0.82, SB + 0.12)), (14.6, (0.03, 0.84, SB + 0.14)), (18.0, (0.03, 0.84, SB + 0.14)), (20.4, (0.03, 0.84, SB + 0.13))])
+             (13.5, (0.10, 0.84, SB + 0.12)), (14.4, (-0.36, 0.80, SB + 0.14)), (15.4, (0.42, 0.80, SB + 0.11)), (16.4, (0.04, 0.84, SB + 0.13)),
+             (18.0, (0.02, 0.84, SB + 0.14)), (20.4, (0.02, 0.84, SB + 0.12))])
 EYE_B = vtr([(T_CUT, (0.93, -0.78, 1.17)), (22.0, (0.94, -0.80, 1.16)), (25.6, (0.95, -0.80, 1.16)), (26.6, (0.94, -0.80, 1.19)),
              (28.0, (0.93, -0.82, 1.24)), (35.0, (0.97, -0.84, 1.25))])
 TGT_B = vtr([(T_CUT, (1.50, -0.74, DT + 0.03)), (21.6, (1.50, -0.78, DT + 0.02)), (23.0, (1.49, -0.80, DT + 0.03)), (24.4, (1.50, -0.84, DT + 0.02)),
-             (25.6, (1.52, -0.80, DT + 0.03)), (26.3, (1.70, -0.80, DT + 0.08)), (28.0, (5.0, -1.05, 0.95)), (31.0, (5.2, -1.0, 0.85)), (35.0, (5.25, -0.98, 0.85))])
+             (25.6, (1.52, -0.80, DT + 0.03)), (26.3, (1.70, -0.82, DT + 0.08)), (28.0, (8.0, -1.0, 0.55)), (31.0, (8.2, -0.98, 0.5)), (35.0, (8.25, -0.97, 0.5))])
 NZ = [Noise(700 + 13 * i) for i in range(8)]
 
 def body_yaw(t): return 0.0 if t < T_CUT else -90.0
@@ -284,7 +285,8 @@ def build_room():
     cyl_between('pcord', (0.0, -0.4, 2.7), (0.0, -0.4, 2.15), 0.004, m['black'])
     ps = lathe('pshade', [(0.02, 0.0), (0.16, -0.18), (0.155, -0.18), (0.015, 0.0)], m['black'], 32); ps.location = (0.0, -0.4, 2.15); add_outline(ps, 0.002)
     # dining table under the window + chair opposite
-    box('dtable', 1.22, 2.06, -1.50, -0.10, DT - 0.035, DT, m['oak'], outline=0.004, bevel=0.004)
+    m['oakt'] = surf('oaktable', base_fn=wood_fn(lin('#b99672'), lin('#b08c68'), 14.0, (0.04, 1, 1), 'Y'), toon=0.5, rough=0.45, spec=0.35)
+    box('dtable', 1.22, 2.06, -1.50, -0.10, DT - 0.035, DT, m['oakt'], outline=0.004, bevel=0.004)
     for lx in (1.27, 2.01):
         for ly in (-1.45, -0.15): box('dleg', lx - 0.02, lx + 0.02, ly - 0.02, ly + 0.02, 0, DT - 0.035, m['oak'], outline=0.002)
     return m
@@ -300,20 +302,20 @@ def build_outside():
     box('road', 5.0, 12.0, -30, 30, -0.50, -0.45, asph)
     lines = surf('roadline', base=lin('#e8e4d8'), toon=0.5, rough=0.8)
     for k in range(-6, 7): box('rl%d' % k, 8.45, 8.55, k * 4.0, k * 4.0 + 2.0, -0.45, -0.448, lines)
-    box('walk2', 12.0, 14.0, -30, 30, -0.45, -0.38, side)
+    box('walk2', 12.0, 15.0, -30, 30, -0.45, -0.38, side)
     fac = img_mat('facade', 'facade.png', 0.5, 0.85)
     rr = np.random.RandomState(9); y = -14.0
     while y < 14.0:
-        w = rr.uniform(5, 9); h = rr.uniform(7, 12)
-        o = box('bld', 14.0, 22.0, y, y + w, -0.45, h, fac); y += w + rr.uniform(0.2, 1.0)
+        w = rr.uniform(5, 9); h = rr.uniform(4.5, 7.5)
+        o = box('bld', 15.0, 23.0, y, y + w, -0.45, h, fac); y += w + rr.uniform(0.2, 1.0)
         me = o.data; ul = me.uv_layers.new()
         for poly in me.polygons:
             for li in poly.loop_indices:
                 v = me.vertices[me.loops[li].vertex_index].co; ul.data[li].uv = ((v.y - 14.0) / 5.0, (v.z + 0.45) / 5.0)
     trunk = surf('trunk', base=lin('#5a4535'), toon=0.5, rough=0.9); fol = surf('foliage', base_fn=noise_tint(lin('#4f7d36'), lin('#3e6a2c'), 3.0), toon=0.5, rough=0.8)
-    for k, yy in enumerate((-6.5, 2.5, 7.5)):
-        cyl_between('tr%d' % k, (4.5, yy, -0.33), (4.5, yy, 2.2), 0.12, trunk)
-        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1.5, location=(4.5, yy, 3.0)); c = bpy.context.active_object
+    for k, (xx, yy) in enumerate(((4.5, -6.5), (4.5, 3.5), (13.2, -5.0), (13.2, 4.5))):
+        cyl_between('tr%d' % k, (xx, yy, -0.4), (xx, yy, 2.2), 0.12, trunk)
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=3, radius=1.5, location=(xx, yy, 3.0)); c = bpy.context.active_object
         c.scale = (1.0, 1.0, 0.85); c.data.materials.append(fol)
         d = c.modifiers.new('d', 'DISPLACE'); tx = bpy.data.textures.new('ft%d' % k, 'CLOUDS'); tx.noise_scale = 0.6; d.texture = tx; d.strength = 0.5
     # sky: camera-only gradient behind the buildings
@@ -456,7 +458,8 @@ def build_bag():
         V = []
         for j, (r, z) in enumerate(prof):
             for k in range(n):
-                a = 2 * math.pi * k / n; wob = 1 + 0.06 * math.sin(a * 7 + j) * (z > 0.1)
+                a = 2 * math.pi * k / n; fz = min(1.0, max(0.0, (z - 0.02) / 0.10))
+                wob = 1 + (0.035 + 0.05 * fz) * math.sin(a * 9 + 0.7 * j) + 0.02 * math.sin(a * 4 + 1.3)
                 rr_ = max(r - inset, 0.0); V.append((rr_ * wob * math.cos(a), rr_ * wob * math.sin(a), z if inset == 0 else max(z, 0.004)))
         return V
     m_ = len(closed)
@@ -474,8 +477,9 @@ def build_bag():
     Vo2 = ring(opened); Vi2 = ring(opened, 0.004)
     for i, v in enumerate(Vo2 + Vi2): sk2.data[i].co = v
     bag.location = BAG_P; add_outline(bag, 0.0015)
-    # drawstring cord
-    cord = surf('cord', base=lin('#c8a35a'), toon=0.5, rough=0.6)
+    cmat = surf('cord', base=lin('#c8a35a'), toon=0.5, rough=0.6)
+    bpy.ops.mesh.primitive_torus_add(major_radius=1.0, minor_radius=0.003, major_segments=48, minor_segments=8, location=(0, 0, 0)); cord = bpy.context.active_object
+    cord.data.materials.append(cmat); cord.parent = bag; cord.location = (0, 0, 0.124); cord.scale = (0.032, 0.032, 1.0); G['CORD'] = cord
     return bag
 
 # ---------------------------------------------------------------- hands
@@ -497,10 +501,10 @@ def pinch_ix(pc):
     """index joint angles (deg) for a relaxed pad-to-pad pinch: bend mostly at the knuckle, little at the tip joint"""
     return (18 + 34 * pc, 22 + 34 * pc, 8 + 12 * pc)
 
-def vase_touch_pt(): return VASE_P + VASE_CONTACT_L + VASE_N * 0.0068
+def vase_touch_pt(): return VASE_P + VASE_CONTACT_L + VASE_N * 0.0052
 def clock_pt(x):
     p, n = clock_top(x); return CLOCK_P + p + n * 0.0075, CLOCK_P + p
-def owl_pt(): return OWL_P + OWL_CONTACT_L + OWL_N * 0.0072
+def owl_pt(): return OWL_P + OWL_CONTACT_L + OWL_N * 0.0050
 
 def off_screen_R(t):
     """where the right hand starts/ends when it is out of frame (low, in front of the hip)"""
@@ -520,38 +524,39 @@ def right_hand(t):
             tip = tip.lerp(tgt, ss(T_VASE - 0.55, T_VASE, t))
             tip = tip - VASE_N * 0.0012 * math.exp(-((t - T_VASE - 0.05) / 0.06) ** 2)
             return True, dV, uV, lerp_d(REACH, POINT, ss(1.6, 2.4, t)), tip, None
-        hoverV = vase_touch_pt() + VASE_N * 0.03 + Vector((0, 0, 0.02))
-        if t < 5.6:
-            u = ss(T_VASE + 0.75, T_VASE + 1.4, t); p = dict(POINT); p['ci'] += 0.05 * ss(T_VRISE1 - 0.1, T_VRISE1 + 0.3, t)
-            return True, dV, uV, p, lerpv(vase_touch_pt(), hoverV, u), None
-        # move to the clock's top-left, drag across to the right
+        lowV = vase_touch_pt() + Vector((0.11, -0.10, 0.03))
         a0, _ = clock_pt(-0.07); a1, _ = clock_pt(0.07)
-        if t < T_C1 + 0.6:
+        if t < 6.0:   # lift off, then relax low at the right while the gold rises
+            u = ss(T_VASE + 0.75, T_VASE + 1.6, t); p = lerp_d(POINT, REST_R, ss(T_VASE + 0.9, T_VASE + 1.7, t))
+            return True, dV, uV, p, lerpv(vase_touch_pt(), lowV, u), None
+        if t < T_C1 + 0.5:
             if t < T_C0:
-                u = ss(5.6, T_C0, t); tip = lerpv(hoverV, a0 + Vector((0, -0.02, 0.025)), ss(5.6, T_C0 - 0.4, t)).lerp(a0, ss(T_C0 - 0.45, T_C0, t))
-                return True, lerpv(dV, dC, ss(5.6, 6.6, t)), lerpv(uV, uC, ss(5.6, 6.6, t)), POINT, tip, None
+                tip = lerpv(lowV, a0 + Vector((0, -0.02, 0.025)), ss(6.0, T_C0 - 0.4, t)).lerp(a0, ss(T_C0 - 0.45, T_C0, t))
+                return True, lerpv(dV, dC, ss(6.0, 6.8, t)), lerpv(uV, uC, ss(6.0, 6.8, t)), lerp_d(REST_R, POINT, ss(6.0, 6.6, t)), tip, None
             if t < T_C1:
                 u = ss(T_C0, T_C1, t) * 0.85 + 0.15 * (t - T_C0) / (T_C1 - T_C0); x = -0.07 + 0.14 * u
                 return True, dC, uC, POINT, clock_pt(x)[0], None
-            tip = a1 + Vector((0.0, -0.03, 0.03)) * ss(T_C1, T_C1 + 0.6, t)
-            return True, dC, uC, POINT, tip, None
-        hoverC = a1 + Vector((0.0, -0.03, 0.03))
+            return True, dC, uC, POINT, a1 + Vector((0.0, -0.01, 0.012)) * ss(T_C1, T_C1 + 0.5, t), None
+        lowC = a1 + Vector((0.08, -0.10, -0.03))
+        if t < 9.9:
+            u = ss(T_C1 + 0.5, 9.0, t)
+            return True, dC, uC, lerp_d(POINT, REST_R, ss(T_C1 + 0.5, 9.1, t)), lerpv(a1 + Vector((0.0, -0.01, 0.012)), lowC, u), None
         if t < T_OWL + 0.6:
             tgt = owl_pt()
-            tip = lerpv(hoverC, tgt + Vector((-0.01, -0.025, 0.03)), ss(T_C1 + 0.6, T_OWL - 0.45, t)).lerp(tgt, ss(T_OWL - 0.5, T_OWL, t))
-            tip = tip - Vector((0, 0, 0.0012 * math.exp(-((t - T_OWL - 0.05) / 0.06) ** 2)))
-            return True, lerpv(dC, dO, ss(9.0, 10.0, t)), lerpv(uC, uO, ss(9.0, 10.0, t)), POINT, tip, None
-        hoverO = owl_pt() + Vector((0.0, -0.035, 0.035))
-        if t < 13.6:
-            p = lerp_d(POINT, REST_R, ss(12.6, 13.4, t)); p['ci'] += 0.05 * ss(T_OF1 - 0.1, T_OF1 + 0.3, t) * (1 - ss(12.8, 13.4, t))
-            tip = lerpv(owl_pt(), hoverO, ss(T_OWL + 0.6, T_OWL + 1.2, t)).lerp(off_screen_R(t), ss(12.7, 13.6, t))
+            tip = lerpv(lowC, tgt + Vector((-0.01, -0.03, 0.03)), ss(9.9, T_OWL - 0.45, t)).lerp(tgt, ss(T_OWL - 0.5, T_OWL, t))
+            tip = tip - OWL_N * 0.0012 * math.exp(-((t - T_OWL - 0.05) / 0.06) ** 2)
+            return True, lerpv(dC, dO, ss(9.9, 10.5, t)), lerpv(uC, uO, ss(9.9, 10.5, t)), lerp_d(REST_R, POINT, ss(9.9, 10.4, t)), tip, None
+        lowO = owl_pt() + Vector((0.10, -0.10, -0.03))
+        if t < 13.9:
+            p = lerp_d(POINT, REST_R, ss(T_OWL + 0.7, T_OWL + 1.5, t))
+            tip = lerpv(owl_pt(), lowO, ss(T_OWL + 0.6, T_OWL + 1.4, t)).lerp(off_screen_R(t), ss(13.0, 13.9, t))
             return True, dO, uO, p, tip, None
         return False, dO, uO, REST_R, off_screen_R(t), None
     # -------- seated at the table (body faces +x): pick two coins, drop them in the pouch, then point at the car
-    dR = (1.0, -0.15, -0.40); uR = (0.35, 0.10, 1.0)
+    dR = (1.0, -0.15, -0.25); uR = (0.35, 0.10, 1.0)
     restR = Vector((1.37, -0.98, DT + 0.030))
     mouth = BAG_P + Vector((0, 0, 0.21))
-    pinch = dict(ci=0.3, cm=0.38, cr=0.46, cp=0.54, sp=0.05, th=0.5, tha=0.85, soft=0.8)
+    pinch = dict(ci=0.3, cm=0.60, cr=0.68, cp=0.74, sp=0.05, th=0.5, tha=0.85, soft=0.9)
     openh = dict(ci=0.12, cm=0.22, cr=0.30, cp=0.38, sp=0.15, th=0.25, tha=0.7, soft=0.7)
     if t < COINS[0]['tg'] - 1.0:
         return True, dR, uR, openh, None, (restR, 2 * CR2 + 0.0105 + 0.02 * 0.85, Vector((0, 0, 1)))
@@ -575,8 +580,8 @@ def right_hand(t):
             return True, dR, uR, lerp_d(pinch, openh, u), None, (pos, 2 * CR2 + 0.0105 + 0.017 * u, Vector((0, 0, 1)))
     # rest, then raise and point at the car through the window
     T_P0 = 27.6; T_P1 = 28.5
-    eye = EYE(t); car = CAR_P + Vector((0, 0, 0.9)); dirc = (car - eye).normalized()
-    ptip = eye + dirc * 0.50 + Vector((0.0, -0.13, -0.17))
+    eye = EYE(t); car = CAR_P + Vector((0, 0, 0.65)); dirc = (car - eye).normalized()
+    ptip = eye + dirc * 0.52 + Vector((0.0, -0.16, -0.12))
     bob = 0.018 * math.sin(2 * math.pi * 2.4 * (t - T_P1)) * ss(T_P1, T_P1 + 0.15, t) * (1 - ss(29.6, 30.2, t))
     ptip = ptip + Vector((0, 0, bob))
     if t < T_P0: return True, dR, uR, openh, None, (restR, 2 * CR2 + 0.0105 + 0.017, Vector((0, 0, 1)))
@@ -605,7 +610,7 @@ def left_hand(t):
     r_m = 0.034 + (0.060 - 0.034) * u; z_m = 0.158 - 0.010 * u
     az = math.radians(155); rim = BAG_P + Vector((math.cos(az) * r_m, math.sin(az) * r_m, z_m - 0.004))
     pull = Vector((math.cos(az), math.sin(az), 0.6)) * 0.008 * ss(T_BAG0 - 0.1, T_BAG0 + 0.2, t) * (1 - ss(T_BAG1, T_BAG1 + 0.4, t))
-    p = dict(ci=0.3, cm=0.36, cr=0.42, cp=0.5, sp=0.06, th=0.5, tha=0.85, soft=0.8)
+    p = dict(ci=0.3, cm=0.55, cr=0.62, cp=0.68, sp=0.06, th=0.5, tha=0.85, soft=0.9)
     return True, dL, uL, p, None, (rim + pull, 0.016, Vector((0, 1, 0)))
 
 def pose_pinch(side, W0, d, u, p, cam_m, grip, sh):
@@ -632,13 +637,30 @@ def arm_objs(side):
     rig, ob = G[key]; cap = G.get(key + '_up'); objs = [ob] + ([cap] if cap else [])
     return objs + [h for h in G['HULLS'] if h.parent in objs]
 
+L_UP = 0.285
+def shoulder_world(side, t):
+    yaw = math.radians(body_yaw(t)); return EYE(t) + Matrix.Rotation(yaw, 3, 'Z') @ Vector((0.18 if side == 'R' else -0.18, -0.02, -0.26))
+def ik_forearm_dir(side, arm, t):
+    """2-bone IK: elbow on the circle between shoulder and wrist, hanging down/outward; returns the forearm direction"""
+    W = arm.matrix_world @ arm.pose.bones['hand'].head; E0 = arm.matrix_world @ arm.pose.bones['fa_a'].head
+    Lf = (W - E0).length; S = shoulder_world(side, t); D = (W - S).length; dn = (W - S) / max(D, 1e-6)
+    yaw = math.radians(body_yaw(t)); out = Matrix.Rotation(yaw, 3, 'Z') @ Vector((1.0 if side == 'R' else -1.0, 0, 0))
+    h = Vector((0, 0, -1)) + out * 0.7; perp = h - dn * h.dot(dn)
+    perp = perp.normalized() if perp.length > 1e-6 else Vector((0, 0, -1))
+    if D >= L_UP + Lf - 1e-3: E = S + dn * min(L_UP, D)
+    else:
+        a = (L_UP ** 2 - Lf ** 2 + D ** 2) / (2 * D); b = math.sqrt(max(L_UP ** 2 - a * a, 0.0)); E = S + dn * a + perp * b
+    return tuple((W - E).normalized())
+
 def place_hand(side, t, cam_m):
     vis, d, u, p, tip, grip = (right_hand if side == 'R' else left_hand)(t)
     sh = shoulder_cam(cam_m, side, t)
     W0 = EYE(t) + Vector((0, 0, -0.5))
-    if grip is not None: arm, g = pose_pinch(side, W0, d, u, p, cam_m, grip, sh)
-    else:
-        arm = pose_w(side, W0, d, u, P(**p), cam_m, tip if tip is not None else EYE(t) + Vector((0, 0.3, -0.6)), 'index_3', shoulder=sh); g = None
+    tip = tip if tip is not None else EYE(t) + Vector((0, 0.3, -0.6))
+    for it in range(3 if vis else 1):
+        if grip is not None: arm, g = pose_pinch(side, W0, d, u, p, cam_m, grip, sh)
+        else: arm = pose_w(side, W0, d, u, P(**p), cam_m, tip, 'index_3', shoulder=sh); g = None
+        if vis and it < 2: d = ik_forearm_dir(side, arm, t)
     for o in arm_objs(side): o.hide_render = not vis
     return arm, g, vis
 
@@ -665,7 +687,7 @@ def billboard(o, pos, size, cam_m):
 
 def build():
     sc = reset()
-    sc.world.node_tree.nodes['Background'].inputs[0].default_value = (0.10, 0.12, 0.16, 1)
+    sc.world.node_tree.nodes['Background'].inputs[0].default_value = (0.22, 0.25, 0.30, 1)
     room = build_room(); build_outside()
     vase = build_vase(); clock, clock_parts = build_clock(); owl, owl_parts = build_owl()
     gm = gold_plain('gold_items'); items = build_table_gold(gm); bag = build_bag()
@@ -674,12 +696,13 @@ def build():
         prof = [(0.0, -CT2 / 2), (CR2 - 0.0005, -CT2 / 2), (CR2, -CT2 / 2 + 0.0004), (CR2, CT2 / 2 - 0.0004), (CR2 - 0.0005, CT2 / 2), (0.0, CT2 / 2)]
         o = lathe('pick%d' % k, prof, gm, 40); o.rotation_mode = 'QUATERNION'; add_outline(o, 0.0004); coins.append(o)
     # lights: sun through the right-wall window, sky light from the window, warm room fill, pendant
-    sun = light('sun', 'SUN', (1.0, 0.88, 0.72), 2.2); sun.data.angle = math.radians(2.0); aim(sun, (-0.62, 0.30, -0.72))
-    win = light('window', 'AREA', (0.80, 0.87, 1.0), 26.0, loc=(RWX - 0.05, (WIN[0] + WIN[1]) / 2, (WIN[2] + WIN[3]) / 2))
+    sun = light('sun', 'SUN', (1.0, 0.90, 0.76), 3.0); sun.data.angle = math.radians(2.0); aim(sun, (0.55, 0.30, -0.78))   # from behind the house: lights the street, not the room
+    win = light('window', 'AREA', (0.82, 0.88, 1.0), 16.0, loc=(RWX - 0.05, (WIN[0] + WIN[1]) / 2, (WIN[2] + WIN[3]) / 2))
     win.data.shape = 'RECTANGLE'; win.data.size = WIN[1] - WIN[0]; win.data.size_y = WIN[3] - WIN[2]; aim(win, (-1, 0, -0.2))
-    fill = light('roomfill', 'AREA', (1.0, 0.9, 0.78), 9.0, loc=(-0.2, -0.3, 2.62)); fill.data.size = 2.6; aim(fill, (0, 0, -1))
-    front = light('frontfill', 'AREA', (1.0, 0.92, 0.82), 4.0, loc=(0.0, -0.6, 1.9)); front.data.size = 1.5; aim(front, (0, 1, -0.6))
-    pend = light('pendant', 'POINT', (1.0, 0.78, 0.55), 12.0, 0.08, loc=(0.0, -0.4, 2.0))
+    fill = light('roomfill', 'AREA', (1.0, 0.92, 0.82), 22.0, loc=(0.2, -0.3, 2.62)); fill.data.size = 3.0; aim(fill, (0, 0, -1))
+    front = light('frontfill', 'AREA', (1.0, 0.93, 0.84), 9.0, loc=(0.0, -0.4, 2.1)); front.data.size = 1.6; aim(front, (0, 1, -0.55))
+    sbf = light('sbfill', 'AREA', (1.0, 0.94, 0.86), 7.0, loc=(0.0, 0.2, 2.4)); sbf.data.size = 1.8; aim(sbf, (0, 0.55, -1))
+    pend = light('pendant', 'POINT', (1.0, 0.80, 0.58), 15.0, 0.08, loc=(0.0, -0.4, 2.0))
     # polished gold must not mirror the sun disc (Seq 1 blow-out): gold-capable objects take sky/room light only
     nc = bpy.data.collections.new('rx_nogold')
     golds = [vase] + clock_parts + owl_parts + items + coins
@@ -766,7 +789,8 @@ def frame_state(S, t):
             if h.parent == o: h.hide_render = not after
     for h in G['HULLS']:
         if h.parent == S['bag']: h.hide_render = not after
-    S['bag'].data.shape_keys.key_blocks['open'].value = ss(T_BAG0, T_BAG1, t)
+    ob_ = ss(T_BAG0, T_BAG1, t); S['bag'].data.shape_keys.key_blocks['open'].value = ob_
+    rc = 0.031 + 0.024 * ob_; G['CORD'].scale = (rc, rc, 1.0); G['CORD'].hide_render = not after
     # --- hands
     armR, gR, visR = place_hand('R', t, cam_m)
     armL, gL, visL = place_hand('L', t, cam_m)
@@ -803,7 +827,7 @@ def frame_state(S, t):
     else:
         fp = BAG_P + Vector((0, -0.08, 0.10)) if t < 26.6 else BAG_P.lerp(CAR_P + Vector((0, 0, 0.8)), ss(26.6, 28.2, t))
     fd = (fp - cam_m.translation).length
-    if t >= 26.6: fd = (1 - ss(26.6, 28.2, t)) * (BAG_P + Vector((0, -0.08, 0.1)) - cam_m.translation).length + ss(26.6, 28.2, t) * 0.95
+    if t >= 26.6: fd = (1 - ss(26.6, 28.2, t)) * (BAG_P + Vector((0, -0.08, 0.1)) - cam_m.translation).length + ss(26.6, 28.2, t) * 0.85
     cam.data.dof.focus_distance = fd
     mid = tip_of(armR, 'middle_1') if visR else (tip_of(armL, 'middle_1') if visL else cam_m.translation + cam_m.to_3x3() @ Vector((0, -0.3, -0.5)))
     skin_lights_pov2(cam_m, mid)
@@ -842,7 +866,7 @@ def check(S, t, meta, armR, armL):
                     pl = Mi @ Vector(p); loc, nrm, idx, dist = b.find_nearest(pl)
                     if loc is None: continue
                     if (pl - loc).dot(nrm) < 0:
-                        if dist > worst.get(nm, 0): worst[nm] = dist
+                        if dist > worst.get(nm, 0): worst[nm] = dist; res.setdefault('penpt' + side, {})[nm] = [round(float(x), 3) for x in p]
                     elif dist < gap.get(nm, 1.0): gap[nm] = dist
         res['pen' + side] = {k: round(v * 1000, 1) for k, v in worst.items()}
         res['gap' + side] = {k: round(v * 1000, 1) for k, v in gap.items() if v < 0.02}
