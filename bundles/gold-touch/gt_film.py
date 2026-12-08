@@ -38,11 +38,11 @@ def vtr(keys):
 
 # ---------------------------------------------------------------- camera (eye path + look target, natural head noise)
 EYE = vtr([(0.0, (0.02, -0.20, 1.21)), (2.6, (0.01, -0.19, 1.21)), (5.0, (0.0, -0.15, 1.18)), (6.6, (0.0, -0.13, 1.17)),
-           (8.0, (0.01, 0.0, 1.07)), (9.6, (0.015, 0.03, 1.04)), (11.2, (0.015, 0.04, 1.03)), (12.8, (0.01, 0.0, 1.07)),
+           (8.0, (0.012, 0.04, 1.01)), (9.6, (0.015, 0.06, 0.985)), (11.2, (0.015, 0.065, 0.98)), (12.8, (0.01, 0.01, 1.05)),
            (14.6, (0.0, -0.12, 1.16)), (25.0, (-0.005, -0.10, 1.15))])
 TGT = vtr([(0.0, (0.22, 0.95, 1.50)), (2.8, (-0.02, 0.95, 1.38)), (3.4, (-0.02, 0.92, 1.30)), (5.0, (0.0, 0.26, TOP + 0.02)),
            (6.6, (0.02, 0.25, TOP + 0.01)), (8.0, (0.018, 0.238, TOP)), (12.6, (0.018, 0.238, TOP + 0.005))])
-LENS = tr([(0, 24.0), (6.0, 24.0), (8.4, 32.0), (11.2, 36.0), (12.8, 32.0), (15.0, 32.0), (25.0, 33.0)])
+LENS = tr([(0, 24.0), (6.0, 24.0), (8.4, 34.0), (11.2, 38.0), (12.8, 32.0), (15.0, 32.0), (25.0, 33.0)])
 NZ = [Noise(300 + 11 * i) for i in range(6)]
 
 def coin_center_lift(t):
@@ -113,7 +113,7 @@ def build_room():
     box('rod', -1.1, 0.86, WY - 0.14, WY - 0.11, 2.52, 2.54, m['metal'])
     # outside (camera-only backdrop, bright morning)
     om = bpy.data.materials.new('outside'); om.use_nodes = True; nt = om.node_tree; nt.nodes.clear()
-    ti = tex_node(nt, 'outside.png'); em = node(nt, 'ShaderNodeEmission'); em.inputs['Strength'].default_value = 2.2
+    ti = tex_node(nt, 'outside.png'); em = node(nt, 'ShaderNodeEmission'); em.inputs['Strength'].default_value = 1.0
     link(nt, ti.outputs['Color'], em.inputs['Color']); o = node(nt, 'ShaderNodeOutputMaterial'); link(nt, em.outputs[0], o.inputs['Surface'])
     out = quad('outside', (-0.1, WY + 3.0, 1.2), (1, 0, 0), (0, 0, 1), 9.6, 5.4, om); camera_only(out)
     # desk
@@ -183,7 +183,7 @@ def coin_material():
     dP = vm(nt, 'ADD', P, vscale(nt, vm(nt, 'SUBTRACT', nz.outputs['Color'], (0.5, 0.5, 0.5)), 0.004))
     vo = node(nt, 'ShaderNodeTexVoronoi', voronoi_dimensions='3D', feature='DISTANCE_TO_EDGE'); vo.inputs['Scale'].default_value = 230; link(nt, dP, vo.inputs['Vector'])
     vo2 = node(nt, 'ShaderNodeTexVoronoi', voronoi_dimensions='3D', feature='DISTANCE_TO_EDGE'); vo2.inputs['Scale'].default_value = 640; link(nt, dP, vo2.inputs['Vector'])
-    w = mth(nt, 'ADD', 0.035, mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', RV, dn, clamp=True), 6.0))     # veins thicken behind the front
+    w = mth(nt, 'ADD', 0.06, mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', RV, dn, clamp=True), 10.0))     # veins thicken behind the front
     line = mth(nt, 'SUBTRACT', 1.0, mth(nt, 'DIVIDE', vo.outputs['Distance'], w), clamp=True)
     line2 = mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', 1.0, mth(nt, 'DIVIDE', vo2.outputs['Distance'], 0.05), clamp=True), 0.8)
     front = mth(nt, 'SUBTRACT', 1.0, mth(nt, 'DIVIDE', mth(nt, 'SUBTRACT', dn, RV), 0.0012), clamp=True)
@@ -202,16 +202,16 @@ def coin_material():
     bp = node(nt, 'ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.55; bp.inputs['Distance'].default_value = 0.0005
     link(nt, mth(nt, 'ADD', hgt, mth(nt, 'MULTIPLY', wear.outputs['Fac'], 0.06)), bp.inputs['Height'])
     # silver: slightly tarnished in the recesses; gold: warm polished
-    silver = mixc(nt, mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', 1.0, hgt), face), (0.80, 0.81, 0.83), (0.52, 0.53, 0.55))
-    gold = mixc(nt, mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', 1.0, hgt), face), (1.0, 0.74, 0.30), (0.86, 0.56, 0.18))
+    silver = mixc(nt, mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', 1.0, hgt), face), (0.64, 0.65, 0.67), (0.40, 0.41, 0.43))
+    gold = mixc(nt, mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', 1.0, hgt), face), (1.0, 0.66, 0.22), (0.80, 0.46, 0.12))
     col = mixc(nt, g, silver, gold)
     pb = node(nt, 'ShaderNodeBsdfPrincipled'); pb.inputs['Metallic'].default_value = 1.0
     link(nt, col, pb.inputs['Base Color']); link(nt, bp.outputs['Normal'], pb.inputs['Normal'])
-    rough = mth(nt, 'ADD', mth(nt, 'MULTIPLY', g, -0.17), mth(nt, 'ADD', 0.30, mth(nt, 'MULTIPLY', wear.outputs['Fac'], 0.06)))
+    rough = mth(nt, 'ADD', mth(nt, 'MULTIPLY', g, -0.17), mth(nt, 'ADD', 0.34, mth(nt, 'MULTIPLY', wear.outputs['Fac'], 0.06)))
     link(nt, rough, pb.inputs['Roughness'])
     # glow in the veins while they spread (fantasy accent), fades once the coin is gold
     em = node(nt, 'ShaderNodeEmission')
-    link(nt, vscale(nt, (3.2, 1.75, 0.45), mth(nt, 'MULTIPLY', mth(nt, 'MULTIPLY', vein, VE), mth(nt, 'SUBTRACT', 1.0, mth(nt, 'MULTIPLY', fill, 0.75)))), em.inputs['Color'])
+    link(nt, vscale(nt, (2.4, 1.2, 0.25), mth(nt, 'MULTIPLY', mth(nt, 'MULTIPLY', vein, VE), mth(nt, 'SUBTRACT', 1.0, mth(nt, 'MULTIPLY', fill, 0.75)))), em.inputs['Color'])
     ad = node(nt, 'ShaderNodeAddShader'); link(nt, pb.outputs[0], ad.inputs[0]); link(nt, em.outputs[0], ad.inputs[1])
     o = node(nt, 'ShaderNodeOutputMaterial'); link(nt, ad.outputs[0], o.inputs['Surface'])
     return m
@@ -250,7 +250,7 @@ def P(**k): return hand_params(**k)
 REST_R = dict(ci=0.14, cm=0.18, cr=0.22, cp=0.27, sp=0.18, th=0.18, tha=0.4)
 REST_L = dict(ci=0.15, cm=0.19, cr=0.24, cp=0.29, sp=0.15, th=0.18, tha=0.4)
 POINT = dict(ci=0.02, cm=0.45, cr=0.55, cp=0.62, sp=0.05, th=0.45, tha=0.3)
-PINCH = dict(ci=0.30, cm=0.55, cr=0.68, cp=0.75, sp=0.05, th=0.55, tha=0.75)
+PINCH = dict(ci=0.36, cm=0.92, cr=0.98, cp=1.0, sp=0.0, th=0.55, tha=0.75)
 
 def lerp_d(a, b, u): return {k: a[k] * (1 - u) + b[k] * u for k in a}
 def lerpv(a, b, u): return Vector(a).lerp(Vector(b), u)
@@ -390,7 +390,7 @@ def frame_state(S, t):
     nt.nodes['RV'].outputs[0].default_value = 0.0005 + 0.05 * (uv ** 0.8) if t >= T_TOUCH else -1.0
     nt.nodes['RF'].outputs[0].default_value = -0.003 + 0.054 * uf if t >= T_FILL0 else -1.0
     ve = ss(T_TOUCH, T_TOUCH + 0.25, t) * (1 - 0.85 * ss(T_GOLD - 0.3, T_GOLD + 0.8, t))
-    nt.nodes['VE'].outputs[0].default_value = 0.7 * ve
+    nt.nodes['VE'].outputs[0].default_value = 1.1 * ve
     # warm light the gold throws on the fingertip while it changes
     S['coinpt'].location = coin.matrix_world @ Vector((0, 0, 0.01)); S['coinpt'].data.energy = 0.0; S['coinpt'].hide_render = True
     # tap glow + sparkles along the vein front
