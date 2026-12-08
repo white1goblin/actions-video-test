@@ -211,7 +211,7 @@ def coin_material():
     link(nt, rough, pb.inputs['Roughness'])
     # glow in the veins while they spread (fantasy accent), fades once the coin is gold
     em = node(nt, 'ShaderNodeEmission')
-    link(nt, vscale(nt, (2.4, 1.2, 0.25), mth(nt, 'MULTIPLY', mth(nt, 'MULTIPLY', vein, VE), mth(nt, 'SUBTRACT', 1.0, mth(nt, 'MULTIPLY', fill, 0.75)))), em.inputs['Color'])
+    link(nt, vscale(nt, (2.2, 0.95, 0.12), mth(nt, 'MULTIPLY', mth(nt, 'MULTIPLY', vein, VE), mth(nt, 'SUBTRACT', 1.0, mth(nt, 'MULTIPLY', fill, 0.75)))), em.inputs['Color'])
     ad = node(nt, 'ShaderNodeAddShader'); link(nt, pb.outputs[0], ad.inputs[0]); link(nt, em.outputs[0], ad.inputs[1])
     o = node(nt, 'ShaderNodeOutputMaterial'); link(nt, ad.outputs[0], o.inputs['Surface'])
     return m
@@ -396,7 +396,7 @@ def frame_state(S, t):
     nt.nodes['RV'].outputs[0].default_value = 0.0005 + 0.05 * (uv ** 0.8) if t >= T_TOUCH else -1.0
     nt.nodes['RF'].outputs[0].default_value = -0.003 + 0.054 * uf if t >= T_FILL0 else -1.0
     ve = ss(T_TOUCH, T_TOUCH + 0.25, t) * (1 - 0.85 * ss(T_GOLD - 0.3, T_GOLD + 0.8, t))
-    nt.nodes['VE'].outputs[0].default_value = 0.45 * ve
+    nt.nodes['VE'].outputs[0].default_value = 0.16 * ve
     # warm light the gold throws on the fingertip while it changes
     S['coinpt'].location = coin.matrix_world @ Vector((0, 0, 0.01)); S['coinpt'].data.energy = 0.0; S['coinpt'].hide_render = True
     # tap glow + sparkles along the vein front
