@@ -573,23 +573,23 @@ def right_hand(t):
             u = ss(t_start, c['tg'], t)
             pos = lerpv(prev_end, cp + Vector((-0.02, 0, 0.035)), ss(t_start, c['tg'] - 0.3, t)).lerp(cp, ss(c['tg'] - 0.35, c['tg'], t))
             pc = 0.15 + 0.85 * ss(c['tg'] - 0.6, c['tg'], t)
-            return True, dR, uP, lerp_d(openh, pinch, ss(c['tg'] - 0.7, c['tg'] - 0.1, t)), None, (pos, 2 * CR2 + 0.0105 + (0.0324 if k == 0 else 0.02) * (1 - pc), Vector((0, 0, 1)))
+            return True, dR, uP, lerp_d(openh, pinch, ss(c['tg'] - 0.7, c['tg'] - 0.1, t)), None, (pos, 2 * CR2 + 0.0085 + (0.0324 if k == 0 else 0.02) * (1 - pc), Vector((0, 0, 1)))
         if t < c['tr']:
             u = ss(c['tg'] + 0.05, c['tl'], t)
             pos = lerpv(cp, mouth + Vector((0, -0.005, 0.0)), u) + Vector((0, 0, 0.06 * math.sin(math.pi * u)))
-            return True, dR, uP, pinch, None, (pos, 2 * CR2 + 0.0105, Vector((0, 0, 1)))
+            return True, dR, uP, pinch, None, (pos, 2 * CR2 + 0.0085, Vector((0, 0, 1)))
         if t < c['tr'] + 0.15 or (k == len(COINS) - 1 and t < c['tr'] + 0.9):
             u = ss(c['tr'], c['tr'] + 0.25, t)
             pos = mouth + Vector((0, -0.005, 0.0)) + Vector((-0.01, -0.025, 0.012)) * u
             if k == len(COINS) - 1: pos = pos.lerp(restR, ss(c['tr'] + 0.2, c['tr'] + 0.9, t))
-            return True, dR, uP, lerp_d(pinch, openh, u), None, (pos, 2 * CR2 + 0.0105 + 0.017 * u, Vector((0, 0, 1)))
+            return True, dR, uP, lerp_d(pinch, openh, u), None, (pos, 2 * CR2 + 0.0085 + 0.017 * u, Vector((0, 0, 1)))
     # rest, then raise and point at the car through the window
     T_P0 = 27.6; T_P1 = 28.5
     eye = EYE(t); car = CAR_P + Vector((0, 0, 0.65)); dirc = (car - eye).normalized()
     ptip = eye + dirc * 0.74 + Vector((0.0, -0.20, -0.15))
     bob = 0.018 * math.sin(2 * math.pi * 2.4 * (t - T_P1)) * ss(T_P1, T_P1 + 0.15, t) * (1 - ss(29.6, 30.2, t))
     ptip = ptip + Vector((0, 0, bob))
-    if t < T_P0: return True, dR, uR, openh, None, (restR, 2 * CR2 + 0.0105 + 0.017, Vector((0, 0, 1)))
+    if t < T_P0: return True, dR, uR, openh, None, (restR, 2 * CR2 + 0.0085 + 0.017, Vector((0, 0, 1)))
     if t < 33.6:
         u = ss(T_P0, T_P1, t); t0 = point_start()
         d = lerpv(dR, (dirc.x, dirc.y + 0.1, dirc.z), u); up = lerpv(uR, (0.05, 0.15, 1.0), u)
@@ -814,7 +814,9 @@ def frame_state(S, t):
         if gR is not None and c['tg'] <= t < c['tr']:
             a, b = gR; ax = (a - b).normalized(); ctr = (a + b) / 2 - Vector((0, 0, 0.0085 - 0.004 * ss(c['tg'], c['tg'] + 0.4, t)))
             ref = Vector((0, 0, 1)); n = (ref - ax * ref.dot(ax)).normalized(); yv = n.cross(ax)
-            o.matrix_world = Matrix.Translation(ctr) @ Matrix((ax, yv, n)).transposed().to_4x4()
+            ub = ss(c['tg'], c['tg'] + 0.35, t)   # fingers close: the coin eases from flat on its stack into the pinch (no pop)
+            qg = Matrix((ax, yv, n)).transposed().to_quaternion(); q0 = Matrix.Identity(3).to_quaternion()
+            o.matrix_world = Matrix.Translation(rest.lerp(ctr, ub)) @ q0.slerp(qg, ub).to_matrix().to_4x4()
         if t >= c['tr']:
             dt_ = t - c['tr']; p0 = mouth + Vector((0, -0.005, 0.0))   # release point = grip centre at release (deterministic)
             z = p0.z - 0.5 * 9.81 * dt_ ** 2; zmin = BAG_P.z + 0.02 + 0.004 * k
