@@ -1,0 +1,29 @@
+name: friend-launch
+run-name: "friend-launch ${{ inputs.tag }}"
+# Uses friend PATs stored by the owner as repo secrets FRIEND_1..FRIEND_6 to create/refresh public repo <friend>/gt-render
+# with the gt-render workflow and dispatch it (it then waits for GO.json in this repo). Tokens never leave GitHub.
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: "label", required: false, default: "s3" }
+      wait_min: { description: "minutes friend runs wait for GO", required: false, default: "260" }
+permissions:
+  contents: read
+jobs:
+  launch:
+    name: "friend ${{ matrix.n }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6]
+    steps:
+      - uses: actions/checkout@v4
+      - name: Setup friend repo and dispatch
+        env:
+          FT: ${{ secrets[format('FRIEND_{0}', matrix.n)] }}
+          WAIT_MIN: ${{ inputs.wait_min }}
+        run: |
+          if [ -z "$FT" ]; then echo "FRIEND_${{ matrix.n }} not set"; exit 0; fi
+          python3 friend/friend_setup.py "${{ inputs.tag }}-f${{ matrix.n }}" || true
