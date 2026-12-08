@@ -30,6 +30,7 @@ COINS = [dict(p=Vector((1.395, -0.935, 0.0)), tg=22.0, tl=22.85, tr=23.1), dict(
 BAG_P = Vector((1.47, -0.69, DT))
 CAR_P = Vector((10.4, -0.95, -0.45))
 CR2 = 0.0135; CT2 = 0.0022    # gold coin radius / thickness
+STACK = 3                     # the two picked coins lie on small stacks of 3 (fingertips stay above the table)
 
 def tr(keys): return Track(keys)
 def vtr(keys):
@@ -56,7 +57,7 @@ EYE_A = vtr([(0.0, (0.30, 0.05, 1.60)), (1.0, (0.20, 0.15, 1.59)), (2.2, (-0.26,
              (4.6, (-0.27, 0.47, 1.50)), (5.4, (-0.12, 0.47, 1.52)), (6.5, (0.04, 0.51, 1.49)), (8.6, (0.06, 0.51, 1.49)),
              (9.6, (0.26, 0.50, 1.50)), (10.5, (0.42, 0.51, 1.49)), (12.6, (0.43, 0.51, 1.49)), (13.5, (0.28, 0.36, 1.54)),
              (14.6, (0.06, 0.20, 1.58)), (18.0, (0.03, 0.26, 1.57)), (20.4, (0.02, 0.36, 1.54))])
-TGT_A = vtr([(0.0, (2.0, -0.45, 1.35)), (0.4, (1.97, -0.36, 1.33)), (1.0, (1.45, 0.45, 1.18)), (1.65, (0.40, 0.88, 1.02)), (2.4, (-0.38, 0.80, SB + 0.12)), (3.0, (-0.39, 0.80, SB + 0.10)),
+TGT_A = vtr([(0.0, (2.0, -0.45, 1.35)), (0.4, (1.97, -0.36, 1.33)), (1.0, (1.45, 0.45, 1.18)), (1.7, (0.40, 0.88, 1.02)), (2.65, (-0.38, 0.80, SB + 0.12)), (3.0, (-0.39, 0.80, SB + 0.10)),
              (3.6, (-0.40, 0.80, SB + 0.12)), (4.9, (-0.40, 0.80, SB + 0.19)), (5.3, (-0.30, 0.81, SB + 0.16)), (6.4, (0.03, 0.84, SB + 0.15)),
              (8.6, (0.04, 0.84, SB + 0.14)), (9.5, (0.25, 0.82, SB + 0.13)), (10.4, (0.44, 0.80, SB + 0.12)), (12.6, (0.44, 0.80, SB + 0.10)),
              (13.5, (0.10, 0.84, SB + 0.12)), (14.6, (-0.22, 0.81, SB + 0.13)), (15.8, (0.28, 0.81, SB + 0.11)), (16.9, (0.04, 0.84, SB + 0.13)),
@@ -429,6 +430,8 @@ def build_table_gold(gm):
         prof = [(0.0, -CT2 / 2), (CR2 - 0.0005, -CT2 / 2), (CR2, -CT2 / 2 + 0.0004), (CR2, CT2 / 2 - 0.0004), (CR2 - 0.0005, CT2 / 2), (0.0, CT2 / 2)]
         c = lathe(name, prof, gm, 40); c.location = p; c.rotation_euler = (tilt, 0, rz); add_outline(c, 0.0004); items.append(c); return c
     # a loose pile of coins (stacks + scatter) to the right and behind the pouch
+    for kk, c in enumerate(COINS):
+        for k in range(STACK): coin('under%d_%d' % (kk, k), (c['p'].x, c['p'].y, DT + CT2 / 2 + k * CT2), 0, rr.uniform(0, 3))
     for k in range(5): coin('stackA%d' % k, (1.60, -1.02, DT + CT2 / 2 + k * CT2), 0, rr.uniform(0, 3))
     for k in range(3): coin('stackB%d' % k, (1.64, -0.98, DT + CT2 / 2 + k * CT2), 0, rr.uniform(0, 3))
     for k in range(9):
@@ -557,15 +560,15 @@ def right_hand(t):
     dR = (1.0, -0.15, -0.25); uR = (0.35, 0.10, 1.0)
     restR = Vector((1.37, -0.98, DT + 0.030))
     mouth = BAG_P + Vector((0, 0, 0.21))
-    pinch = dict(ci=0.3, cm=0.70, cr=0.74, cp=0.78, sp=0.05, th=0.5, tha=0.85, soft=0.9, fl=12.0)
+    pinch = dict(ci=0.3, cm=0.70, cr=0.74, cp=0.78, sp=0.05, th=0.5, tha=0.85, soft=0.9, fl=18.0)
     openh = dict(ci=0.12, cm=0.22, cr=0.30, cp=0.38, sp=0.15, th=0.25, tha=0.7, soft=0.7, fl=0.0)
     if t < COINS[0]['tg'] - 1.0:
         return True, dR, uR, openh, None, (restR, 2 * CR2 + 0.0105 + 0.02 * 0.85, Vector((0, 0, 1)))
     for k, c in enumerate(COINS):
-        cp = c['p'] + Vector((0, 0, DT + 0.0095))
+        cp = c['p'] + Vector((0, 0, DT + STACK * CT2 + 0.0095))
         prev_end = restR if k == 0 else (BAG_P + Vector((0.0, -0.03, 0.20)))
         t_start = c['tg'] - 1.0 if k == 0 else COINS[k - 1]['tr'] + 0.15
-        uP = lerpv(uR, (0.25, 0.55, 1.0), ss(c['tg'] - 0.8, c['tg'] - 0.2, t) * (1 - ss(c['tr'], c['tr'] + 0.4, t)))
+        uP = lerpv(uR, (0.25, 0.75, 1.0), ss(c['tg'] - 0.8, c['tg'] - 0.2, t) * (1 - ss(c['tr'], c['tr'] + 0.4, t)))
         if t < c['tg']:
             u = ss(t_start, c['tg'], t)
             pos = lerpv(prev_end, cp + Vector((-0.02, 0, 0.035)), ss(t_start, c['tg'] - 0.3, t)).lerp(cp, ss(c['tg'] - 0.35, c['tg'], t))
@@ -804,7 +807,7 @@ def frame_state(S, t):
     # picked coins: on the table, in the pinch, then falling into the pouch
     mouth = BAG_P + Vector((0, 0, 0.21))
     for k, (o, c) in enumerate(zip(S['coins'], COINS)):
-        rest = c['p'] + Vector((0, 0, DT + CT2 / 2 + 0.0002))
+        rest = c['p'] + Vector((0, 0, DT + STACK * CT2 + CT2 / 2 + 0.0002))
         hid = not after
         if t < c['tg'] or gR is None:
             if t < c['tg']: o.matrix_world = Matrix.Translation(rest)
