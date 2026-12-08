@@ -56,7 +56,7 @@ EYE_A = vtr([(0.0, (0.30, 0.05, 1.60)), (1.0, (0.20, 0.15, 1.59)), (2.2, (-0.26,
              (4.6, (-0.27, 0.47, 1.50)), (5.4, (-0.12, 0.47, 1.52)), (6.5, (0.04, 0.51, 1.49)), (8.6, (0.06, 0.51, 1.49)),
              (9.6, (0.26, 0.50, 1.50)), (10.5, (0.42, 0.51, 1.49)), (12.6, (0.43, 0.51, 1.49)), (13.5, (0.28, 0.36, 1.54)),
              (14.6, (0.06, 0.20, 1.58)), (18.0, (0.03, 0.26, 1.57)), (20.4, (0.02, 0.36, 1.54))])
-TGT_A = vtr([(0.0, (2.0, -0.45, 1.35)), (0.5, (1.95, -0.30, 1.32)), (1.4, (0.55, 0.85, 1.06)), (2.3, (-0.38, 0.80, SB + 0.12)), (3.0, (-0.39, 0.80, SB + 0.10)),
+TGT_A = vtr([(0.0, (2.0, -0.45, 1.35)), (0.5, (1.95, -0.30, 1.32)), (2.4, (-0.38, 0.80, SB + 0.12)), (3.0, (-0.39, 0.80, SB + 0.10)),
              (3.6, (-0.40, 0.80, SB + 0.12)), (4.9, (-0.40, 0.80, SB + 0.19)), (5.3, (-0.30, 0.81, SB + 0.16)), (6.4, (0.03, 0.84, SB + 0.15)),
              (8.6, (0.04, 0.84, SB + 0.14)), (9.5, (0.25, 0.82, SB + 0.13)), (10.4, (0.44, 0.80, SB + 0.12)), (12.6, (0.44, 0.80, SB + 0.10)),
              (13.5, (0.10, 0.84, SB + 0.12)), (14.6, (-0.22, 0.81, SB + 0.13)), (15.8, (0.28, 0.81, SB + 0.11)), (16.9, (0.04, 0.84, SB + 0.13)),
@@ -483,12 +483,12 @@ def build_bag():
     return bag
 
 # ---------------------------------------------------------------- hands
-REST_R = dict(ci=0.14, cm=0.18, cr=0.22, cp=0.27, sp=0.18, th=0.18, tha=0.4, soft=0.5)
-REST_L = dict(ci=0.15, cm=0.19, cr=0.24, cp=0.29, sp=0.15, th=0.18, tha=0.4, soft=0.5)
-POINT = dict(ci=0.03, cm=0.40, cr=0.48, cp=0.55, sp=0.06, th=0.42, tha=0.3, soft=0.7)       # soft, relaxed point (no claw)
-REACH = dict(ci=0.08, cm=0.20, cr=0.26, cp=0.32, sp=0.22, th=0.25, tha=0.45, soft=0.6)
-POINT_T = dict(ci=0.03, cm=0.62, cr=0.68, cp=0.72, sp=0.04, th=0.5, tha=0.3, soft=0.9)    # tucked fingers while dragging over the clock
-SHOW = dict(ci=0.02, cm=0.55, cr=0.62, cp=0.68, sp=0.08, th=0.35, tha=0.25, soft=0.8)        # excited point at the car
+REST_R = dict(ci=0.14, cm=0.18, cr=0.22, cp=0.27, sp=0.18, th=0.18, tha=0.4, soft=0.5, fl=0.0)
+REST_L = dict(ci=0.15, cm=0.19, cr=0.24, cp=0.29, sp=0.15, th=0.18, tha=0.4, soft=0.5, fl=0.0)
+POINT = dict(ci=0.03, cm=0.40, cr=0.48, cp=0.55, sp=0.06, th=0.42, tha=0.3, soft=0.7, fl=-14.0)       # soft, relaxed point (no claw)
+REACH = dict(ci=0.08, cm=0.20, cr=0.26, cp=0.32, sp=0.22, th=0.25, tha=0.45, soft=0.6, fl=0.0)
+POINT_T = dict(ci=0.03, cm=0.62, cr=0.68, cp=0.72, sp=0.04, th=0.5, tha=0.3, soft=0.9, fl=-30.0)    # tucked fingers while dragging over the clock
+SHOW = dict(ci=0.02, cm=0.55, cr=0.62, cp=0.68, sp=0.08, th=0.35, tha=0.25, soft=0.8, fl=0.0)        # excited point at the car
 
 def shoulder_cam(cam_m, side, t):
     eye = EYE(t); yaw = math.radians(body_yaw(t))
@@ -557,8 +557,8 @@ def right_hand(t):
     dR = (1.0, -0.15, -0.25); uR = (0.35, 0.10, 1.0)
     restR = Vector((1.37, -0.98, DT + 0.030))
     mouth = BAG_P + Vector((0, 0, 0.21))
-    pinch = dict(ci=0.3, cm=0.60, cr=0.68, cp=0.74, sp=0.05, th=0.5, tha=0.85, soft=0.9)
-    openh = dict(ci=0.12, cm=0.22, cr=0.30, cp=0.38, sp=0.15, th=0.25, tha=0.7, soft=0.7)
+    pinch = dict(ci=0.3, cm=0.70, cr=0.74, cp=0.78, sp=0.05, th=0.5, tha=0.85, soft=0.9, fl=12.0)
+    openh = dict(ci=0.12, cm=0.22, cr=0.30, cp=0.38, sp=0.15, th=0.25, tha=0.7, soft=0.7, fl=0.0)
     if t < COINS[0]['tg'] - 1.0:
         return True, dR, uR, openh, None, (restR, 2 * CR2 + 0.0105 + 0.02 * 0.85, Vector((0, 0, 1)))
     for k, c in enumerate(COINS):
@@ -569,7 +569,7 @@ def right_hand(t):
             u = ss(t_start, c['tg'], t)
             pos = lerpv(prev_end, cp + Vector((-0.02, 0, 0.035)), ss(t_start, c['tg'] - 0.3, t)).lerp(cp, ss(c['tg'] - 0.35, c['tg'], t))
             pc = 0.15 + 0.85 * ss(c['tg'] - 0.6, c['tg'], t)
-            return True, dR, uR, openh if pc < 0.2 else pinch, None, (pos, 2 * CR2 + 0.0105 + 0.02 * (1 - pc), Vector((0, 0, 1)))
+            return True, dR, uR, lerp_d(openh, pinch, ss(c['tg'] - 0.7, c['tg'] - 0.1, t)), None, (pos, 2 * CR2 + 0.0105 + 0.02 * (1 - pc), Vector((0, 0, 1)))
         if t < c['tr']:
             u = ss(c['tg'] + 0.05, c['tl'], t)
             pos = lerpv(cp, mouth + Vector((0, -0.005, 0.0)), u) + Vector((0, 0, 0.06 * math.sin(math.pi * u)))
@@ -611,7 +611,7 @@ def left_hand(t):
     r_m = 0.034 + (0.060 - 0.034) * u; z_m = 0.158 - 0.010 * u
     az = math.radians(155); rim = BAG_P + Vector((math.cos(az) * r_m, math.sin(az) * r_m, z_m - 0.004))
     pull = Vector((math.cos(az), math.sin(az), 0.6)) * 0.008 * ss(T_BAG0 - 0.1, T_BAG0 + 0.2, t) * (1 - ss(T_BAG1, T_BAG1 + 0.4, t))
-    p = dict(ci=0.3, cm=0.55, cr=0.62, cp=0.68, sp=0.06, th=0.5, tha=0.85, soft=0.9)
+    p = dict(ci=0.3, cm=0.55, cr=0.62, cp=0.68, sp=0.06, th=0.5, tha=0.85, soft=0.9, fl=0.0)
     return True, dL, uL, p, None, (rim + pull, 0.016, Vector((0, 1, 0)))
 
 def pose_pinch(side, W0, d, u, p, cam_m, grip, sh):
@@ -845,6 +845,18 @@ def _bvh(o, dg, static):
     if static: _BVH[o.name] = r
     return r
 
+def _inside(b, p):
+    """ray parity (two directions must agree) so convex edges/rims do not give false penetrations"""
+    votes = 0
+    for d in (Vector((0.31, 0.77, 0.56)).normalized(), Vector((-0.6, 0.2, -0.77)).normalized()):
+        o = Vector(p); c = 0
+        for _ in range(40):
+            loc, nrm, idx, dist = b.ray_cast(o, d)
+            if loc is None: break
+            c += 1; o = loc + d * 1e-5
+        votes += c % 2
+    return votes == 2
+
 def check(S, t, meta, armR, armL):
     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
     res = {}
@@ -869,7 +881,7 @@ def check(S, t, meta, armR, armL):
                 for p in co[sel]:
                     pl = Mi @ Vector(p); loc, nrm, idx, dist = b.find_nearest(pl)
                     if loc is None: continue
-                    if (pl - loc).dot(nrm) < 0:
+                    if (pl - loc).dot(nrm) < 0 and _inside(b, pl):
                         if dist > worst.get(nm, 0):
                             worst[nm] = dist; pv = Vector(p); bb_ = None
                             for pbn in rig.pose.bones:
