@@ -650,7 +650,7 @@ def ik_forearm_dir(side, arm, t):
     W = arm.matrix_world @ arm.pose.bones['hand'].head; E0 = arm.matrix_world @ arm.pose.bones['fa_a'].head
     Lf = (W - E0).length; S = shoulder_world(side, t); D = (W - S).length; dn = (W - S) / max(D, 1e-6)
     yaw = math.radians(body_yaw(t)); out = Matrix.Rotation(yaw, 3, 'Z') @ Vector((1.0 if side == 'R' else -1.0, 0, 0))
-    h = Vector((0, 0, -1)) + out * 0.7; perp = h - dn * h.dot(dn)
+    h = Vector((0, 0, -1.0 if t < T_CUT else -0.35)) + out * 0.7; perp = h - dn * h.dot(dn)   # seated: elbow out, forearm clears the table edge
     perp = perp.normalized() if perp.length > 1e-6 else Vector((0, 0, -1))
     if D >= L_UP + Lf - 1e-3: E = S + dn * min(L_UP, D)
     else:
