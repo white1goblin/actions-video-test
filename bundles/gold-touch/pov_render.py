@@ -1,7 +1,7 @@
 # Gold Touch seq1 driver (name kept so the pov-hands workflow runs it): blender -b -noaudio -P pov_render.py
 # env FRAMES "0-599" or "10,20", OUTDIR, SAMP (64), RX/RY (1920x1080), EXPO
 import os, sys, time, json
-os.environ.setdefault('RX', '1920'); os.environ.setdefault('RY', '1080'); os.environ.setdefault('EXPO', '0.0'); os.environ.setdefault('SAMP', '64')
+os.environ.setdefault('RX', '1920'); os.environ.setdefault('RY', '1080'); os.environ.setdefault('EXPO', '-0.4'); os.environ.setdefault('SAMP', '64')
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy
 import gt_film as F

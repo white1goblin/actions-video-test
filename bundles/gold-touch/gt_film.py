@@ -18,12 +18,12 @@ CONTACT_L = Vector((0.004, -0.0105, CT / 2))   # touch point, coin-local (near e
 T_TOUCH = 8.0; T_VEIN = 1.5; T_FILL0 = 8.75; T_FILL = 1.45; T_GOLD = T_FILL0 + T_FILL   # gold complete ~10.2 s
 T_GRIP = 13.05
 
-def wood_fn(c1, c2, scale=6.0, vec_scale=(1, 1, 1)):
+def wood_fn(c1, c2, scale=6.0, vec_scale=(1, 1, 1), bd='X'):
     """pov2 wood (wave bands + distortion, constant ramp)"""
     def f(nt):
         tc = node(nt, 'ShaderNodeTexCoord')
         mp = node(nt, 'ShaderNodeMapping'); mp.inputs['Scale'].default_value = vec_scale; link(nt, tc.outputs['Object'], mp.inputs['Vector'])
-        w = node(nt, 'ShaderNodeTexWave', wave_type='BANDS', bands_direction='X'); w.inputs['Scale'].default_value = scale
+        w = node(nt, 'ShaderNodeTexWave', wave_type='BANDS', bands_direction=bd); w.inputs['Scale'].default_value = scale
         w.inputs['Distortion'].default_value = 6.0; w.inputs['Detail'].default_value = 3
         link(nt, mp.outputs['Vector'], w.inputs['Vector'])
         r = node(nt, 'ShaderNodeValToRGB'); r.color_ramp.interpolation = 'CONSTANT'
@@ -38,11 +38,11 @@ def vtr(keys):
 
 # ---------------------------------------------------------------- camera (eye path + look target, natural head noise)
 EYE = vtr([(0.0, (0.02, -0.20, 1.21)), (2.6, (0.01, -0.19, 1.21)), (5.0, (0.0, -0.15, 1.18)), (6.6, (0.0, -0.13, 1.17)),
-           (8.0, (0.005, -0.06, 1.12)), (9.6, (0.01, -0.03, 1.09)), (11.2, (0.012, -0.015, 1.075)), (12.8, (0.01, -0.04, 1.10)),
+           (8.0, (0.01, 0.0, 1.07)), (9.6, (0.015, 0.03, 1.04)), (11.2, (0.015, 0.04, 1.03)), (12.8, (0.01, 0.0, 1.07)),
            (14.6, (0.0, -0.12, 1.16)), (25.0, (-0.005, -0.10, 1.15))])
 TGT = vtr([(0.0, (0.22, 0.95, 1.50)), (2.8, (-0.02, 0.95, 1.38)), (3.4, (-0.02, 0.92, 1.30)), (5.0, (0.0, 0.26, TOP + 0.02)),
            (6.6, (0.02, 0.25, TOP + 0.01)), (8.0, (0.018, 0.238, TOP)), (12.6, (0.018, 0.238, TOP + 0.005))])
-LENS = tr([(0, 24.0), (6.6, 24.0), (8.6, 30.0), (11.2, 33.0), (12.8, 30.0), (15.0, 31.0), (25.0, 32.0)])
+LENS = tr([(0, 24.0), (6.0, 24.0), (8.4, 32.0), (11.2, 36.0), (12.8, 32.0), (15.0, 32.0), (25.0, 33.0)])
 NZ = [Noise(300 + 11 * i) for i in range(6)]
 
 def coin_center_lift(t):
@@ -72,7 +72,7 @@ def build_room():
     m['wall'] = surf('wall', base_fn=noise_tint(lin('#e4dccd'), lin('#d9d0bf'), 2.5), toon=0.6, rough=0.9, spec=0.1)
     m['ceil'] = surf('ceil', base=lin('#ece7dc'), toon=0.6, rough=0.95, spec=0.05)
     m['floor'] = surf('floor', base_fn=L.noise_tint(lin('#8a6446'), lin('#75533a'), 3.0), toon=0.45, rough=0.45, spec=0.4)
-    m['wood'] = surf('wood', base_fn=wood_fn(lin('#a57a52'), lin('#8e6743'), 4.0, (1, 0.2, 1)), toon=0.5, rough=0.4, spec=0.45)
+    m['wood'] = surf('wood', base_fn=wood_fn(lin('#9c7048'), lin('#8a603d'), 3.0, (0.12, 1, 1), 'Y'), toon=0.5, rough=0.4, spec=0.45)
     m['wood_d'] = surf('wood_d', base_fn=wood_fn(lin('#6a4a33'), lin('#5a3f2b'), 4.0, (0.2, 1, 1)), toon=0.5, rough=0.45, spec=0.4)
     m['white'] = surf('whitewood', base=lin('#f2efe8'), toon=0.55, rough=0.5, spec=0.3)
     m['sheet'] = surf('sheet', base=lin('#e8e8ee'), toon=0.55, rough=0.9, sheen=0.4)
@@ -247,9 +247,9 @@ def billboard(o, pos, size, cam_m):
 
 # ---------------------------------------------------------------- hands
 def P(**k): return hand_params(**k)
-REST_R = dict(ci=0.30, cm=0.36, cr=0.42, cp=0.48, sp=0.18, th=0.25, tha=0.35)
-REST_L = dict(ci=0.32, cm=0.38, cr=0.44, cp=0.50, sp=0.15, th=0.25, tha=0.35)
-POINT = dict(ci=-0.08, cm=0.62, cr=0.72, cp=0.78, sp=0.05, th=0.55, tha=0.25)
+REST_R = dict(ci=0.14, cm=0.18, cr=0.22, cp=0.27, sp=0.18, th=0.18, tha=0.4)
+REST_L = dict(ci=0.15, cm=0.19, cr=0.24, cp=0.29, sp=0.15, th=0.18, tha=0.4)
+POINT = dict(ci=0.02, cm=0.45, cr=0.55, cp=0.62, sp=0.05, th=0.45, tha=0.3)
 PINCH = dict(ci=0.30, cm=0.55, cr=0.68, cp=0.75, sp=0.05, th=0.55, tha=0.75)
 
 def lerp_d(a, b, u): return {k: a[k] * (1 - u) + b[k] * u for k in a}
@@ -335,12 +335,12 @@ def build():
     build_room()
     coin = build_coin()
     # lights: morning sun through the window (real shadows), sky through the window, soft room bounce
-    sun = light('sun', 'SUN', (1.0, 0.86, 0.68), 4.2); sun.data.angle = math.radians(2.0)
+    sun = light('sun', 'SUN', (1.0, 0.86, 0.68), 3.0); sun.data.angle = math.radians(2.0)
     aim(sun, (0.30, -0.78, -0.58))
-    win = light('window', 'AREA', (0.78, 0.86, 1.0), 70.0, loc=(-0.1, WY - 0.06, 1.62)); win.data.shape = 'RECTANGLE'
+    win = light('window', 'AREA', (0.78, 0.86, 1.0), 22.0, loc=(-0.1, WY - 0.06, 1.62)); win.data.shape = 'RECTANGLE'
     win.data.size = WX1 - WX0; win.data.size_y = WZ1 - WZ0; aim(win, (0, -1, -0.25))
-    bounce = light('bounce', 'AREA', (1.0, 0.9, 0.78), 18.0, loc=(0.0, 0.3, 2.5)); bounce.data.size = 2.0; aim(bounce, (0, 0, -1))
-    back = light('backfill', 'AREA', (1.0, 0.92, 0.84), 10.0, loc=(0.2, -1.6, 1.6)); back.data.size = 2.0; aim(back, (0, 1, -0.3))
+    bounce = light('bounce', 'AREA', (1.0, 0.9, 0.78), 4.0, loc=(0.0, 0.3, 2.5)); bounce.data.size = 2.0; aim(bounce, (0, 0, -1))
+    back = light('backfill', 'AREA', (1.0, 0.92, 0.84), 2.5, loc=(0.2, -1.6, 1.6)); back.data.size = 2.0; aim(back, (0, 1, -0.3))
     lamp_glow = light('coinpt', 'POINT', (1.0, 0.72, 0.3), 0.0, 0.004)
     # sparkle cards
     smat = glow_card_mat('spark', (1.0, 0.85, 0.5), star=True); gmat = glow_card_mat('tapglow', (1.0, 0.82, 0.5))
@@ -390,9 +390,9 @@ def frame_state(S, t):
     nt.nodes['RV'].outputs[0].default_value = 0.0005 + 0.05 * (uv ** 0.8) if t >= T_TOUCH else -1.0
     nt.nodes['RF'].outputs[0].default_value = -0.003 + 0.054 * uf if t >= T_FILL0 else -1.0
     ve = ss(T_TOUCH, T_TOUCH + 0.25, t) * (1 - 0.85 * ss(T_GOLD - 0.3, T_GOLD + 0.8, t))
-    nt.nodes['VE'].outputs[0].default_value = 1.6 * ve
+    nt.nodes['VE'].outputs[0].default_value = 0.7 * ve
     # warm light the gold throws on the fingertip while it changes
-    S['coinpt'].location = coin.matrix_world @ Vector((0, 0, 0.01)); S['coinpt'].data.energy = 0.25 * ve
+    S['coinpt'].location = coin.matrix_world @ Vector((0, 0, 0.01)); S['coinpt'].data.energy = 0.0; S['coinpt'].hide_render = True
     # tap glow + sparkles along the vein front
     tpw = coin.matrix_world @ CONTACT_L
     ta = math.exp(-((t - T_TOUCH - 0.08) / 0.16) ** 2)
