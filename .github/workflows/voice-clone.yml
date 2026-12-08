@@ -10,6 +10,7 @@ on:
       jobs:    { description: "jobs json file", required: true, default: "jobs.json" }
       takes:   { description: "takes (seeds) per job", required: false, default: "2" }
       denoise: { description: "light|none", required: false, default: "light" }
+      eval:    { description: "run ASR + speaker-similarity check (yes|no)", required: false, default: "yes" }
       tag:     { description: "label", required: false, default: "" }
 permissions:
   contents: read
@@ -41,6 +42,12 @@ jobs:
       - name: generate
         run: |
           start=$(date +%s); python bundles/voice-clone/gen.py out/reference.wav "bundles/voice-clone/${{ inputs.jobs }}" out "${{ inputs.takes }}"; echo "generate_step_s=$(( $(date +%s) - start ))" | tee out/time.txt
+      - name: eval
+        if: ${{ inputs.eval == 'yes' }}
+        continue-on-error: true
+        run: |
+          pip install -q faster-whisper resemblyzer librosa
+          python bundles/voice-clone/eval.py out "bundles/voice-clone/refs/${{ inputs.refs }}"
       - name: m4a
         run: |
           cd out; for f in *.wav; do ffmpeg -v error -y -i "$f" -c:a aac -b:a 96k "${f%.wav}.m4a"; done; ls -la
