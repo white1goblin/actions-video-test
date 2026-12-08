@@ -1,6 +1,6 @@
 name: gt-render
 run-name: "gt-render ${{ inputs.tag }}"
-# Gold Touch seq2 helper render (Blender 4.3 Cycles), 20 shards. Each shard installs Blender, then waits for the GO file in
+# Gold Touch helper render (bundle from GO.json 'bundle', default gold-touch-s2) (Blender 4.3 Cycles), 20 shards. Each shard installs Blender, then waits for the GO file in
 # the public repo white1goblin/actions-video-test (bundles/gold-touch-s2/GO.json: bundle commit sha + frame assignment per
 # account), downloads that exact bundle, renders its frames and pushes them to branch out-<shard> of THIS public repo
 # (fetchable without a token via codeload.github.com).
@@ -60,13 +60,15 @@ jobs:
           mine = fr[i::n]
           print('sha=' + g['sha']); print('samp=%s' % g.get('samp', 64)); print('rx=%s' % g.get('rx', 1920)); print('ry=%s' % g.get('ry', 1080))
           print('list=' + ','.join(map(str, mine))); print('count=%d' % len(mine))
+          print('bundle=%s' % g.get('bundle', 'gold-touch-s2'))
           EOF
           cat $GITHUB_OUTPUT
       - name: Render
         if: steps.go.outputs.count != '0'
         run: |
-          curl -sL https://codeload.github.com/white1goblin/actions-video-test/tar.gz/${{ steps.go.outputs.sha }} | tar xz --wildcards '*/bundles/gold-touch-s2/*'
-          B=$(ls -d */bundles/gold-touch-s2 | head -1)
+          BN=${{ steps.go.outputs.bundle }}
+          curl -sL https://codeload.github.com/white1goblin/actions-video-test/tar.gz/${{ steps.go.outputs.sha }} | tar xz --wildcards "*/bundles/$BN/*"
+          B=$(ls -d */bundles/$BN | head -1)
           SAMP=${{ steps.go.outputs.samp }} RX=${{ steps.go.outputs.rx }} RY=${{ steps.go.outputs.ry }} FRAMES=${{ steps.go.outputs.list }} OUTDIR=$PWD/raw \
             ./blender-4.3.2-linux-x64/blender -b -noaudio -P $B/pov_render.py 2>&1 | tee blender.log | grep -E "Error|Traceback|FRAME|DONE|SCENE" | tail -n 80
           python3 $B/pov_post.py raw frames | tail -n 2
