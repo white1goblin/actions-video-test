@@ -1,0 +1,5 @@
+[
+  {"name": "dorogh_A_laugh",   "text": "دروغ نگووووو!", "exaggeration": 0.75, "cfg_weight": 0.35, "temperature": 0.70},
+  {"name": "dorogh_B_tease",   "text": "دروووغ نگووو...", "exaggeration": 0.62, "cfg_weight": 0.45, "temperature": 0.65},
+  {"name": "dorogh_C_doubt",   "text": "دروغ نگوووو؟", "exaggeration": 0.55, "cfg_weight": 0.45, "temperature": 0.62}
+]
