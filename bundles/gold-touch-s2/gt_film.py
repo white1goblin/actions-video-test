@@ -56,7 +56,7 @@ EYE_A = vtr([(0.0, (0.30, 0.05, 1.60)), (1.0, (0.20, 0.15, 1.59)), (2.2, (-0.26,
              (4.6, (-0.27, 0.47, 1.50)), (5.4, (-0.12, 0.47, 1.52)), (6.5, (0.04, 0.51, 1.49)), (8.6, (0.06, 0.51, 1.49)),
              (9.6, (0.26, 0.50, 1.50)), (10.5, (0.42, 0.51, 1.49)), (12.6, (0.43, 0.51, 1.49)), (13.5, (0.28, 0.36, 1.54)),
              (14.6, (0.06, 0.20, 1.58)), (18.0, (0.03, 0.26, 1.57)), (20.4, (0.02, 0.36, 1.54))])
-TGT_A = vtr([(0.0, (2.0, -0.45, 1.35)), (0.5, (1.95, -0.30, 1.32)), (2.4, (-0.38, 0.80, SB + 0.12)), (3.0, (-0.39, 0.80, SB + 0.10)),
+TGT_A = vtr([(0.0, (2.0, -0.45, 1.35)), (0.4, (1.97, -0.36, 1.33)), (1.0, (1.45, 0.45, 1.18)), (1.65, (0.40, 0.88, 1.02)), (2.4, (-0.38, 0.80, SB + 0.12)), (3.0, (-0.39, 0.80, SB + 0.10)),
              (3.6, (-0.40, 0.80, SB + 0.12)), (4.9, (-0.40, 0.80, SB + 0.19)), (5.3, (-0.30, 0.81, SB + 0.16)), (6.4, (0.03, 0.84, SB + 0.15)),
              (8.6, (0.04, 0.84, SB + 0.14)), (9.5, (0.25, 0.82, SB + 0.13)), (10.4, (0.44, 0.80, SB + 0.12)), (12.6, (0.44, 0.80, SB + 0.10)),
              (13.5, (0.10, 0.84, SB + 0.12)), (14.6, (-0.22, 0.81, SB + 0.13)), (15.8, (0.28, 0.81, SB + 0.11)), (16.9, (0.04, 0.84, SB + 0.13)),
@@ -547,7 +547,7 @@ def right_hand(t):
             tip = lerpv(lowC, tgt + Vector((-0.01, -0.03, 0.03)), ss(9.9, T_OWL - 0.45, t)).lerp(tgt, ss(T_OWL - 0.5, T_OWL, t))
             tip = tip - OWL_N * 0.0012 * math.exp(-((t - T_OWL - 0.05) / 0.06) ** 2)
             return True, lerpv(dC, dO, ss(9.9, 10.5, t)), lerpv(uC, uO, ss(9.9, 10.5, t)), lerp_d(REST_R, POINT, ss(9.9, 10.4, t)), tip, None
-        lowO = owl_pt() + Vector((0.10, -0.10, -0.03))
+        lowO = owl_pt() + Vector((0.10, -0.10, 0.0))
         if t < 13.9:
             p = lerp_d(POINT, REST_R, ss(T_OWL + 0.7, T_OWL + 1.5, t))
             tip = lerpv(owl_pt(), lowO, ss(T_OWL + 0.6, T_OWL + 1.4, t)).lerp(off_screen_R(t), ss(13.0, 13.9, t))
@@ -565,20 +565,21 @@ def right_hand(t):
         cp = c['p'] + Vector((0, 0, DT + 0.0095))
         prev_end = restR if k == 0 else (BAG_P + Vector((0.0, -0.03, 0.20)))
         t_start = c['tg'] - 1.0 if k == 0 else COINS[k - 1]['tr'] + 0.15
+        uP = lerpv(uR, (0.25, 0.55, 1.0), ss(c['tg'] - 0.8, c['tg'] - 0.2, t) * (1 - ss(c['tr'], c['tr'] + 0.4, t)))
         if t < c['tg']:
             u = ss(t_start, c['tg'], t)
             pos = lerpv(prev_end, cp + Vector((-0.02, 0, 0.035)), ss(t_start, c['tg'] - 0.3, t)).lerp(cp, ss(c['tg'] - 0.35, c['tg'], t))
             pc = 0.15 + 0.85 * ss(c['tg'] - 0.6, c['tg'], t)
-            return True, dR, uR, lerp_d(openh, pinch, ss(c['tg'] - 0.7, c['tg'] - 0.1, t)), None, (pos, 2 * CR2 + 0.0105 + 0.02 * (1 - pc), Vector((0, 0, 1)))
+            return True, dR, uP, lerp_d(openh, pinch, ss(c['tg'] - 0.7, c['tg'] - 0.1, t)), None, (pos, 2 * CR2 + 0.0105 + 0.02 * (1 - pc), Vector((0, 0, 1)))
         if t < c['tr']:
             u = ss(c['tg'] + 0.05, c['tl'], t)
             pos = lerpv(cp, mouth + Vector((0, -0.005, 0.0)), u) + Vector((0, 0, 0.06 * math.sin(math.pi * u)))
-            return True, dR, uR, pinch, None, (pos, 2 * CR2 + 0.0105, Vector((0, 0, 1)))
+            return True, dR, uP, pinch, None, (pos, 2 * CR2 + 0.0105, Vector((0, 0, 1)))
         if t < c['tr'] + 0.15 or (k == len(COINS) - 1 and t < c['tr'] + 0.9):
             u = ss(c['tr'], c['tr'] + 0.25, t)
             pos = mouth + Vector((0, -0.005, 0.0)) + Vector((-0.01, -0.025, 0.012)) * u
             if k == len(COINS) - 1: pos = pos.lerp(restR, ss(c['tr'] + 0.2, c['tr'] + 0.9, t))
-            return True, dR, uR, lerp_d(pinch, openh, u), None, (pos, 2 * CR2 + 0.0105 + 0.017 * u, Vector((0, 0, 1)))
+            return True, dR, uP, lerp_d(pinch, openh, u), None, (pos, 2 * CR2 + 0.0105 + 0.017 * u, Vector((0, 0, 1)))
     # rest, then raise and point at the car through the window
     T_P0 = 27.6; T_P1 = 28.5
     eye = EYE(t); car = CAR_P + Vector((0, 0, 0.65)); dirc = (car - eye).normalized()
@@ -758,6 +759,8 @@ def gold_values(nt, rv, rf, ve, lv=None):
 
 def frame_state(S, t):
     cam_m = camera(t); cam = G['CAM']; cam.matrix_world = cam_m
+    # per-shot exposure trim so the sideboard, the table and the window shot read at the same brightness as Seq 1 (no jump at the cut)
+    G['sc'].view_settings.exposure = L.CFG['EXPO'] + (0.45 if t < T_CUT else -0.20 + 0.25 * ss(26.6, 28.0, t))
     cam.data.lens = 24.0; cam.data.dof.aperture_fstop = 5.6 + 2.4 * ss(26.6, 28.0, t)   # f/8 for the window shot: hand and car both readable
     # --- gold growth
     after = t >= T_CUT
