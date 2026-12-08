@@ -183,7 +183,7 @@ def coin_material():
     dP = vm(nt, 'ADD', P, vscale(nt, vm(nt, 'SUBTRACT', nz.outputs['Color'], (0.5, 0.5, 0.5)), 0.004))
     vo = node(nt, 'ShaderNodeTexVoronoi', voronoi_dimensions='3D', feature='DISTANCE_TO_EDGE'); vo.inputs['Scale'].default_value = 230; link(nt, dP, vo.inputs['Vector'])
     vo2 = node(nt, 'ShaderNodeTexVoronoi', voronoi_dimensions='3D', feature='DISTANCE_TO_EDGE'); vo2.inputs['Scale'].default_value = 640; link(nt, dP, vo2.inputs['Vector'])
-    w = mth(nt, 'ADD', 0.06, mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', RV, dn, clamp=True), 10.0))     # veins thicken behind the front
+    w = mth(nt, 'ADD', 0.10, mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', RV, dn, clamp=True), 12.0))     # veins thicken behind the front
     line = mth(nt, 'SUBTRACT', 1.0, mth(nt, 'DIVIDE', vo.outputs['Distance'], w), clamp=True)
     line2 = mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', 1.0, mth(nt, 'DIVIDE', vo2.outputs['Distance'], 0.05), clamp=True), 0.8)
     front = mth(nt, 'SUBTRACT', 1.0, mth(nt, 'DIVIDE', mth(nt, 'SUBTRACT', dn, RV), 0.0012), clamp=True)
@@ -207,7 +207,7 @@ def coin_material():
     col = mixc(nt, g, silver, gold)
     pb = node(nt, 'ShaderNodeBsdfPrincipled'); pb.inputs['Metallic'].default_value = 1.0
     link(nt, col, pb.inputs['Base Color']); link(nt, bp.outputs['Normal'], pb.inputs['Normal'])
-    rough = mth(nt, 'ADD', mth(nt, 'MULTIPLY', g, -0.17), mth(nt, 'ADD', 0.34, mth(nt, 'MULTIPLY', wear.outputs['Fac'], 0.06)))
+    rough = mth(nt, 'ADD', mth(nt, 'MULTIPLY', g, -0.20), mth(nt, 'ADD', 0.44, mth(nt, 'MULTIPLY', wear.outputs['Fac'], 0.06)))
     link(nt, rough, pb.inputs['Roughness'])
     # glow in the veins while they spread (fantasy accent), fades once the coin is gold
     em = node(nt, 'ShaderNodeEmission')
@@ -337,9 +337,9 @@ def build():
     build_room()
     coin = build_coin()
     # lights: morning sun through the window (real shadows), sky through the window, soft room bounce
-    sun = light('sun', 'SUN', (1.0, 0.86, 0.68), 2.3); sun.data.angle = math.radians(2.0)
+    sun = light('sun', 'SUN', (1.0, 0.86, 0.68), 1.6); sun.data.angle = math.radians(2.0)
     aim(sun, (0.30, -0.78, -0.58))
-    win = light('window', 'AREA', (0.78, 0.86, 1.0), 22.0, loc=(-0.1, WY - 0.06, 1.62)); win.data.shape = 'RECTANGLE'
+    win = light('window', 'AREA', (0.78, 0.86, 1.0), 17.0, loc=(-0.1, WY - 0.06, 1.62)); win.data.shape = 'RECTANGLE'
     win.data.size = WX1 - WX0; win.data.size_y = WZ1 - WZ0; aim(win, (0, -1, -0.25))
     bounce = light('bounce', 'AREA', (1.0, 0.9, 0.78), 4.0, loc=(0.0, 0.3, 2.5)); bounce.data.size = 2.0; aim(bounce, (0, 0, -1))
     back = light('backfill', 'AREA', (1.0, 0.92, 0.84), 2.5, loc=(0.2, -1.6, 1.6)); back.data.size = 2.0; aim(back, (0, 1, -0.3))
