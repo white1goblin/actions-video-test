@@ -712,7 +712,7 @@ def set_fx(S, ev, t, t0, contact_w, spread_r, t_done, cam_m, done_pt):
     f['tap'].hide_render = ta < 0.02 or t >= T_CUT
     f['tap'].active_material.node_tree.nodes['A'].outputs[0].default_value = 0.8 * ta
     billboard(f['tap'], contact_w + (cam_m.translation - contact_w).normalized() * 0.006, 0.008 + 0.014 * ta, cam_m)
-    rr = np.random.RandomState(hash(ev) % 1000)
+    rr = np.random.RandomState(dict(vase=31, clock=47, owl=59)[ev])
     for k, sp in enumerate(f['sp']):
         s0 = t0 + 0.15 + k * 0.30 + rr.uniform(0, 0.1); life = 0.35
         if k == 5: s0 = t_done; aa = math.exp(-((t - t_done - 0.15) / 0.18) ** 2)
@@ -752,13 +752,13 @@ def frame_state(S, t):
     uo = ss(T_OWL, T_OWL + 0.8, t); uf = ss(T_OWL + 0.35, T_OF1, t)
     veO = ss(T_OWL, T_OWL + 0.25, t) * (1 - 0.85 * ss(T_OF1 - 0.3, T_OF1 + 0.8, t))
     rfO = (-0.004 + 0.24 * uf ** 1.2 if t >= T_OWL + 0.35 else -1.0) if t < T_OF1 + 0.5 else 1.0
-    gold_values(S['owl'].active_material.node_tree, 0.002 + 0.06 * uo ** 0.8 if t >= T_OWL else -1.0, rfO, 0.16 * veO)
+    gold_values(bpy.data.materials['owl'].node_tree, 0.002 + 0.06 * uo ** 0.8 if t >= T_OWL else -1.0, rfO, 0.16 * veO)
     if after:   # everything is gold now, moved onto the dining table
         S['vase'].location = (1.86, -0.40, DT); gold_values(S['vase'].active_material.node_tree, 1.0, 1.0, 0.0, 1.0)
         S['clock'].location = (1.92, -0.86, DT); S['clock'].rotation_euler = (0, 0, math.radians(-110))
         S['owl'].location = (1.72, -0.64, DT); S['owl'].rotation_euler = (0, 0, math.radians(-80))
         for nm in ('clockwood', 'clockdial', 'clockhands'): gold_values(bpy.data.materials[nm].node_tree, 1.0, 1.0, 0.0)
-        gold_values(S['owl'].active_material.node_tree, 1.0, 1.0, 0.0)
+        gold_values(bpy.data.materials['owl'].node_tree, 1.0, 1.0, 0.0)
     for o in S['items'] + [S['bag']]: o.hide_render = not after
     for o in S['items']:
         for h in G['HULLS']:
