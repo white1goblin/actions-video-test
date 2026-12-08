@@ -561,9 +561,9 @@ def right_hand(t):
     restR = Vector((1.37, -0.98, DT + 0.030))
     mouth = BAG_P + Vector((0, 0, 0.21))
     pinch = dict(ci=0.3, cm=0.70, cr=0.74, cp=0.78, sp=0.05, th=0.5, tha=0.85, soft=0.9, fl=18.0)
-    openh = dict(ci=0.12, cm=0.22, cr=0.30, cp=0.38, sp=0.15, th=0.25, tha=0.7, soft=0.7, fl=0.0)
+    openh = dict(ci=0.10, cm=0.14, cr=0.18, cp=0.22, sp=0.12, th=0.2, tha=0.6, soft=0.6, fl=-6.0)   # relaxed, not clawed
     if t < COINS[0]['tg'] - 1.0:
-        return True, dR, uR, openh, None, (restR, 2 * CR2 + 0.0105 + 0.02 * 0.85, Vector((0, 0, 1)))
+        return True, dR, uR, openh, None, (restR, 0.065, Vector((0, 0, 1)))
     for k, c in enumerate(COINS):
         cp = c['p'] + Vector((0, 0, DT + STACK * CT2 + 0.0095))
         prev_end = restR if k == 0 else (BAG_P + Vector((0.0, -0.03, 0.20)))
@@ -573,7 +573,7 @@ def right_hand(t):
             u = ss(t_start, c['tg'], t)
             pos = lerpv(prev_end, cp + Vector((-0.02, 0, 0.035)), ss(t_start, c['tg'] - 0.3, t)).lerp(cp, ss(c['tg'] - 0.35, c['tg'], t))
             pc = 0.15 + 0.85 * ss(c['tg'] - 0.6, c['tg'], t)
-            return True, dR, uP, lerp_d(openh, pinch, ss(c['tg'] - 0.7, c['tg'] - 0.1, t)), None, (pos, 2 * CR2 + 0.0105 + 0.02 * (1 - pc), Vector((0, 0, 1)))
+            return True, dR, uP, lerp_d(openh, pinch, ss(c['tg'] - 0.7, c['tg'] - 0.1, t)), None, (pos, 2 * CR2 + 0.0105 + (0.0324 if k == 0 else 0.02) * (1 - pc), Vector((0, 0, 1)))
         if t < c['tr']:
             u = ss(c['tg'] + 0.05, c['tl'], t)
             pos = lerpv(cp, mouth + Vector((0, -0.005, 0.0)), u) + Vector((0, 0, 0.06 * math.sin(math.pi * u)))
@@ -763,7 +763,7 @@ def gold_values(nt, rv, rf, ve, lv=None):
 def frame_state(S, t):
     cam_m = camera(t); cam = G['CAM']; cam.matrix_world = cam_m
     # per-shot exposure trim so the sideboard, the table and the window shot read at the same brightness as Seq 1 (no jump at the cut)
-    G['sc'].view_settings.exposure = L.CFG['EXPO'] + (0.45 if t < T_CUT else -0.20 + 0.25 * ss(26.6, 28.0, t))
+    G['sc'].view_settings.exposure = L.CFG['EXPO'] + (0.45 if t < T_CUT else -0.30 + 0.35 * ss(26.6, 28.0, t))
     cam.data.lens = 24.0; cam.data.dof.aperture_fstop = 5.6 + 2.4 * ss(26.6, 28.0, t)   # f/8 for the window shot: hand and car both readable
     # --- gold growth
     after = t >= T_CUT
