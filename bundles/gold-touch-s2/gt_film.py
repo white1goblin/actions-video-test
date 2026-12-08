@@ -48,6 +48,7 @@ def clock_top(x):
     n = Vector((x / CK_W ** 2, 0, (z - CK_Z1) / CK_AH ** 2)).normalized()
     return Vector((x, 0, z)), n
 OWL_TOP = 0.188   # owl head top (local z)
+OWL_CONTACT_L = Vector((0.0, -0.0275, 0.184)); OWL_N = Vector((0.0, -0.45, 0.89)).normalized()   # crown, just above the eyes
 
 # ---------------------------------------------------------------- camera
 # before the cut: standing at the sideboard (body faces +y); after: seated at the table (body faces +x)
@@ -399,7 +400,7 @@ def build_clock():
 
 def build_owl():
     plaster = noise_tint(lin('#cfc9bf'), lin('#bdb6aa'), 30.0)
-    CL = Vector((0, 0, OWL_TOP))
+    CL = OWL_CONTACT_L.copy()
     mat = gold_fx_mat('owl', plaster, 'radial', CL, 0.20, rough=0.85, spec=0.15, toon=0.55)
     root = bpy.data.objects.new('owl', None); G['sc'].collection.objects.link(root); root.location = OWL_P
     parts = []
@@ -448,8 +449,8 @@ def build_bag():
     """velvet drawstring pouch: shape key 'open' widens the mouth"""
     vel = surf('velvet', base=lin('#6e1f2c'), toon=0.45, rough=0.9, spec=0.1, sheen=1.0)
     inside = surf('velvet_in', base=lin('#2a0c12'), toon=0.5, rough=1.0, spec=0.05)
-    closed = [(0.0, 0.0), (0.040, 0.002), (0.066, 0.025), (0.074, 0.060), (0.064, 0.095), (0.030, 0.118), (0.016, 0.125), (0.020, 0.150), (0.024, 0.158)]
-    opened = [(0.0, 0.0), (0.040, 0.002), (0.066, 0.025), (0.075, 0.060), (0.070, 0.095), (0.058, 0.118), (0.054, 0.126), (0.058, 0.142), (0.062, 0.148)]
+    closed = [(0.0, 0.0), (0.036, 0.002), (0.054, 0.025), (0.058, 0.060), (0.052, 0.095), (0.036, 0.118), (0.030, 0.125), (0.032, 0.150), (0.034, 0.158)]
+    opened = [(0.0, 0.0), (0.036, 0.002), (0.054, 0.025), (0.059, 0.060), (0.058, 0.095), (0.055, 0.118), (0.054, 0.126), (0.057, 0.142), (0.060, 0.148)]
     n = 48
     def ring(prof, inset=0.0):
         V = []
@@ -498,8 +499,8 @@ def pinch_ix(pc):
 
 def vase_touch_pt(): return VASE_P + VASE_CONTACT_L + VASE_N * 0.0068
 def clock_pt(x):
-    p, n = clock_top(x); return CLOCK_P + p + n * 0.0066, CLOCK_P + p
-def owl_pt(): return OWL_P + Vector((0, 0, OWL_TOP + 0.0066))
+    p, n = clock_top(x); return CLOCK_P + p + n * 0.0075, CLOCK_P + p
+def owl_pt(): return OWL_P + OWL_CONTACT_L + OWL_N * 0.0072
 
 def off_screen_R(t):
     """where the right hand starts/ends when it is out of frame (low, in front of the hip)"""
@@ -547,8 +548,8 @@ def right_hand(t):
             return True, dO, uO, p, tip, None
         return False, dO, uO, REST_R, off_screen_R(t), None
     # -------- seated at the table (body faces +x): pick two coins, drop them in the pouch, then point at the car
-    dR = (1.0, -0.15, -0.55); uR = (0.35, 0.10, 1.0)
-    restR = Vector((1.37, -0.98, DT + 0.0085))
+    dR = (1.0, -0.15, -0.40); uR = (0.35, 0.10, 1.0)
+    restR = Vector((1.37, -0.98, DT + 0.030))
     mouth = BAG_P + Vector((0, 0, 0.21))
     pinch = dict(ci=0.3, cm=0.38, cr=0.46, cp=0.54, sp=0.05, th=0.5, tha=0.85, soft=0.8)
     openh = dict(ci=0.12, cm=0.22, cr=0.30, cp=0.38, sp=0.15, th=0.25, tha=0.7, soft=0.7)
@@ -599,13 +600,13 @@ def point_start():
 def left_hand(t):
     """only after the cut: holds the pouch rim and opens it (pinch on the cloth), then rests holding it"""
     if t < T_CUT: return False, (0.3, 1, -0.1), (0, 0, 1), REST_L, None, None
-    dL = (1.0, 0.25, -0.50); uL = (0.55, 0.45, 1.0)
+    dL = (1.0, -0.10, -0.35); uL = (-0.10, 0.25, 1.0)
     u = ss(T_BAG0, T_BAG1, t)
-    r_m = 0.024 + (0.062 - 0.024) * u; z_m = 0.158 - 0.010 * u
-    rim = BAG_P + Vector((-0.004, r_m, z_m - 0.006))
-    pull = Vector((0, 0.01, 0.006)) * ss(T_BAG0 - 0.1, T_BAG0 + 0.2, t) * (1 - ss(T_BAG1, T_BAG1 + 0.4, t))
+    r_m = 0.034 + (0.060 - 0.034) * u; z_m = 0.158 - 0.010 * u
+    az = math.radians(155); rim = BAG_P + Vector((math.cos(az) * r_m, math.sin(az) * r_m, z_m - 0.004))
+    pull = Vector((math.cos(az), math.sin(az), 0.6)) * 0.008 * ss(T_BAG0 - 0.1, T_BAG0 + 0.2, t) * (1 - ss(T_BAG1, T_BAG1 + 0.4, t))
     p = dict(ci=0.3, cm=0.36, cr=0.42, cp=0.5, sp=0.06, th=0.5, tha=0.85, soft=0.8)
-    return True, dL, uL, p, None, (rim + pull, 0.0175, Vector((0, 1, 0)))
+    return True, dL, uL, p, None, (rim + pull, 0.016, Vector((0, 1, 0)))
 
 def pose_pinch(side, W0, d, u, p, cam_m, grip, sh):
     """solve index knuckle bend + thumb flexion so index and thumb tips sit target apart (relaxed pinch), centred on the grip point"""
@@ -730,7 +731,7 @@ def gold_values(nt, rv, rf, ve, lv=None):
 
 def frame_state(S, t):
     cam_m = camera(t); cam = G['CAM']; cam.matrix_world = cam_m
-    cam.data.lens = 24.0; cam.data.dof.aperture_fstop = 5.6
+    cam.data.lens = 24.0; cam.data.dof.aperture_fstop = 5.6 + 2.4 * ss(26.6, 28.0, t)   # f/8 for the window shot: hand and car both readable
     # --- gold growth
     after = t >= T_CUT
     # vase: veins from the fingertip, then liquid gold rises from the foot to the lip
@@ -790,7 +791,7 @@ def frame_state(S, t):
     # --- fx cards
     vc = VASE_P + VASE_CONTACT_L; set_fx(S, 'vase', t, T_VASE, vc, 0.05, T_VRISE1, cam_m, VASE_P + Vector((0.02, -0.04, 0.27)))
     cc = CLOCK_P + clock_top(-0.07)[0]; set_fx(S, 'clock', t, T_C0, cc, 0.04, T_CF1, cam_m, CLOCK_P + Vector((0.03, -0.045, 0.11)))
-    oc = OWL_P + Vector((0, 0, OWL_TOP)); set_fx(S, 'owl', t, T_OWL, oc, 0.04, T_OF1, cam_m, OWL_P + Vector((-0.02, -0.045, 0.12)))
+    oc = OWL_P + OWL_CONTACT_L; set_fx(S, 'owl', t, T_OWL, oc, 0.04, T_OF1, cam_m, OWL_P + Vector((-0.02, -0.045, 0.12)))
     # --- focus: on what the fingertip is doing (f/5.6 keeps the touching hand readable)
     if t < T_CUT:
         if t < 1.5: fp = Vector((1.2, -0.4, 1.1))
@@ -802,7 +803,7 @@ def frame_state(S, t):
     else:
         fp = BAG_P + Vector((0, -0.08, 0.10)) if t < 26.6 else BAG_P.lerp(CAR_P + Vector((0, 0, 0.8)), ss(26.6, 28.2, t))
     fd = (fp - cam_m.translation).length
-    if t >= 26.6: fd = (1 - ss(26.6, 28.2, t)) * (BAG_P + Vector((0, -0.08, 0.1)) - cam_m.translation).length + ss(26.6, 28.2, t) * 2.2
+    if t >= 26.6: fd = (1 - ss(26.6, 28.2, t)) * (BAG_P + Vector((0, -0.08, 0.1)) - cam_m.translation).length + ss(26.6, 28.2, t) * 0.95
     cam.data.dof.focus_distance = fd
     mid = tip_of(armR, 'middle_1') if visR else (tip_of(armL, 'middle_1') if visL else cam_m.translation + cam_m.to_3x3() @ Vector((0, -0.3, -0.5)))
     skin_lights_pov2(cam_m, mid)
@@ -828,7 +829,7 @@ def check(S, t, meta, armR, armL):
         ev = ob.evaluated_get(dg); me = ev.to_mesh(); n = len(me.vertices)
         co = np.empty(n * 3, np.float32); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)[::5]; ev.to_mesh_clear()
         W = np.array(ob.matrix_world); co = co @ W[:3, :3].T + W[:3, 3]
-        worst = {}
+        worst = {}; gap = {}
         for nm, objs in S['solids'].items():
             static = nm in ('sideboard', 'table') or (nm in ('vase', 'clock', 'owl') and t < T_CUT)
             for o in objs:
@@ -840,8 +841,11 @@ def check(S, t, meta, armR, armL):
                 for p in co[sel]:
                     pl = Mi @ Vector(p); loc, nrm, idx, dist = b.find_nearest(pl)
                     if loc is None: continue
-                    if (pl - loc).dot(nrm) < 0 and dist > worst.get(nm, 0): worst[nm] = dist
+                    if (pl - loc).dot(nrm) < 0:
+                        if dist > worst.get(nm, 0): worst[nm] = dist
+                    elif dist < gap.get(nm, 1.0): gap[nm] = dist
         res['pen' + side] = {k: round(v * 1000, 1) for k, v in worst.items()}
+        res['gap' + side] = {k: round(v * 1000, 1) for k, v in gap.items() if v < 0.02}
         # DOF blur (circle of confusion, px at 1920 wide) at the index tip
         tip = tip_of(rig, 'index_3'); D = (cm.inverted() @ tip).z * -1
         coc = (f * f / (N * max(Sd - f, 1e-3))) * abs(D - Sd) / max(D, 1e-3)
