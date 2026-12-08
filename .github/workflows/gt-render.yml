@@ -1,0 +1,89 @@
+name: gt-render
+run-name: "gt-render ${{ inputs.tag }}"
+# Gold Touch seq2 helper render (Blender 4.3 Cycles), 20 shards. Each shard installs Blender, then waits for the GO file in
+# the public repo white1goblin/actions-video-test (bundles/gold-touch-s2/GO.json: bundle commit sha + frame assignment per
+# account), downloads that exact bundle, renders its frames and pushes them to branch out-<shard> of THIS public repo
+# (fetchable without a token via codeload.github.com).
+on:
+  workflow_dispatch:
+    inputs:
+      tag: { description: "label", required: false, default: "s2" }
+      wait_min: { description: "max minutes to wait for GO", required: false, default: "240" }
+permissions:
+  contents: write
+jobs:
+  render:
+    name: "shard ${{ matrix.part }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        part: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    steps:
+      - name: Install Blender 4.3
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 > /dev/null
+          python3 -m pip install -q numpy scipy pillow
+          sleep $(( ${{ matrix.part }} * 2 ))
+          F=blender-4.3.2-linux-x64.tar.xz
+          for i in 1 2 3 4 5; do
+            for U in https://download.blender.org/release/Blender4.3/$F https://mirrors.ocf.berkeley.edu/blender/release/Blender4.3/$F https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.3/$F; do
+              wget -q -O $F "$U" && tar -tf $F > /dev/null 2>&1 && break 2
+              echo "failed $U"; sleep 5
+            done
+          done
+          tar -xf $F
+      - name: Wait for GO
+        id: go
+        run: |
+          GO=https://raw.githubusercontent.com/white1goblin/actions-video-test/main/bundles/gold-touch-s2/GO.json
+          end=$(( $(date +%s) + ${{ inputs.wait_min }} * 60 ))
+          while [ $(date +%s) -lt $end ]; do
+            if curl -sf "$GO?r=$RANDOM" -o go.json && python3 -c "import json;json.load(open('go.json'))" 2>/dev/null; then break; fi
+            sleep 30
+          done
+          test -f go.json
+          python3 - <<'EOF' >> $GITHUB_OUTPUT
+          import json
+          g = json.load(open('go.json')); me = "${{ github.repository_owner }}".lower()
+          spec = {k.lower(): v for k, v in g['assign'].items()}.get(me, '')
+          fr = []
+          for p in spec.split(','):
+              p = p.strip()
+              if not p: continue
+              if '-' in p:
+                  a, b = p.split('-'); fr += list(range(int(a), int(b) + 1))
+              else: fr.append(int(p))
+          n = int(g.get('shards', 20)); i = int("${{ matrix.part }}")
+          mine = fr[i::n]
+          print('sha=' + g['sha']); print('samp=%s' % g.get('samp', 64)); print('rx=%s' % g.get('rx', 1920)); print('ry=%s' % g.get('ry', 1080))
+          print('list=' + ','.join(map(str, mine))); print('count=%d' % len(mine))
+          EOF
+          cat $GITHUB_OUTPUT
+      - name: Render
+        if: steps.go.outputs.count != '0'
+        run: |
+          curl -sL https://codeload.github.com/white1goblin/actions-video-test/tar.gz/${{ steps.go.outputs.sha }} | tar xz --wildcards '*/bundles/gold-touch-s2/*'
+          B=$(ls -d */bundles/gold-touch-s2 | head -1)
+          SAMP=${{ steps.go.outputs.samp }} RX=${{ steps.go.outputs.rx }} RY=${{ steps.go.outputs.ry }} FRAMES=${{ steps.go.outputs.list }} OUTDIR=$PWD/raw \
+            ./blender-4.3.2-linux-x64/blender -b -noaudio -P $B/pov_render.py 2>&1 | tee blender.log | grep -E "Error|Traceback|FRAME|DONE|SCENE" | tail -n 80
+          python3 $B/pov_post.py raw frames | tail -n 2
+          mkdir -p frames/meta; cp raw/*.json frames/meta/ 2>/dev/null || true
+          grep FRAME blender.log > frames/meta/times-${{ github.repository_owner }}-${{ matrix.part }}.txt || true
+          test "$(ls frames/*.png | wc -l)" -gt 0
+      - name: Publish frames to branch out-${{ matrix.part }}
+        if: steps.go.outputs.count != '0'
+        run: |
+          cd frames
+          git init -q -b out-${{ matrix.part }}
+          git config user.email "render@users.noreply.github.com"; git config user.name "render"
+          git add -A; git commit -qm "frames shard ${{ matrix.part }}"
+          for i in 1 2 3 4 5; do
+            git push -q --force "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" out-${{ matrix.part }} && break
+            sleep $(( i * 10 ))
+          done
+      - uses: actions/upload-artifact@v4
+        if: steps.go.outputs.count != '0'
+        with: { name: "frames-${{ matrix.part }}", path: frames/, retention-days: 3 }
