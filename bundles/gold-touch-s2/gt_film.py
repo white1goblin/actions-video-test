@@ -41,12 +41,12 @@ def val(nt, name, v=0.0):
     n = node(nt, 'ShaderNodeValue', name=name, label=name); n.outputs[0].default_value = v; return n.outputs[0]
 
 # ---------------------------------------------------------------- clock geometry (local, origin at the base centre)
-CK_W = 0.10; CK_D = 0.042; CK_Z0 = 0.025; CK_Z1 = 0.155; CK_AH = 0.040
+CK_W = 0.10; CK_D = 0.042; CK_Z0 = 0.025; CK_Z1 = 0.155; CK_AH = 0.040; CK_TY = 0.022
 def clock_top(x):
     """arched top surface point + normal at local x (y=0)"""
     u = max(-0.999, min(0.999, x / CK_W)); z = CK_Z1 + CK_AH * math.sqrt(1 - u * u)
     n = Vector((x / CK_W ** 2, 0, (z - CK_Z1) / CK_AH ** 2)).normalized()
-    return Vector((x, 0, z)), n
+    return Vector((x, CK_TY, z)), n
 OWL_TOP = 0.188   # owl head top (local z)
 OWL_CONTACT_L = Vector((0.0, -0.0275, 0.184)); OWL_N = Vector((0.0, -0.45, 0.89)).normalized()   # crown, just above the eyes
 
@@ -56,10 +56,10 @@ EYE_A = vtr([(0.0, (0.30, 0.05, 1.60)), (1.0, (0.20, 0.15, 1.59)), (2.2, (-0.26,
              (4.6, (-0.27, 0.47, 1.50)), (5.4, (-0.12, 0.47, 1.52)), (6.5, (0.04, 0.51, 1.49)), (8.6, (0.06, 0.51, 1.49)),
              (9.6, (0.26, 0.50, 1.50)), (10.5, (0.42, 0.51, 1.49)), (12.6, (0.43, 0.51, 1.49)), (13.5, (0.28, 0.36, 1.54)),
              (14.6, (0.06, 0.20, 1.58)), (18.0, (0.03, 0.26, 1.57)), (20.4, (0.02, 0.36, 1.54))])
-TGT_A = vtr([(0.0, (2.0, -0.55, 1.35)), (0.9, (0.9, 0.75, 1.10)), (2.0, (-0.38, 0.80, SB + 0.12)), (3.0, (-0.39, 0.80, SB + 0.10)),
+TGT_A = vtr([(0.0, (2.0, -0.45, 1.35)), (0.5, (1.95, -0.30, 1.32)), (1.4, (0.55, 0.85, 1.06)), (2.3, (-0.38, 0.80, SB + 0.12)), (3.0, (-0.39, 0.80, SB + 0.10)),
              (3.6, (-0.40, 0.80, SB + 0.12)), (4.9, (-0.40, 0.80, SB + 0.19)), (5.3, (-0.30, 0.81, SB + 0.16)), (6.4, (0.03, 0.84, SB + 0.15)),
              (8.6, (0.04, 0.84, SB + 0.14)), (9.5, (0.25, 0.82, SB + 0.13)), (10.4, (0.44, 0.80, SB + 0.12)), (12.6, (0.44, 0.80, SB + 0.10)),
-             (13.5, (0.10, 0.84, SB + 0.12)), (14.4, (-0.36, 0.80, SB + 0.14)), (15.4, (0.42, 0.80, SB + 0.11)), (16.4, (0.04, 0.84, SB + 0.13)),
+             (13.5, (0.10, 0.84, SB + 0.12)), (14.6, (-0.22, 0.81, SB + 0.13)), (15.8, (0.28, 0.81, SB + 0.11)), (16.9, (0.04, 0.84, SB + 0.13)),
              (18.0, (0.02, 0.84, SB + 0.14)), (20.4, (0.02, 0.84, SB + 0.12))])
 EYE_B = vtr([(T_CUT, (0.93, -0.78, 1.17)), (22.0, (0.94, -0.80, 1.16)), (25.6, (0.95, -0.80, 1.16)), (26.6, (0.94, -0.80, 1.19)),
              (28.0, (0.93, -0.82, 1.24)), (35.0, (0.97, -0.84, 1.25))])
@@ -330,7 +330,7 @@ def build_outside():
 def build_car(P0):
     """ordinary silver hatchback, parked along the curb (length along y)"""
     paint = surf('carpaint', base=lin('#a9afb6'), toon=0.35, rough=0.28, spec=0.7, metal=0.45, coat=0.6)
-    glass = surf('carglass', base=lin('#1d2530'), toon=0.2, rough=0.08, spec=0.9)
+    glass = surf('carglass', base=lin('#5d6e80'), toon=0.25, rough=0.06, spec=0.9)
     tyre = surf('tyre', base=lin('#1c1c1e'), toon=0.5, rough=0.8); hub = surf('hub', base=lin('#8d9299'), toon=0.4, rough=0.3, metal=0.7)
     lamp = surf('headl', base=lin('#f0efe8'), toon=0.4, rough=0.1, spec=0.9); tail = surf('taill', base=lin('#a3221f'), toon=0.4, rough=0.2)
     L2, W2 = 2.0, 0.87; x, y, z = P0
@@ -367,7 +367,7 @@ VASE_CONTACT_L = (Vector((math.cos(VA), math.sin(VA), 0)) * vase_r(VZ) + Vector(
 
 def build_clock():
     wood = wood_fn(lin('#6a3f24'), lin('#5a331c'), 5.0, (0.2, 1, 1))
-    CL = Vector((-0.07, 0, clock_top(-0.07)[0].z))
+    CL = clock_top(-0.07)[0]
     mat = gold_fx_mat('clockwood', wood, 'trail', CL, 0.14, rough=0.35, spec=0.5, toon=0.45)
     root = bpy.data.objects.new('clock', None); G['sc'].collection.objects.link(root); root.location = CLOCK_P
     parts = []
@@ -470,7 +470,7 @@ def build_bag():
             F.append((j * n + k, j * n + (k + 1) % n, (j + 1) * n + (k + 1) % n, (j + 1) * n + k))
             o = m_ * n; F.append((o + j * n + k, o + (j + 1) * n + k, o + (j + 1) * n + (k + 1) % n, o + j * n + (k + 1) % n))
     o = m_ * n
-    for k in range(n): F.append(((m_ - 1) * n + k, o + (m_ - 1) * n + k, o + (m_ - 1) * n + (k + 1) % n, (m_ - 1) * n + (k + 1) % n))
+    for k in range(n): F.append(((m_ - 1) * n + (k + 1) % n, o + (m_ - 1) * n + (k + 1) % n, o + (m_ - 1) * n + k, (m_ - 1) * n + k))
     bag = mesh_obj('bag', Vo + Vi, F, vel, True); bag.data.materials.append(inside)
     for p in bag.data.polygons: p.material_index = 1 if p.vertices[0] >= o else 0
     sk = bag.shape_key_add(name='basis'); sk2 = bag.shape_key_add(name='open')
@@ -487,6 +487,7 @@ REST_R = dict(ci=0.14, cm=0.18, cr=0.22, cp=0.27, sp=0.18, th=0.18, tha=0.4, sof
 REST_L = dict(ci=0.15, cm=0.19, cr=0.24, cp=0.29, sp=0.15, th=0.18, tha=0.4, soft=0.5)
 POINT = dict(ci=0.03, cm=0.40, cr=0.48, cp=0.55, sp=0.06, th=0.42, tha=0.3, soft=0.7)       # soft, relaxed point (no claw)
 REACH = dict(ci=0.08, cm=0.20, cr=0.26, cp=0.32, sp=0.22, th=0.25, tha=0.45, soft=0.6)
+POINT_T = dict(ci=0.03, cm=0.62, cr=0.68, cp=0.72, sp=0.04, th=0.5, tha=0.3, soft=0.9)    # tucked fingers while dragging over the clock
 SHOW = dict(ci=0.02, cm=0.55, cr=0.62, cp=0.68, sp=0.08, th=0.35, tha=0.25, soft=0.8)        # excited point at the car
 
 def shoulder_cam(cam_m, side, t):
@@ -517,10 +518,10 @@ def right_hand(t):
         dV = (-0.40, 0.80, -0.38); uV = (0.25, -0.05, 1.0)
         dC = (-0.25, 0.85, -0.55); uC = (0.05, 0.50, 1.0)
         dO = (-0.20, 0.90, -0.60); uO = (0.05, 0.55, 1.0)
-        if t < 1.25: return False, dV, uV, REACH, off_screen_R(t), None
+        if t < 1.45: return False, dV, uV, REACH, off_screen_R(t), None
         if t < T_VASE + 0.75:
-            u = ss(1.25, T_VASE, t); tgt = vase_touch_pt()
-            tip = lerpv(off_screen_R(t), tgt + Vector((0.03, -0.06, 0.03)), ss(1.25, T_VASE - 0.45, t))
+            u = ss(1.45, T_VASE, t); tgt = vase_touch_pt()
+            tip = lerpv(off_screen_R(t), tgt + Vector((0.03, -0.06, 0.03)), ss(1.45, T_VASE - 0.45, t))
             tip = tip.lerp(tgt, ss(T_VASE - 0.55, T_VASE, t))
             tip = tip - VASE_N * 0.0012 * math.exp(-((t - T_VASE - 0.05) / 0.06) ** 2)
             return True, dV, uV, lerp_d(REACH, POINT, ss(1.6, 2.4, t)), tip, None
@@ -531,16 +532,16 @@ def right_hand(t):
             return True, dV, uV, p, lerpv(vase_touch_pt(), lowV, u), None
         if t < T_C1 + 0.5:
             if t < T_C0:
-                tip = lerpv(lowV, a0 + Vector((0, -0.02, 0.025)), ss(6.0, T_C0 - 0.4, t)).lerp(a0, ss(T_C0 - 0.45, T_C0, t))
-                return True, lerpv(dV, dC, ss(6.0, 6.8, t)), lerpv(uV, uC, ss(6.0, 6.8, t)), lerp_d(REST_R, POINT, ss(6.0, 6.6, t)), tip, None
+                tip = lerpv(lowV, a0 + Vector((0, 0.0, 0.06)), ss(6.0, T_C0 - 0.4, t)).lerp(a0, ss(T_C0 - 0.45, T_C0, t))
+                return True, lerpv(dV, dC, ss(6.0, 6.8, t)), lerpv(uV, uC, ss(6.0, 6.8, t)), lerp_d(REST_R, POINT_T, ss(6.0, 6.6, t)), tip, None
             if t < T_C1:
                 u = ss(T_C0, T_C1, t) * 0.85 + 0.15 * (t - T_C0) / (T_C1 - T_C0); x = -0.07 + 0.14 * u
-                return True, dC, uC, POINT, clock_pt(x)[0], None
-            return True, dC, uC, POINT, a1 + Vector((0.0, -0.01, 0.012)) * ss(T_C1, T_C1 + 0.5, t), None
+                return True, dC, uC, POINT_T, clock_pt(x)[0], None
+            return True, dC, uC, POINT_T, a1 + Vector((0.0, -0.01, 0.03)) * ss(T_C1, T_C1 + 0.5, t), None
         lowC = a1 + Vector((0.08, -0.10, -0.03))
         if t < 9.9:
             u = ss(T_C1 + 0.5, 9.0, t)
-            return True, dC, uC, lerp_d(POINT, REST_R, ss(T_C1 + 0.5, 9.1, t)), lerpv(a1 + Vector((0.0, -0.01, 0.012)), lowC, u), None
+            return True, dC, uC, lerp_d(POINT_T, REST_R, ss(T_C1 + 0.5, 9.1, t)), lerpv(a1 + Vector((0.0, -0.01, 0.03)), lowC, u), None
         if t < T_OWL + 0.6:
             tgt = owl_pt()
             tip = lerpv(lowC, tgt + Vector((-0.01, -0.03, 0.03)), ss(9.9, T_OWL - 0.45, t)).lerp(tgt, ss(T_OWL - 0.5, T_OWL, t))
@@ -561,7 +562,7 @@ def right_hand(t):
     if t < COINS[0]['tg'] - 1.0:
         return True, dR, uR, openh, None, (restR, 2 * CR2 + 0.0105 + 0.02 * 0.85, Vector((0, 0, 1)))
     for k, c in enumerate(COINS):
-        cp = c['p'] + Vector((0, 0, DT + 0.0065))
+        cp = c['p'] + Vector((0, 0, DT + 0.0095))
         prev_end = restR if k == 0 else (BAG_P + Vector((0.0, -0.03, 0.20)))
         t_start = c['tg'] - 1.0 if k == 0 else COINS[k - 1]['tr'] + 0.15
         if t < c['tg']:
@@ -581,13 +582,13 @@ def right_hand(t):
     # rest, then raise and point at the car through the window
     T_P0 = 27.6; T_P1 = 28.5
     eye = EYE(t); car = CAR_P + Vector((0, 0, 0.65)); dirc = (car - eye).normalized()
-    ptip = eye + dirc * 0.52 + Vector((0.0, -0.16, -0.12))
+    ptip = eye + dirc * 0.74 + Vector((0.0, -0.20, -0.15))
     bob = 0.018 * math.sin(2 * math.pi * 2.4 * (t - T_P1)) * ss(T_P1, T_P1 + 0.15, t) * (1 - ss(29.6, 30.2, t))
     ptip = ptip + Vector((0, 0, bob))
     if t < T_P0: return True, dR, uR, openh, None, (restR, 2 * CR2 + 0.0105 + 0.017, Vector((0, 0, 1)))
     if t < 33.6:
         u = ss(T_P0, T_P1, t); t0 = point_start()
-        d = lerpv(dR, (dirc.x, dirc.y - 0.15, dirc.z + 0.05), u); up = lerpv(uR, (0.05, 0.15, 1.0), u)
+        d = lerpv(dR, (dirc.x, dirc.y + 0.1, dirc.z), u); up = lerpv(uR, (0.05, 0.15, 1.0), u)
         p = lerp_d(dict(openh, ix=t0[1]), dict(SHOW, ix=(0.0, 0.0, 0.0)), ss(T_P0, T_P1, t)); p['th'] = t0[2] * (1 - u) + SHOW['th'] * u
         return True, d, up, p, t0[0].lerp(ptip, u), None
     u = ss(33.6, 35.0, t)
@@ -703,6 +704,9 @@ def build():
     front = light('frontfill', 'AREA', (1.0, 0.93, 0.84), 9.0, loc=(0.0, -0.4, 2.1)); front.data.size = 1.6; aim(front, (0, 1, -0.55))
     sbf = light('sbfill', 'AREA', (1.0, 0.94, 0.86), 7.0, loc=(0.0, 0.2, 2.4)); sbf.data.size = 1.8; aim(sbf, (0, 0.55, -1))
     pend = light('pendant', 'POINT', (1.0, 0.80, 0.58), 15.0, 0.08, loc=(0.0, -0.4, 2.0))
+    for l_ in (fill, front, sbf):
+        try: l_.visible_glossy = False
+        except Exception: pass
     # polished gold must not mirror the sun disc (Seq 1 blow-out): gold-capable objects take sky/room light only
     nc = bpy.data.collections.new('rx_nogold')
     golds = [vase] + clock_parts + owl_parts + items + coins
@@ -802,7 +806,7 @@ def frame_state(S, t):
         if t < c['tg'] or gR is None:
             if t < c['tg']: o.matrix_world = Matrix.Translation(rest)
         if gR is not None and c['tg'] <= t < c['tr']:
-            a, b = gR; ax = (a - b).normalized(); ctr = (a + b) / 2 - Vector((0, 0, 0.006 * (1 - ss(c['tg'], c['tg'] + 0.4, t))))
+            a, b = gR; ax = (a - b).normalized(); ctr = (a + b) / 2 - Vector((0, 0, 0.0085 - 0.004 * ss(c['tg'], c['tg'] + 0.4, t)))
             ref = Vector((0, 0, 1)); n = (ref - ax * ref.dot(ax)).normalized(); yv = n.cross(ax)
             o.matrix_world = Matrix.Translation(ctr) @ Matrix((ax, yv, n)).transposed().to_4x4()
         if t >= c['tr']:
@@ -866,7 +870,13 @@ def check(S, t, meta, armR, armL):
                     pl = Mi @ Vector(p); loc, nrm, idx, dist = b.find_nearest(pl)
                     if loc is None: continue
                     if (pl - loc).dot(nrm) < 0:
-                        if dist > worst.get(nm, 0): worst[nm] = dist; res.setdefault('penpt' + side, {})[nm] = [round(float(x), 3) for x in p]
+                        if dist > worst.get(nm, 0):
+                            worst[nm] = dist; pv = Vector(p); bb_ = None
+                            for pbn in rig.pose.bones:
+                                h_ = rig.matrix_world @ pbn.head; tl_ = rig.matrix_world @ pbn.tail; seg = tl_ - h_
+                                u_ = max(0.0, min(1.0, (pv - h_).dot(seg) / max(seg.length_squared, 1e-9))); dd_ = (h_ + seg * u_ - pv).length
+                                if bb_ is None or dd_ < bb_[0]: bb_ = (dd_, pbn.name)
+                            res.setdefault('penpt' + side, {})[nm] = [round(float(x), 3) for x in p] + [bb_[1]]
                     elif dist < gap.get(nm, 1.0): gap[nm] = dist
         res['pen' + side] = {k: round(v * 1000, 1) for k, v in worst.items()}
         res['gap' + side] = {k: round(v * 1000, 1) for k, v in gap.items() if v < 0.02}
