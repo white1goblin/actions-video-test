@@ -1,0 +1,51 @@
+name: voice-clone
+run-name: "voice-clone ${{ inputs.refs }} ${{ inputs.tag }}"
+# Persian voice cloning (Chatterbox Multilingual + ramin-mahmoodi/Chatterbox-Persian-Expressive, MIT), CPU x86.
+# refs  = folder under bundles/voice-clone/refs/ with raw clips (any audio format); auto-prepped to one ~10 s 24k mono wav.
+# jobs  = json file in bundles/voice-clone/ (list of {name,text,exaggeration,cfg_weight,temperature}).
+on:
+  workflow_dispatch:
+    inputs:
+      refs:    { description: "refs subfolder", required: true, default: "user_v1" }
+      jobs:    { description: "jobs json file", required: true, default: "jobs.json" }
+      takes:   { description: "takes (seeds) per job", required: false, default: "2" }
+      denoise: { description: "light|none", required: false, default: "light" }
+      tag:     { description: "label", required: false, default: "" }
+permissions:
+  contents: read
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: bundles/voice-clone
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-chatterbox-fa-v1
+      - name: install
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg >/dev/null
+          python -m pip install -q --upgrade pip
+          pip install -q torch==2.6.0 torchaudio==2.6.0 --index-url https://download.pytorch.org/whl/cpu
+          pip install -q chatterbox-tts safetensors soundfile num2fawords huggingface_hub sentencepiece
+          pip list 2>/dev/null | grep -iE "^(torch|torchaudio|chatterbox|transformers) "
+      - name: prep reference
+        run: |
+          mkdir -p out
+          bash bundles/voice-clone/prep_ref.sh "bundles/voice-clone/refs/${{ inputs.refs }}" out/reference.wav "${{ inputs.denoise }}"
+      - name: generate
+        run: |
+          start=$(date +%s); python bundles/voice-clone/gen.py out/reference.wav "bundles/voice-clone/${{ inputs.jobs }}" out "${{ inputs.takes }}"; echo "generate_step_s=$(( $(date +%s) - start ))" | tee out/time.txt
+      - name: m4a
+        run: |
+          cd out; for f in *.wav; do ffmpeg -v error -y -i "$f" -c:a aac -b:a 96k "${f%.wav}.m4a"; done; ls -la
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voice-clone-out
+          path: out/
+          retention-days: 7
