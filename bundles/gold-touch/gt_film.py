@@ -344,6 +344,10 @@ def build():
     bounce = light('bounce', 'AREA', (1.0, 0.9, 0.78), 4.0, loc=(0.0, 0.3, 2.5)); bounce.data.size = 2.0; aim(bounce, (0, 0, -1))
     back = light('backfill', 'AREA', (1.0, 0.92, 0.84), 2.5, loc=(0.2, -1.6, 1.6)); back.data.size = 2.0; aim(back, (0, 1, -0.3))
     lamp_glow = light('coinpt', 'POINT', (1.0, 0.72, 0.3), 0.0, 0.004)
+    # the polished coin would mirror the sun disc straight into the lens (white blow-out): coin takes window/room light only
+    nc = bpy.data.collections.new('rx_nocoin'); nc.objects.link(coin)
+    for co in nc.collection_objects: co.light_linking.link_state = 'EXCLUDE'
+    sun.light_linking.receiver_collection = nc
     # sparkle cards
     smat = glow_card_mat('spark', (1.0, 0.85, 0.5), star=True); gmat = glow_card_mat('tapglow', (1.0, 0.82, 0.5))
     sparks = [card('spark%d' % k, smat if k == 0 else glow_card_mat('spark%d' % k, (1.0, 0.85, 0.5), star=True)) for k in range(7)]
