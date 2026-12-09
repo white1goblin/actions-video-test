@@ -154,7 +154,7 @@ def apply_fx(t, e, palms, Cm, arms, f, seed=0):
     MAT['orb'].node_tree.nodes['A'].outputs[0].default_value = min(0.08 + 0.16 * e['glow'], 0.5) if e['glow'] > 0.12 else 0.0
     MAT['orb'].node_tree.nodes['S'].outputs[0].default_value = 1.0 + 1.2 * min(e['glow'], 3)
     for s in 'RL':
-        ORB[s].hide_render = s not in arms
+        ORB[s].hide_render = s not in arms or SHOT == 'S7'
         billboard(ORB[s], palms[s] + camR @ Vector((0, 0, 0.02)), orb_size, Cm)
     for k, rg in enumerate(RING):
         u = e.get('shock', -1) - 0.07 * k
@@ -225,7 +225,7 @@ def eye_wisps(eyeL, eyeR, out_dir, side, seed=3):
     rng = np.random.RandomState(seed); smoke = []; threads = []
     for c, sgn in ((eyeL, 1), (eyeR, -1)):
         c = np.array(c)
-        for k in range(7):   # smoky wisps: curling ribbons drifting out and to the side
+        for k in range(10):   # smoky wisps: curling ribbons drifting out and to the side
             pts = []; rad = []
             ph = rng.uniform(0, 6.28); L = rng.uniform(0.14, 0.30)
             for i in range(24):
@@ -234,10 +234,10 @@ def eye_wisps(eyeL, eyeR, out_dir, side, seed=3):
                 d += np.array(side) * 0.012 * math.sin(ph * 1.7 + u * 11) + np.array(out_dir) * 0.01 * math.cos(ph + u * 7)
                 pts.append(c + d); rad.append((1 - u) ** 1.3)
             smoke.append((np.array(pts), np.array(rad)))
-        for k in range(3):   # thin crackling threads
+        for k in range(2):   # thin crackling threads
             tgt = c + np.array(side) * sgn * rng.uniform(0.12, 0.25) + np.array((0, 0, 1)) * rng.uniform(-0.03, 0.08) + np.array(out_dir) * 0.04
             threads += bolt(c + np.array(out_dir) * 0.01, tgt, rng, 0.3, 5, 1, 0.8)
-    a = curve_obj('eye_smoke', smoke, MAT['bolt_halo'], 0.0065); b = curve_obj('eye_threads', threads, MAT['bolt'], 0.0006)
+    a = curve_obj('eye_smoke', smoke, MAT['bolt_halo'], 0.011); b = curve_obj('eye_threads', threads, MAT['bolt'], 0.0006)
     c2 = curve_obj('eye_threads_h', threads, MAT['bolt_halo'], 0.0025)
     for o in (a, b, c2):
         glossy_only(o)
@@ -367,6 +367,9 @@ def setup(shot, f):
             L_ = light('eyeL%d' % k, 'POINT', (0.35, 0.85, 1.0), 0.12, 0.004, loc=tuple(c + Vector((-0.03, 0, 0)))); L_.data.use_shadow = False
             L_.light_linking.receiver_collection = bpy.data.collections['boy']
         eye_wisps(Lc, Rc, (-1, 0, 0), (0, 1, 0))
+        for k, c in enumerate((Lc, Rc)):   # soft light bloom pouring out of each eye (reflection only)
+            gc = card('eyeglow%d' % k, MAT['orb']); glossy_only(gc); billboard(gc, c + Vector((-0.012, 0, 0)), 0.05, Cm)
+        LT['stair'].data.energy = 5.0
         focus(0.85, 2.8)    # focus on the virtual image (2 x distance to the glass)
         return fxd(28.2, glow=0.45, vein=1.0, spark_n=10, arcs=1), ('R', 'L'), 28.2, 0
     if shot == 'ZWALK':
@@ -389,7 +392,7 @@ for f in FR:
     t1 = time.time()
     e, arms, tref, seed = setup(SHOT, f)
     if not built:
-        link_glow([o for n in CH for o in CH[n][1]]); built = True
+        link_glow([o for n in CH if n != 'boy' for o in CH[n][1]]); built = True   # palm glow must not light the boy's face (reflection stays a silhouette)
     palms = {s: (ARM_R if s == 'R' else ARM_L).matrix_world @ (ARM_R if s == 'R' else ARM_L).pose.bones['hand'].matrix @ Vector((0.0, 0.05, -0.03)) for s in 'RL'}
     meta = apply_fx(tref, e, palms, CAM.matrix_world.copy(), arms, f, seed)
     meta.update(shot=SHOT, f=f, flash=float(e['flash']), still=STILL_NAMES.get(f, ''))
