@@ -43,3 +43,59 @@ def place(rig, clip, pos, face_dir, floor_z=0.0, align='travel', yaw_off=0.0):
     lowest = float(clip['feet'][:, :, 2].min())
     rig.matrix_world = Matrix.Translation((pos[0], pos[1], floor_z - lowest + 0.004)) @ Matrix.Rotation(a, 4, 'Z')
     return a
+
+# ---------------------------------------------------------------- seamless loops (full film): best cycle + crossfaded seam + accumulated root
+_loops = {}
+def loopinfo(clip, key):
+    if key in _loops: return _loops[key]
+    q = clip['q']; n = q.shape[0]; best = (1e9, 6, n - 8)
+    for a in range(6, max(7, n // 3)):
+        for P in range(int(n * 0.45), n - a):
+            d = np.abs(np.sum(q[a] * q[a + P], axis=1)).clip(0, 1)
+            c = float(np.mean(np.arccos(d)))
+            if c < best[0]: best = (c, a, P)
+    _loops[key] = best[1:]; print('LOOP', key, 'a', best[1], 'P', best[2], 'err', round(best[0], 3), flush=True)
+    return _loops[key]
+def _qset(clip, fi):
+    q = clip['q']; n = q.shape[0]; fi = max(0.0, min(fi, n - 1.0001)); i = int(fi); u = fi - i
+    out = []
+    for j in range(q.shape[1]):
+        a = q[i, j]; b = q[i + 1, j]
+        if np.dot(a, b) < 0: b = -b
+        v = a * (1 - u) + b * u; out.append(v / np.linalg.norm(v))
+    r = clip['root']; root = r[i] * (1 - u) + r[i + 1] * u
+    return np.array(out), root
+def loop_sample(clip, key, t):
+    """(quats, root) at time t (s) of a seamless loop of clip"""
+    a, P = loopinfo(clip, key); u = t * clip['fps']
+    if u < a + P:
+        q, r = _qset(clip, u)
+        k = 0; loc = u
+    else:
+        k = int((u - a) // P); loc = a + (u - a) - k * P
+        q, r = _qset(clip, loc)
+    BL = 6.0
+    if loc > a + P - BL and loc - P >= 0:      # crossfade the seam toward the loop start
+        w = (loc - (a + P - BL)) / BL; w = w * w * (3 - 2 * w)
+        q2, r2 = _qset(clip, loc - P)
+        d = np.sum(q * q2, axis=1, keepdims=True); q2 = np.where(d < 0, -q2, q2)
+        q = q * (1 - w) + q2 * w; q /= np.linalg.norm(q, axis=1, keepdims=True)
+        r2 = r2 + (clip['root'][a + P] - clip['root'][a])
+        r = r * (1 - w) + r2 * w
+    dr = clip['root'][a + P] - clip['root'][a]; dr = np.array([dr[0], dr[1], 0.0])
+    return q, r + k * dr
+def apply_q(rig, clip, q, root, extra=None):
+    for j, n in enumerate(clip['bones']):
+        pb = rig.pose.bones.get(n)
+        if pb is None: continue
+        pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = Quaternion(q[j]); pb.location = (0, 0, 0); pb.scale = (1, 1, 1)
+    rig.pose.bones['root'].location = Vector(root)
+    if extra:
+        import zpose as P
+        for b, ax, d in extra: P.rot(rig, b, ax, d)
+def pose_loop(rig, clip, key, t, extra=None):
+    q, r = loop_sample(clip, key, t); apply_q(rig, clip, q, r, extra)
+def blend(rig, clip, qa, ra, qb, rb, w, extra=None):
+    d = np.sum(qa * qb, axis=1, keepdims=True); qb = np.where(d < 0, -qb, qb)
+    q = qa * (1 - w) + qb * w; q /= np.linalg.norm(q, axis=1, keepdims=True)
+    apply_q(rig, clip, q, ra * (1 - w) + rb * w, extra)

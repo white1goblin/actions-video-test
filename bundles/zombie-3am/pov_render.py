@@ -12,7 +12,9 @@ def parse_frames(s):
         if '-' in part: a, b = part.split('-'); out += list(range(int(a), int(b) + 1))
         else: out.append(int(part))
     return out
+from zshots import fshot_of as _fshot_of
 def shot_of(f):
+    if f >= 10000: return _fshot_of(f - 10000) or 'FNONE'
     if f == 8: return 'GSTILL'
     if 2000 <= f < 2100: return 'ZW3'
     if 2100 <= f < 2200: return 'GRUN'
@@ -31,6 +33,7 @@ if len(groups) > 1 and not os.environ.get('ZGROUP'):
         subprocess.run([bpy.app.binary_path, '-b', '-noaudio', '-P', os.path.abspath(__file__)], env=env)
     print('DONE'); sys.exit(0)
 SHOT = list(groups.keys())[0]
+FULL = SHOT.startswith('F')
 CLIP = SHOT in ('ZWALK', 'GTALK')
 if CLIP:
     os.environ['RX'] = '960'; os.environ['RY'] = '540'; os.environ['SAMP'] = os.environ.get('CLIPSAMP', '16')
@@ -74,6 +77,7 @@ def load_char(name):
             for m in o.modifiers:
                 if m.type == 'SUBSURF': m.render_levels = 1
     if name == 'girl': ZF.girl_look(objs)
+    if name in ('zA', 'zB', 'zC') and FULL: zlook(name, objs)
     return rig, objs
 def place(rig, x, y, face_dir, pose_entries, z=0.0):
     P.reset(rig); P.apply(rig, pose_entries)
@@ -196,7 +200,7 @@ def apply_fx(t, e, palms, Cm, arms, f, seed=0):
                 arm = ARM_R if 'R' in arms else ARM_L
                 a = np.array(fingertip(arm, str(rb.choice(['index_3', 'middle_3', 'ring_3']))))
                 arcs += bolt(a, np.array(e['arc_to']) + rb.normal(0, 0.01, 3), rb, 0.10, 4, 0, 0.8)
-        curve_obj('arcs', arcs, MAT['bolt'], 0.0010); curve_obj('arcs_h', arcs, MAT['bolt_halo'], 0.0042)
+        curve_obj('arcs', arcs, MAT['bolt'], 0.0006); curve_obj('arcs_h', arcs, MAT['bolt_halo'], 0.0024)
     if e.get('bolts'):
         amt = e['bolt_amt']; bl_ = []
         for k in range(int(2 + 3 * amt)):
@@ -204,7 +208,7 @@ def apply_fx(t, e, palms, Cm, arms, f, seed=0):
             dvec = np.array(camR @ Vector((math.sin(th) * 0.9, el, -1.0)).normalized())
             src = np.array(palms[act[k % len(act)]])
             bl_ += bolt(src, src + dvec * rb.uniform(1.2, 2.6), rb, 0.15, 6, 2, (0.5 + 0.5 * amt))
-        curve_obj('bolts', bl_, MAT['bolt'], 0.0040); curve_obj('bolts_h', bl_, MAT['bolt_halo'], 0.016)
+        curve_obj('bolts', bl_, MAT['bolt'], 0.0024); curve_obj('bolts_h', bl_, MAT['bolt_halo'], 0.009)
         MAT['bolt_halo'].node_tree.nodes['A'].outputs[0].default_value = 0.8
     LD.inputs[2].default_value = 0.003 + 0.012 * flash; LD.inputs[1].default_value = -0.02 - 0.03 * flash
     from bpy_extras.object_utils import world_to_camera_view
@@ -394,6 +398,8 @@ def setup(shot, f):
         return fxd(10.4, glow=0.0, spark_n=0, arcs=0), (), 10.4, 0
     if shot in ('ZW3', 'GRUN', 'GTALK3', 'GSTILL'):
         return setup3(shot, f)
+    if shot.startswith('F'):
+        return fsetup(shot, f)
     raise ValueError(shot)
 
 # ------------------------------------------------------------------ round 3: mocap motion + film lighting
@@ -498,6 +504,7 @@ def setup3(shot, f):
         return fxd(20.2, glow=0.0, spark_n=0, arcs=0), (), 20.2, 0
     raise ValueError(shot)
 
+exec(open(os.path.join(HERE, 'zfull.py')).read())
 # ------------------------------------------------------------------ render loop
 for o in SHARDS: o[0].hide_render = True
 link_glow([o for c in bpy.data.collections for o in c.objects if c.name in ('girl', 'zA', 'zB', 'zC')])
@@ -509,7 +516,7 @@ for f in FR:
         link_glow([o for n in CH if n != 'boy' for o in CH[n][1]]); built = True   # palm glow must not light the boy's face (reflection stays a silhouette)
     palms = {s: (ARM_R if s == 'R' else ARM_L).matrix_world @ (ARM_R if s == 'R' else ARM_L).pose.bones['hand'].matrix @ Vector((0.0, 0.05, -0.03)) for s in 'RL'}
     meta = apply_fx(tref, e, palms, CAM.matrix_world.copy(), arms, f, seed)
-    meta.update(shot=SHOT, f=f, flash=float(e['flash']), still=STILL_NAMES.get(f, ''), grade='film' if SHOT in ('ZW3', 'GRUN', 'GTALK3', 'GSTILL') else '')
+    meta.update(shot=SHOT, f=f, flash=float(e['flash']), still=STILL_NAMES.get(f, ''), grade='film' if (SHOT in ('ZW3', 'GRUN', 'GTALK3', 'GSTILL') or FULL) else '')
     meta['setup_s'] = round(time.time() - t1, 1)
     sc.render.filepath = os.path.join(OUT, '%04d.png' % f)
     bpy.ops.render.render(write_still=True)

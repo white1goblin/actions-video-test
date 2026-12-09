@@ -32,7 +32,8 @@ def process(img, f, meta):
 if __name__ == '__main__':
     src, dst = sys.argv[1], sys.argv[2]; os.makedirs(dst, exist_ok=True)
     for fn in sorted(os.listdir(src)):
-        if not fn.endswith('.png') or not fn[:4].isdigit(): continue
-        f = int(fn[:4]); jp = os.path.join(src, fn[:4] + '.json')
+        st = fn[:-4]
+        if not fn.endswith('.png') or not st.isdigit(): continue
+        f = int(st); jp = os.path.join(src, st + '.json')
         meta = json.load(open(jp)) if os.path.exists(jp) else {}
         process(Image.open(os.path.join(src, fn)).convert('RGB'), f, meta).save(os.path.join(dst, fn)); print('post', fn, flush=True)

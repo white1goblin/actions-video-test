@@ -205,8 +205,8 @@ RX0, RX1, RY0, RY1 = 6.0, 10.5, -13.5, SY0 - 0.12
 B('r_floor', RX0, RX1, RY0, RY1, -0.05, 0.0, MAT['cfloor']); B('r_ceil', RX0, RX1, RY0, RY1, CH, CH + 0.05, MAT['cceil'])
 B('r_wallS', RX0, RX1, RY0 - 0.05, RY0, 0, CH, MAT['cwall']); B('r_wallW', RX0 - 0.05, RX0, RY0, RY1, 0, CH, MAT['cwall'])
 B('r_wallE', RX1, RX1 + 0.05, RY0, RY1, 0, CH, MAT['cwall'])
-B('r_desk', 6.3, 8.9, -11.2, -10.55, 0.72, 0.76, MAT['metal_d'], outline=0.003)
-for k, x in enumerate((6.6, 7.3, 8.0)):
+B('r_desk', 6.3, 7.5, -11.2, -10.55, 0.72, 0.76, MAT['metal_d'], outline=0.003)
+for k, x in enumerate((6.35, 6.92)):
     B('r_mon%d' % k, x, x + 0.55, -11.05, -11.0, 0.82, 1.18, MAT['keypad'])
     m = B('r_scr%d' % k, x + 0.02, x + 0.53, -10.999, -10.995, 0.84, 1.16, MAT['monitor']); camera_only(m)
 B('r_lockers', 9.4, 10.45, -13.45, -12.95, 0, 1.9, MAT['metal_d'], outline=0.003)
