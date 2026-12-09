@@ -301,9 +301,9 @@ def setup(shot, f):
     if shot == 'S4':
         need('zC'); env_corridor(fluo=[0.0 if -6.0 < FLUO[i][1].location.y else (0.12 if i == 4 else 1.0) for i in range(len(FLUO))], red=1.0)
         e_, _ = P.shamble(0.2, 1.0, 1.1)
-        place(CH['zC'][0], 2.3, -6.2, (0, 1), e_ + [('upperarm01.L', X, 55), ('upperarm01.R', X, 60), ('spine04', X, 8), ('head', X, -18)])
-        W = W_for(23.6, (2.45, -2.4, 1.62), 180.0, -2.0)
-        palms, Cm = pose_pov(23.6, W)
+        place(CH['zC'][0], 2.3, -6.9, (0, 1), e_ + [('upperarm01.L', X, 55), ('upperarm01.R', X, 60), ('spine04', X, 8), ('head', X, -18)])
+        W = W_for(23.6, (2.45, -2.4, 1.62), 180.0, 7.0)
+        palms, Cm = pose_pov(23.6, W, drop=26.0)
         focus(3.6, 4.0)
         return fxd(23.6, glow=2.0, flash=0.25, shock=0.35, spark_n=40, arcs=3, bolts=True, bolt_amt=0.7, burst_g=1.0), ('R', 'L'), 23.6, 0
     if shot == 'S5':
