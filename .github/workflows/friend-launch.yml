@@ -7,6 +7,7 @@ on:
     inputs:
       tag: { description: "label", required: false, default: "s3" }
       wait_min: { description: "minutes friend runs wait for GO", required: false, default: "260" }
+      only: { description: "comma list of friend numbers to launch (empty = all)", required: false, default: "" }
 permissions:
   contents: read
 jobs:
@@ -26,4 +27,5 @@ jobs:
           WAIT_MIN: ${{ inputs.wait_min }}
         run: |
           if [ -z "$FT" ]; then echo "FRIEND_${{ matrix.n }} not set"; exit 0; fi
+          ONLY="${{ inputs.only }}"; if [ -n "$ONLY" ] && ! echo ",$ONLY," | grep -q ",${{ matrix.n }},"; then echo "skip ${{ matrix.n }}"; exit 0; fi
           python3 friend/friend_setup.py "${{ inputs.tag }}-f${{ matrix.n }}" || true
