@@ -439,10 +439,10 @@ def setup3(shot, f):
     if shot == 'ZW3':
         tl = (f - 2000) / 24.0
         need('zA', 'zB', 'zC')
-        plan = [('dead', 0, 1), ('dead', 0, 2), ('dropout', 0.75, 3), ('dying', 1.0, 4), ('stutter', 0.9, 5), ('hum', 0.45, 6), ('dead', 0, 7),
+        plan = [('dead', 0, 1), ('hum', 0.3, 2), ('dying', 0.8, 4), ('dropout', 1.0, 3), ('stutter', 0.9, 5), ('hum', 0.45, 6), ('dead', 0, 7),
                 ('dead', 0, 8), ('dead', 0, 9), ('dead', 0, 10), ('dead', 0, 11)]
         film_corridor(fl_levels(plan, 2000, f), 0.55)
-        for n, clip, x, y, toff in (('zA', 'zA_walk', 2.55, -3.55, 0.0), ('zB', 'zB_walk', 1.95, -5.5, 0.35), ('zC', 'zC_walk', 2.8, -8.3, 0.2)):
+        for n, clip, x, y, toff in (('zA', 'zA_walk', 2.78, -4.7, 0.0), ('zB', 'zB_walk', 1.92, -5.2, 0.35), ('zC', 'zC_walk', 2.35, -8.6, 0.2)):
             c = ZM.load(clip); rig = CH[n][0]
             ZM.place(rig, c, (x, y), (0, 1)); ZM.pose(rig, c, tl + toff, extra=ZFING[n])
         bpy.context.view_layer.update()
