@@ -41,12 +41,12 @@ def thigh_pt(side, s, ph, off):
 
 # ---------------------------------------------------------------- timeline (local seconds)
 T_RL = 1.4                                  # right hand lowered out of frame
-T_RR0 = 2.7; T_G = 4.1; T_GF = 6.7          # reach for the glass, contact, glass fully gold
+T_RR0 = 2.35; T_G = 4.1; T_GF = 6.7         # reach for the glass (v2: starts earlier -> slower, softer reach), contact, glass fully gold
 T_WG0 = 5.5; T_WG1 = 7.0                    # the water surface turns to gold
-T_PB = 6.95; T_PB1 = 7.3                    # hand snaps back
+T_PB = 6.95; T_PB1 = 7.4                    # hand snaps back (v2: 0.45 s, softer)
 T_CH = 7.55                                 # character line (Leda) ~3.2 s
 T_BUZZ = 10.6                               # phone buzzes, screen wakes
-T_PR0 = 11.4; T_PG = 12.6; T_PL1 = 13.7     # reach, grip, lifted to the face
+T_PR0 = 11.15; T_PG = 12.6; T_PL1 = 13.7    # reach (v2: slower), grip, lifted to the face
 T_FL0 = 14.05; T_DEAD = 14.6; T_PF = 16.0   # screen glitches, dies; phone fully gold
 T_N1 = 15.0                                 # narrator 1 (6.05 s)
 T_PD0 = 16.8; T_PD1 = 17.9; T_PW = 18.7     # phone set down, released, hand out of frame
@@ -75,7 +75,7 @@ def EYE(t): return EYE3(t)
 def body_yaw(t): return -90.0
 
 def camera(t):
-    eye = EYE(t); tgt = TGT3(t)
+    eye = EYE(t); tgt = TGT3(t).lerp(S2.smooth_vec(TGT3, t, S2.CAM_SIG, 0.0, 35.0), ss(0.0, 0.6, t))   # v2: softer glances
     d = (tgt - eye).normalized(); q = d.to_track_quat('-Z', 'Y')
     tt = t + 35.0 + 37.0                    # same drift formula and phase as Seq 2 after its cut -> seamless at t=0
     yaw = 0.55 * fbm(NZ[0], tt, 0.22) + 0.22 * fbm(NZ[3], tt, 0.7)
@@ -83,7 +83,7 @@ def camera(t):
     rol = 0.5 * fbm(NZ[2], tt, 0.15) - 0.6
     # recoil jolt when she snaps the hand back from the glass; small freeze-shiver while the phone dies
     pit += 1.6 * math.exp(-((t - T_PB - 0.12) / 0.14) ** 2) - 0.5 * math.exp(-((t - T_PB - 0.42) / 0.2) ** 2)
-    yaw += 0.25 * math.sin(2 * math.pi * 7.0 * t) * ss(T_FL0, T_FL0 + 0.2, t) * (1 - ss(T_DEAD + 0.4, T_DEAD + 1.0, t))
+    yaw += 0.16 * math.sin(2 * math.pi * 4.0 * t) * ss(T_FL0, T_FL0 + 0.2, t) * (1 - ss(T_DEAD + 0.4, T_DEAD + 1.0, t))
     R = q.to_matrix() @ Matrix.Rotation(math.radians(yaw), 3, 'Y') @ Matrix.Rotation(math.radians(pit), 3, 'X') @ Matrix.Rotation(math.radians(rol), 3, 'Z')
     return Matrix.Translation(eye) @ R.to_4x4()
 
@@ -240,11 +240,11 @@ def place_torso(torso, t):
     torso.matrix_world = Matrix.Translation(WAIST) @ Rm.to_4x4() @ Matrix.Diagonal((1, 1, Ln / TORSO_L0, 1))
 
 # ---------------------------------------------------------------- hands
-OPENH = dict(ci=0.10, cm=0.14, cr=0.18, cp=0.22, sp=0.12, th=0.2, tha=0.6, soft=0.6, fl=-6.0)
+OPENH = dict(ci=0.13, cm=0.20, cr=0.27, cp=0.34, sp=0.07, th=0.22, tha=0.55, soft=0.65, fl=-6.0)   # v2: relaxed cascade
 GRAB = dict(ci=0.3, cm=0.42, cr=0.42, cp=0.38, sp=0.04, th=0.5, tha=0.9, soft=0.9, fl=0.0)          # wrap on the glass
 PINCH = dict(ci=0.3, cm=0.30, cr=0.34, cp=0.40, sp=0.10, th=0.5, tha=0.85, soft=0.9, fl=4.0)       # phone held by its long edges
-SPLAY = dict(ci=-0.05, cm=-0.02, cr=0.0, cp=0.04, sp=0.70, th=0.0, tha=0.75, soft=0.5, fl=-18.0)    # snapped back, fingers spread
-LOOK = dict(ci=0.08, cm=0.10, cr=0.13, cp=0.16, sp=0.30, th=0.12, tha=0.55, soft=0.6, fl=-6.0)      # hands raised, looking at them
+SPLAY = dict(ci=-0.02, cm=0.02, cr=0.06, cp=0.12, sp=0.55, th=0.05, tha=0.7, soft=0.55, fl=-16.0)    # snapped back, fingers spread
+LOOK = dict(ci=0.10, cm=0.15, cr=0.21, cp=0.28, sp=0.17, th=0.16, tha=0.5, soft=0.65, fl=-8.0)      # hands raised, looking at them (v2: softer cascade)
 FLAT = dict(ci=0.05, cm=0.06, cr=0.08, cp=0.10, sp=0.04, th=0.12, tha=0.30, soft=0.5, fl=4.0)       # sliding into a pocket
 FWD = Vector((1, 0, 0)); RGT = Vector((0, -1, 0)); UPW = Vector((0, 0, 1))
 
@@ -264,11 +264,12 @@ def hold_pt(t):
     return EYE(t) + FWD * 0.29 + RGT * 0.035 + UPW * -0.165
 
 def tremble(t, amp, seed=0):
-    return Vector((fbm(NZ[5 + seed % 3], t * 3.0 + seed, 2.0), fbm(NZ[6 - seed % 2], t * 3.0 + 7 + seed, 2.0), fbm(NZ[7], t * 3.0 + 3 + seed, 2.0))) * amp
+    return Vector((fbm(NZ[5 + seed % 3], t + seed, 2.6, 2), fbm(NZ[6 - seed % 2], t + 7 + seed, 2.3, 2), fbm(NZ[7], t + 3 + seed, 2.5, 2))) * (0.6 * amp)
 
 def raise_tip(side, t):
     sg = 1 if side == 'R' else -1
-    return EYE(t) + FWD * 0.30 + RGT * (sg * 0.068) + UPW * -0.005
+    if side == 'R': return EYE(t) + FWD * 0.335 + RGT * 0.072 + UPW * -0.02     # v2: a bit further + lower (less huge in frame)
+    return EYE(t) + FWD * 0.315 + RGT * -0.078 + UPW * -0.038                     # left: nearer, lower, wider (asymmetry)
 
 def raise_du(side, t, turn=0.0):
     sg = 1 if side == 'R' else -1
@@ -285,14 +286,16 @@ def hide_path(side, t):
     """(d, u, params, tip) from the raised pose down into the front pocket"""
     sg = 1 if side == 'R' else -1
     mouth, ax, nrm = pocket_tip(side, pock_s_open(PH_HAND) + 0.005, 0.016)
-    deep, _, _ = pocket_tip(side, POCK_S_END - 0.035, 0.0075)
+    deep, _, _ = pocket_tip(side, POCK_S_END - (0.035 if side == 'R' else 0.055), 0.0075 if side == 'R' else 0.009)   # v2: left a little shallower
     above = mouth + nrm * 0.05 - ax * 0.03
-    dP = (ax + Vector((0, 0, -0.18))).normalized(); uP_ = nrm
+    dP = (ax + Vector((0, 0, -0.18 if side == 'R' else -0.13))).normalized(); uP_ = nrm
+    uP_ = (uP_ * math.cos(math.radians(6 * sg)) + dP.cross(uP_) * math.sin(math.radians(6 * sg))).normalized()   # v2: slight different roll per hand
     dR, uR = raise_du(side, t)
     u1 = ss(T_HD0, T_HD1, t); u2 = ss(T_HD1, T_HD2, t)
     tip = raise_tip(side, t).lerp(above, ss(T_HD0, T_HD1 - 0.1, t)).lerp(mouth, ss(T_HD1 - 0.15, T_HD1 + 0.05, t)).lerp(deep, u2)
     d = lerpv(dR, dP, ss(T_HD0 + 0.1, T_HD1, t)); u = lerpv(uR, uP_, ss(T_HD0 + 0.1, T_HD1, t))
     p = lerp_d(LOOK, FLAT, ss(T_HD0, T_HD1, t))
+    if side == 'L': p = lerp_d(p, dict(FLAT, ci=0.12, cm=0.15, cr=0.19, cp=0.24), ss(T_HD1, T_HD2, t))
     return tuple(d), tuple(u), p, tip
 
 def raised(side, t):
@@ -302,10 +305,14 @@ def raised(side, t):
     if side == 'R': turn = math.radians(150) * (ss(T_TU0, T_TU1, t) - ss(T_TB0, T_TB1, t))
     d, u = raise_du(side, t, turn)
     p = dict(LOOK)
-    fl = 0.5 - 0.5 * math.cos(2 * math.pi * (t - 20.6) / 2.6)        # slow flex of the fingers (curl and open)
-    k = ss(20.4, 21.0, t) * (1 - ss(T_HD0 - 0.3, T_HD0, t))
-    for key, amp in (('ci', 0.16), ('cm', 0.19), ('cr', 0.21), ('cp', 0.23)): p[key] = LOOK[key] + amp * fl * k
-    p['sp'] = LOOK['sp'] * (1 - 0.6 * fl * k)
+    if side == 'L': p.update(ci=0.14, cm=0.20, cr=0.27, cp=0.35, sp=0.12, fl=-12.0)    # left more relaxed / curled
+    per, ph0, am = (2.9, 20.6, 1.0) if side == 'R' else (3.4, 21.3, 0.75)              # different flex rhythm per hand
+    fl = 0.5 - 0.5 * math.cos(2 * math.pi * (t - ph0) / per)        # slow flex of the fingers (curl and open)
+    k = ss(20.4, 21.4, t) * (1 - ss(T_HD0 - 0.5, T_HD0, t))
+    for i, (key, amp) in enumerate((('ci', 0.15), ('cm', 0.18), ('cr', 0.20), ('cp', 0.22))):
+        fli = 0.5 - 0.5 * math.cos(2 * math.pi * (t - ph0 - 0.07 * i) / per)              # wave: pinky follows the index
+        p[key] = p[key] + am * amp * fli * k
+    p['sp'] = p['sp'] * (1 - 0.5 * fl * k)
     tip = raise_tip(side, t) + tremble(t, 0.0018, 1 if side == 'R' else 2)
     if side == 'R': tip = tip + UPW * 0.03 * (ss(T_TU0, T_TU1, t) - ss(T_TB0, T_TB1, t)) + RGT * 0.01 * (ss(T_TU0, T_TU1, t) - ss(T_TB0, T_TB1, t))
     return d, u, p, tip
@@ -377,6 +384,22 @@ def left_hand(t):
 
 S2.right_hand = right_hand; S2.left_hand = left_hand
 
+# ---------------------------------------------------------------- v2 secondary-motion config (see gt_s2.hand_state)
+L_DELAY = 0.14
+def SIDE_DELAY(side, t):
+    """the left hand runs a little behind the right while both are raised / hidden (breaks the mirror symmetry)"""
+    return L_DELAY * ss(T_UP0 - 0.6, T_UP0 - 0.2, t) if side == 'L' else 0.0
+S2.SIDE_DELAY = SIDE_DELAY
+S2.CUTS = []
+S2.NOISE_T0 = 35.0           # hand drift/tremor continue Seq 2's noise timeline -> seamless at t = 0
+# glass window ends a little before the snap (the smoothed recoil eases out of the grip); pockets: raw only once the hand is deep inside
+S2.CONTACTS = {'R': [(T_G - 0.05, T_PB - 0.08, 1.0, 'grab'), (T_PG - 0.05, T_PG + 0.3, 1.0, 'grab'), (T_PD1 - 0.35, T_PD1 + 0.1, 1.0, 'rel'),
+                     (T_HD2 - 0.1, 36.0, 0.9, 'rest')],
+               'L': [(-1.0, 0.3, 0.85, 'rest'), (T_HD2 - 0.1 + L_DELAY, 36.0, 0.9, 'rest')]}
+S2.SETTLE = {'R': [(T_PB1, 0.010, 1.7, 0.22), (T_PD1 + 0.5, 0.005, 1.5, 0.25), (T_UP1, 0.006, 1.4, 0.3)],
+             'L': [(T_UP1 + L_DELAY, 0.005, 1.25, 0.32)]}
+S2.SHOCKS = [(T_PB + 0.1, 2.0), (T_DEAD, 1.6), (T_UP1, 0.5)]
+
 # ---------------------------------------------------------------- scene
 def build():
     S = S2.build()
@@ -400,7 +423,8 @@ def build():
 import json, hashlib, inspect
 def contact_key():
     src = inspect.getsource(right_hand) + inspect.getsource(camera) + repr((GRAB, PINCH, OPENH, GC, GD, GDP, uG, uP, dG, PH_P, GL_P, tuple(EYE(T_G)), tuple(EYE(T_PG)), tuple(TGT3(T_G)), tuple(TGT3(T_PG)))) + \
-          inspect.getsource(S2.pose_pinch) + inspect.getsource(S2.place_hand) + inspect.getsource(S2.ik_forearm_dir)
+          inspect.getsource(S2.pose_pinch) + inspect.getsource(S2.place_hand) + inspect.getsource(S2.ik_forearm_dir) + \
+          inspect.getsource(S2.hand_state) + repr(S2.CONTACTS) + repr((S2.REST_R, S2.SM_SIG, S2.CAM_SIG))
     return hashlib.md5(src.encode()).hexdigest()
 
 def solve_contacts(S):
@@ -527,8 +551,8 @@ def frame_state(S, t):
         o.hide_render = not vis_body
         for h in G['HULLS']:
             if h.parent == o: h.hide_render = not vis_body
-    full = ss(T_HD1, T_HD2, t)
-    for o in S['pockets']: o.data.shape_keys.key_blocks['full'].value = full
+    for o, sd in zip(S['pockets'], 'RL'):
+        tt_ = t - (SIDE_DELAY(sd, t) if sd == 'L' else 0.0); o.data.shape_keys.key_blocks['full'].value = ss(T_HD1, T_HD2, tt_)
     # --- focus
     if t < 1.8: fp = (CAR_P + Vector((0, 0, 0.8))).lerp(GL_P + Vector((0, 0, 0.06)), ss(0.4, 1.8, t))
     elif t < 10.3: fp = GL_P + Vector((0, 0, 0.06))

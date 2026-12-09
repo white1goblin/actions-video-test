@@ -12,6 +12,10 @@ TEX = os.path.join(HERE, 'tex')
 CFG = dict(SAMP=int(os.environ.get('SAMP', '64')), RX=int(os.environ.get('RX', '720')), RY=int(os.environ.get('RY', '1280')),
            EXPO=float(os.environ.get('EXPO', '0.35')), LOOK=os.environ.get('LOOK', 'AgX - Medium High Contrast'))
 G = {}   # per-scene state: sc, OUTL, HULLS, ARMS, MATS
+# v2 (gold touch realism pass): physically based surfaces. TOON_K scales every toon mix (0 = pure Principled); OUTLINE_ENV=0
+# drops the inverted-hull outlines on the environment (the hands keep a faint warm contour); REAL adds surface variation.
+TOON_K = float(os.environ.get('TOONK', '0.0')); OUTLINE_ENV = os.environ.get('OUTLINE_ENV', '0') == '1'; REAL = os.environ.get('REAL', '1') == '1'
+SKIN_TOON = float(os.environ.get('SKIN_TOON', '0.06'))
 
 def lin(h):
     h = h.lstrip('#'); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
@@ -22,7 +26,7 @@ def reset():
     sc = bpy.context.scene; G.clear(); G['sc'] = sc; G['HULLS'] = []; G['ARMS'] = []
     sc.render.engine = 'CYCLES'
     cy = sc.cycles; cy.device = 'CPU'; cy.samples = CFG['SAMP']; cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.02
-    cy.max_bounces = 4; cy.diffuse_bounces = 1; cy.glossy_bounces = 1; cy.transmission_bounces = 1; cy.volume_bounces = 0
+    cy.max_bounces = 5; cy.diffuse_bounces = 2; cy.glossy_bounces = 1; cy.transmission_bounces = 1; cy.volume_bounces = 0
     cy.transparent_max_bounces = 16; cy.use_denoising = True
     for k, v in (('denoiser', 'OPENIMAGEDENOISE'), ('denoising_input_passes', 'RGB_ALBEDO_NORMAL'), ('use_light_tree', True)):
         try: setattr(cy, k, v)
@@ -91,6 +95,26 @@ def camera_only(o):
         except Exception: pass
 
 # ---------------------------------------------------------------- materials
+def real_detail(nt, pb, tb, rough, col):
+    """roughness variation, micro bump and subtle albedo variation (breaks up the flat CG look); no-op when REAL is off"""
+    if not REAL: return
+    tc = node(nt, 'ShaderNodeTexCoord')
+    n1 = node(nt, 'ShaderNodeTexNoise'); n1.inputs['Scale'].default_value = 7.0; n1.inputs['Detail'].default_value = 4; link(nt, tc.outputs['Object'], n1.inputs['Vector'])
+    if not pb.inputs['Roughness'].is_linked:
+        link(nt, mth(nt, 'MULTIPLY', rough, mth(nt, 'ADD', 0.82, mth(nt, 'MULTIPLY', n1.outputs['Fac'], 0.36)), clamp=True), pb.inputs['Roughness'])
+    if not pb.inputs['Normal'].is_linked:
+        n2 = node(nt, 'ShaderNodeTexNoise'); n2.inputs['Scale'].default_value = 260.0; n2.inputs['Detail'].default_value = 3; link(nt, tc.outputs['Object'], n2.inputs['Vector'])
+        bp = node(nt, 'ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.05 if rough > 0.6 else 0.025; bp.inputs['Distance'].default_value = 0.0008
+        link(nt, n2.outputs['Fac'], bp.inputs['Height']); link(nt, bp.outputs['Normal'], pb.inputs['Normal']); link(nt, bp.outputs['Normal'], tb.inputs['Normal'])
+    src = pb.inputs['Base Color']
+    base = src.links[0].from_socket if src.is_linked else tuple(src.default_value[:3])
+    n3 = node(nt, 'ShaderNodeTexNoise'); n3.inputs['Scale'].default_value = 2.2; n3.inputs['Detail'].default_value = 5; link(nt, tc.outputs['Object'], n3.inputs['Vector'])
+    mm = node(nt, 'ShaderNodeMixRGB'); mm.blend_type = 'MULTIPLY'; link(nt, mth(nt, 'MULTIPLY', n3.outputs['Fac'], 0.16), mm.inputs[0])
+    if isinstance(base, tuple): mm.inputs[1].default_value = (*base, 1)
+    else: link(nt, base, mm.inputs[1])
+    mm.inputs[2].default_value = (0.80, 0.78, 0.76, 1)
+    link(nt, mm.outputs[0], pb.inputs['Base Color']); link(nt, mm.outputs[0], tb.inputs[0])
+
 def surf(name, base=(0.5, 0.5, 0.5), base_fn=None, toon=0.55, rough=0.75, spec=0.25, metal=0.0, sheen=0.0, bump_fn=None, bump=0.25,
          emit_fn=None, emit=0.0, toon_size=0.55, toon_smooth=0.06, coat=0.0):
     """anime-lit surface: Toon diffuse (cel bands, real light + real shadow) mixed with a Principled BSDF (pov_scene.surf + metal/coat)."""
@@ -109,7 +133,8 @@ def surf(name, base=(0.5, 0.5, 0.5), base_fn=None, toon=0.55, rough=0.75, spec=0
         bp_ = node(nt, 'ShaderNodeBump'); bp_.inputs['Strength'].default_value = bump; bp_.inputs['Distance'].default_value = 0.002
         link(nt, bump_fn(nt), bp_.inputs['Height'])
         link(nt, bp_.outputs['Normal'], pb.inputs['Normal']); link(nt, bp_.outputs['Normal'], tb.inputs['Normal'])
-    mx = node(nt, 'ShaderNodeMixShader'); mx.inputs[0].default_value = toon
+    real_detail(nt, pb, tb, rough, None)
+    mx = node(nt, 'ShaderNodeMixShader'); mx.inputs[0].default_value = toon * TOON_K
     link(nt, pb.outputs[0], mx.inputs[1]); link(nt, tb.outputs[0], mx.inputs[2]); sh = mx.outputs[0]
     if emit_fn or emit:
         em = node(nt, 'ShaderNodeEmission'); em.inputs['Strength'].default_value = emit or 1.0
@@ -175,12 +200,13 @@ def label_mat(name, png, bg, ink, emit_ink=0.0, emit_bg=0.0, toon=0.5, rough=0.6
 def _outline_mat():
     m = bpy.data.materials.new('outline'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
     geo = node(nt, 'ShaderNodeNewGeometry')
-    em = node(nt, 'ShaderNodeEmission'); em.inputs['Color'].default_value = (0.012, 0.010, 0.016, 1)
+    em = node(nt, 'ShaderNodeEmission'); em.inputs['Color'].default_value = (0.012, 0.010, 0.016, 1) if OUTLINE_ENV else (0.055, 0.030, 0.024, 1)   # v2: hands only, warm soft contour
     tr = node(nt, 'ShaderNodeBsdfTransparent'); mx = node(nt, 'ShaderNodeMixShader'); o = node(nt, 'ShaderNodeOutputMaterial')
     link(nt, geo.outputs['Backfacing'], mx.inputs[0]); link(nt, tr.outputs[0], mx.inputs[1]); link(nt, em.outputs[0], mx.inputs[2])
     link(nt, mx.outputs[0], o.inputs['Surface']); G['OUTL'] = m
 
-def add_outline(obj, thick, local_scale=1.0):
+def add_outline(obj, thick, local_scale=1.0, keep=False):
+    if not (keep or OUTLINE_ENV): return None
     sc = G['sc']; h = obj.copy(); sc.collection.objects.link(h)
     h.parent = obj; h.matrix_parent_inverse = Matrix.Identity(4); h.matrix_basis = Matrix.Identity(4)
     for md in list(h.modifiers):
@@ -305,7 +331,13 @@ def skin_material(tattoo=True, rest_attr=True):
     pb.inputs['Subsurface Radius'].default_value = (1.0, 0.38, 0.22); pb.inputs['Subsurface Scale'].default_value = 0.004
     tb = node(nt, 'ShaderNodeBsdfToon', component='DIFFUSE'); tb.inputs['Size'].default_value = 0.7; tb.inputs['Smooth'].default_value = 0.3
     link(nt, col, pb.inputs['Base Color']); link(nt, col, tb.inputs['Color'])
-    mx = node(nt, 'ShaderNodeMixShader'); mx.inputs[0].default_value = 0.3
+    if REAL:   # v2: fine pores / creases + roughness variation (rest-space cm coords -> stays on the skin when the hand moves)
+        pz = node(nt, 'ShaderNodeTexNoise'); pz.inputs['Scale'].default_value = 9.0; pz.inputs['Detail'].default_value = 6; link(nt, rc, pz.inputs['Vector'])
+        bp = node(nt, 'ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.06; bp.inputs['Distance'].default_value = 0.0004
+        link(nt, pz.outputs['Fac'], bp.inputs['Height']); link(nt, bp.outputs['Normal'], pb.inputs['Normal'])
+        link(nt, mth(nt, 'ADD', 0.40, mth(nt, 'MULTIPLY', nzs.outputs['Fac'], 0.18)), pb.inputs['Roughness'])
+        pb.inputs['Subsurface Weight'].default_value = 0.25
+    mx = node(nt, 'ShaderNodeMixShader'); mx.inputs[0].default_value = SKIN_TOON if REAL else 0.3
     link(nt, pb.outputs[0], mx.inputs[1]); link(nt, tb.outputs[0], mx.inputs[2])
     o = node(nt, 'ShaderNodeOutputMaterial'); link(nt, mx.outputs[0], o.inputs['Surface'])
     return m
@@ -340,7 +372,7 @@ def build_arm(name, skin):
                 vgs[names[bi]].add(ids, float(wq), 'ADD')
     md = ob.modifiers.new('arm', 'ARMATURE'); md.object = arm; md.use_deform_preserve_volume = True
     ob.data.materials.append(skin)
-    add_outline(ob, 0.0009)
+    add_outline(ob, 0.0006, keep=True)
     G['ARMS'].append(ob)
     return arm, ob
 
@@ -375,7 +407,7 @@ def pose_arm(side, Wc, dc, uc, p, cam_m, tip_target=None, tip_bone='index_3', sh
     shw = cam_m @ Vector(sh)
     if key + '_up' not in G:
         cap = capsule_mesh(key + '_upper', (0, 0, 0), (0, 0, 0.28), 0.025, 0.032, G['SKIN_UP'])
-        add_outline(cap, 0.0011); G['ARMS'].append(cap); G[key + '_up'] = cap
+        add_outline(cap, 0.0007, keep=True); G['ARMS'].append(cap); G[key + '_up'] = cap
     cap = G[key + '_up']; dv = shw - elbow
     cap.matrix_world = Matrix.Translation(elbow) @ dv.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((1, 1, dv.length / 0.28, 1))
     return arm

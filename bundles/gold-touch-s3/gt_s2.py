@@ -72,8 +72,16 @@ NZ = [Noise(700 + 13 * i) for i in range(8)]
 def body_yaw(t): return 0.0 if t < T_CUT else -90.0
 def EYE(t): return EYE_A(t) if t < T_CUT else EYE_B(t)
 
+CAM_SIG = 0.20      # v2: look target smoothed (softer, eased glances; never across the cut)
+def smooth_vec(fn, t, sig, a=-1e9, b=1e9, n=8):
+    acc = Vector((0, 0, 0)); W = 0.0
+    for i in range(-n, n + 1):
+        tau = 2.4 * sig * i / n; w = math.exp(-0.5 * (tau / sig) ** 2); acc += Vector(fn(min(max(t + tau, a), b))) * w; W += w
+    return acc / W
+
 def camera(t):
-    eye = EYE(t); tgt = TGT_A(t) if t < T_CUT else TGT_B(t)
+    eye = EYE(t)
+    tgt = TGT_A(t).lerp(smooth_vec(TGT_A, t, CAM_SIG, 0.0, T_CUT - 1e-4), ss(0.0, 0.6, t)) if t < T_CUT else smooth_vec(TGT_B, t, CAM_SIG, T_CUT, 35.0)   # exact at t=0 (Seq 1 seam)
     d = (tgt - eye).normalized(); q = d.to_track_quat('-Z', 'Y')
     tt = t if t < T_CUT else t + 37.0          # different drift after the cut
     yaw = 0.55 * fbm(NZ[0], tt, 0.22) + 0.22 * fbm(NZ[3], tt, 0.7)
@@ -106,7 +114,8 @@ def base_shader(nt, col, rough=0.6, spec=0.3, toon=0.5, sheen=0.0, metal=0.0):
     for n_ in (pb, tb):
         if isinstance(col, tuple): n_.inputs[0].default_value = (*col, 1)
         else: link(nt, col, n_.inputs[0])
-    mx = node(nt, 'ShaderNodeMixShader'); mx.inputs[0].default_value = toon
+    L.real_detail(nt, pb, tb, rough, col)          # v2: roughness / micro-bump / albedo variation
+    mx = node(nt, 'ShaderNodeMixShader'); mx.inputs[0].default_value = toon * L.TOON_K
     link(nt, pb.outputs[0], mx.inputs[1]); link(nt, tb.outputs[0], mx.inputs[2]); return mx.outputs[0]
 
 def gold_plain(name='gold', rough0=0.30):
@@ -172,9 +181,15 @@ def wood_fn(c1, c2, scale=6.0, vec_scale=(1, 1, 1), bd='X'):
         link(nt, tc.outputs['Object'], mp.inputs['Vector'])
         w = node(nt, 'ShaderNodeTexWave', wave_type='BANDS', bands_direction=bd); w.inputs['Scale'].default_value = scale
         w.inputs['Distortion'].default_value = 6.0; w.inputs['Detail'].default_value = 3; link(nt, mp.outputs['Vector'], w.inputs['Vector'])
-        r = node(nt, 'ShaderNodeValToRGB'); r.color_ramp.interpolation = 'CONSTANT'
-        r.color_ramp.elements[0].color = (*c1, 1); r.color_ramp.elements[1].position = 0.6; r.color_ramp.elements[1].color = (*c2, 1)
-        link(nt, w.outputs['Fac'], r.inputs['Fac']); return r.outputs['Color']
+        r = node(nt, 'ShaderNodeValToRGB'); r.color_ramp.interpolation = 'EASE'      # v2: soft natural grain (was CONSTANT cel bands)
+        r.color_ramp.elements[0].position = 0.25; r.color_ramp.elements[0].color = (*c1, 1); r.color_ramp.elements[1].position = 0.8; r.color_ramp.elements[1].color = (*c2, 1)
+        link(nt, w.outputs['Fac'], r.inputs['Fac'])
+        ms = node(nt, 'ShaderNodeMapping'); ms.inputs['Scale'].default_value = (4, 4, 4); link(nt, tc.outputs['Object'], ms.inputs['Vector'])
+        mp2 = node(nt, 'ShaderNodeMapping'); mp2.inputs['Scale'].default_value = tuple(v * 40 for v in vec_scale); link(nt, tc.outputs['Object'], mp2.inputs['Vector'])
+        st = node(nt, 'ShaderNodeTexNoise'); st.inputs['Scale'].default_value = 6.0; st.inputs['Detail'].default_value = 6; link(nt, mp2.outputs['Vector'], st.inputs['Vector'])
+        bl = node(nt, 'ShaderNodeTexNoise'); bl.inputs['Scale'].default_value = 1.5; bl.inputs['Detail'].default_value = 3; link(nt, ms.outputs['Vector'], bl.inputs['Vector'])
+        c = mixc(nt, mth(nt, 'MULTIPLY', st.outputs['Fac'], 0.30), r.outputs['Color'], tuple(x * 0.78 for x in c2))   # fine streaks
+        return mixc(nt, mth(nt, 'MULTIPLY', bl.outputs['Fac'], 0.25), c, tuple(min(1.0, x * 1.12) for x in c1))       # broad colour variation
     return f
 
 def planks_fn(c1, c2):
@@ -294,6 +309,36 @@ def build_room():
     for lx in (1.27, 2.01):
         for ly in (-1.45, -0.15): box('dleg', lx - 0.02, lx + 0.02, ly - 0.02, ly + 0.02, 0, DT - 0.035, m['oak'], outline=0.002)
     return m
+
+def build_props():
+    """v2: a few lived-in props (window sill plant + books, candle on the sideboard, photo frame, wall sockets)"""
+    y0, y1, z0, z1 = WIN
+    terra = surf('terracotta', base_fn=noise_tint(lin('#b8694a'), lin('#a35a3e'), 9.0), rough=0.85, spec=0.2)
+    leaf = bpy.data.materials['leaf']; soil = bpy.data.materials['soil']
+    pot = lathe('sillpot', [(0, 0), (0.040, 0), (0.050, 0.085), (0.054, 0.090), (0.054, 0.098), (0.046, 0.098), (0.0, 0.085)], terra, 32); pot.location = (RWX + 0.005, -0.42, z0)
+    sl = lathe('sillsoil', [(0, 0), (0.046, 0), (0.0, 0.002)], soil, 24); sl.location = (RWX + 0.005, -0.42, z0 + 0.086)
+    rng = np.random.RandomState(17)
+    for k in range(9):
+        a = rng.uniform(0, 2 * math.pi); el = rng.uniform(0.35, 0.95); L_ = rng.uniform(0.07, 0.12)
+        lf = lathe('sleaf%d' % k, [(0, -0.5), (0.3, -0.3), (0.38, 0.0), (0.3, 0.3), (0, 0.5)], leaf, 10)
+        lf.scale = (0.45 * L_, 0.05 * L_, L_); lf.location = (RWX + 0.005 + math.cos(a) * 0.015, -0.42 + math.sin(a) * 0.015, z0 + 0.09 + 0.5 * L_ * el)
+        lf.rotation_euler = (math.cos(a) * (1.1 - el), -math.sin(a) * (1.1 - el), a)
+    bk = [bpy.data.materials['book%d' % i] for i in (0, 2)]
+    for k, (h, rz) in enumerate(((0.024, 0.08), (0.018, -0.05))):
+        b = box('sillbook%d' % k, -0.06, 0.06, -0.085, 0.085, 0, h, bk[k], bevel=0.002)
+        b.location = (RWX + 0.01, -1.30, z0 + (0.0 if k == 0 else 0.024)); b.rotation_euler = (0, 0, rz)
+    # candle jar on the sideboard (right end, clear of the owl hand path)
+    glassj = surf('candlejar', base=lin('#d9d4cc'), rough=0.25, spec=0.6)
+    wax = surf('wax', base=lin('#efe6d6'), rough=0.6, spec=0.2)
+    j = lathe('candle', [(0, 0), (0.036, 0), (0.038, 0.004), (0.038, 0.085), (0.034, 0.085), (0.034, 0.012), (0, 0.012)], glassj, 40); j.location = (0.80, 0.92, SB)
+    w = lathe('candlewax', [(0, 0), (0.034, 0), (0.034, 0.062), (0, 0.060)], wax, 32); w.location = (0.80, 0.92, SB + 0.012)
+    cyl_between('wick', (0.80, 0.92, SB + 0.072), (0.80, 0.92, SB + 0.082), 0.0012, bpy.data.materials['blackmetal'], 6)
+    # photo frame on the right wall, beside the window; wall sockets
+    box('photofr', RWX - 0.018, RWX, 0.18, 0.44, 1.38, 1.70, bpy.data.materials['blackmetal'], bevel=0.003)
+    ph_ = quad('photo', (RWX - 0.019, 0.31, 1.54), (0, -1, 0), (0, 0, 1), 0.21, 0.27, img_mat('photom', 'art.png', 0.0, 0.5))
+    white = bpy.data.materials['whitepaint']
+    box('socketF', 0.70, 0.78, WYF - 0.006, WYF, 0.26, 0.34, white, bevel=0.003)
+    box('socketR', RWX - 0.006, RWX, -1.75, -1.67, 0.28, 0.36, white, bevel=0.003)
 
 def build_outside():
     """street seen through the window: sidewalk, road, parked ordinary car, trees, buildings opposite, sky (sun-lit, real 3D)"""
@@ -489,8 +534,8 @@ def build_bag():
     return bag
 
 # ---------------------------------------------------------------- hands
-REST_R = dict(ci=0.14, cm=0.18, cr=0.22, cp=0.27, sp=0.18, th=0.18, tha=0.4, soft=0.5, fl=0.0)
-REST_L = dict(ci=0.15, cm=0.19, cr=0.24, cp=0.29, sp=0.15, th=0.18, tha=0.4, soft=0.5, fl=0.0)
+REST_R = dict(ci=0.17, cm=0.25, cr=0.33, cp=0.42, sp=0.07, th=0.22, tha=0.38, soft=0.65, fl=-4.0)   # v2: relaxed cascade, fingers together
+REST_L = dict(ci=0.20, cm=0.28, cr=0.36, cp=0.45, sp=0.06, th=0.24, tha=0.36, soft=0.65, fl=-6.0)   # left a touch more curled (asymmetry)
 POINT = dict(ci=0.03, cm=0.40, cr=0.48, cp=0.55, sp=0.06, th=0.42, tha=0.3, soft=0.7, fl=-14.0)       # soft, relaxed point (no claw)
 REACH = dict(ci=0.08, cm=0.20, cr=0.26, cp=0.32, sp=0.22, th=0.25, tha=0.45, soft=0.6, fl=0.0)
 POINT_T = dict(ci=0.03, cm=0.62, cr=0.68, cp=0.72, sp=0.04, th=0.5, tha=0.3, soft=0.9, fl=-30.0)    # tucked fingers while dragging over the clock
@@ -564,7 +609,7 @@ def right_hand(t):
     restR = Vector((1.37, -0.98, DT + 0.030))
     mouth = BAG_P + Vector((0, 0, 0.21))
     pinch = dict(ci=0.3, cm=0.70, cr=0.74, cp=0.78, sp=0.05, th=0.5, tha=0.85, soft=0.9, fl=18.0)
-    openh = dict(ci=0.10, cm=0.14, cr=0.18, cp=0.22, sp=0.12, th=0.2, tha=0.6, soft=0.6, fl=-6.0)   # relaxed, not clawed
+    openh = dict(ci=0.13, cm=0.20, cr=0.27, cp=0.34, sp=0.07, th=0.22, tha=0.55, soft=0.65, fl=-6.0)   # v2: relaxed cascade, not spread
     if t < COINS[0]['tg'] - 1.0:
         return True, dR, uR, openh, None, (restR, 0.065, Vector((0, 0, 1)))
     for k, c in enumerate(COINS):
@@ -655,13 +700,139 @@ def ik_forearm_dir(side, arm, t):
     yaw = math.radians(body_yaw(t)); out = Matrix.Rotation(yaw, 3, 'Z') @ Vector((1.0 if side == 'R' else -1.0, 0, 0))
     h = Vector((0, 0, -1.0 if t < T_CUT else -0.35)) + out * 0.7; perp = h - dn * h.dot(dn)   # seated: elbow out, forearm clears the table edge
     perp = perp.normalized() if perp.length > 1e-6 else Vector((0, 0, -1))
+    Lt = L_UP + Lf                                    # v2: long reaches protract the shoulder a little -> the elbow keeps a soft bend
+    if D > 0.90 * Lt: S = S + dn * min(0.07, D - 0.90 * Lt); D = (W - S).length; dn = (W - S) / max(D, 1e-6); perp = (h - dn * h.dot(dn)).normalized()
     if D >= L_UP + Lf - 1e-3: E = S + dn * min(L_UP, D)
     else:
         a = (L_UP ** 2 - Lf ** 2 + D ** 2) / (2 * D); b = math.sqrt(max(L_UP ** 2 - a * a, 0.0)); E = S + dn * a + perp * b
     return tuple((W - E).normalized())
 
+# ---------------------------------------------------------------- v2 secondary-motion layer (soft, natural hands; ported from pov2 arm_params)
+# Every frame is rendered independently (sharded), so all filters are stateless: the raw hand function is sampled around t.
+#  * gaussian smoothing of wrist position / direction / finger curls (no abrupt starts or stops; symmetric -> no lag at contacts)
+#  * overlapping action: fingers follow the wrist with a per-finger lag (index 0.06 s ... pinky 0.13 s), 60/40 blend
+#  * hand orientation trails the arm slightly; drag: fingers flex/extend against the wrist's velocity
+#  * anticipation (small lift) before each grab, damped overshoot + settle after releases / arrivals
+#  * slow fbm drift + low-amplitude tremor (calm; raised briefly after shock moments) + breath bob, different per hand
+#  * all of it fades to zero inside contact windows, where the raw (contact-solved) pose is used exactly
+SM_SIG = 0.15                     # smoothing sigma (s)
+SM_DT = 1.0 / 48                  # sample step
+SM_T0, SM_T1 = -0.50, 0.38        # sample window (covers the finger lag kernels)
+FLAG = dict(ci=0.06, cm=0.084, cr=0.108, cp=0.132, th=0.05, sp=0.08)
+CUTS = [T_CUT]                    # never smooth across a cut
+# contact windows per side: (t0, t1, strength, kind) -> raw pose inside (strength 1 = exact, no noise), 0.3 s ramps
+CONTACTS = {'R': [(T_VASE - 0.05, T_VASE + 0.8, 1.0, 'grab'), (T_C0 - 0.05, T_C1 + 0.1, 1.0, 'grab'), (T_OWL - 0.05, T_OWL + 0.65, 1.0, 'grab'),
+                  (COINS[0]['tg'] - 0.05, COINS[0]['tg'] + 0.35, 1.0, 'grab'), (COINS[0]['tr'] - 0.15, COINS[0]['tr'] + 0.2, 1.0, 'rel'),
+                  (COINS[1]['tg'] - 0.05, COINS[1]['tg'] + 0.35, 1.0, 'grab'), (COINS[1]['tr'] - 0.15, COINS[1]['tr'] + 0.2, 1.0, 'rel'),
+                  (T_CUT - 0.01, COINS[0]['tg'] - 1.05, 0.6, 'rest'), (COINS[1]['tr'] + 0.95, 27.55, 0.6, 'rest'),
+                  (27.45, 27.72, 1.0, 'rest')],          # exact at the grip-solved -> tip-driven switch (point_start, 27.6)
+            'L': [(T_CUT - 0.01, 36.0, 0.85, 'rest')]}
+# damped overshoot + settle after an arrival: (t0, amplitude m, freq Hz, decay s)
+SETTLE = {'R': [(T_VASE + 1.6, 0.005, 1.6, 0.25), (9.0, 0.005, 1.6, 0.25), (T_OWL + 1.4, 0.005, 1.6, 0.25), (28.5, 0.006, 1.5, 0.3)], 'L': []}
+SHOCKS = [(T_VRISE1, 0.5), (T_CF1, 0.5), (T_OF1, 0.5)]         # (t, gain): tremor raised briefly after these moments
+NOISE_T0 = 0.0                                                 # noise time base (Seq 3 continues at 35)
+SIDE_DELAY = None                                              # optional fn(side, t) -> delay (s) of that hand's raw timeline
+NZH = {s: [Noise(900 + 31 * i + (0 if s == 'R' else 400)) for i in range(18)] for s in 'RL'}
+
+def _seg(t):
+    a, b = -1e9, 1e9
+    for c in CUTS:
+        if c <= t: a = max(a, c)
+        else: b = min(b, c)
+    return a, b - 1e-4
+
+def _plateau(t, t0, t1, r=0.3):
+    return ss(t0 - r, t0, t) * (1 - ss(t1, t1 + r, t))
+
+def contact_w(side, t):
+    return max([s_ * _plateau(t, a, b) for a, b, s_, k in CONTACTS[side]] + [0.0])
+
+def tremor_amp(t):
+    a = 1.0
+    for ts, g in SHOCKS: a += g * ss(ts - 0.05, ts + 0.15, t) * math.exp(-max(t - ts - 0.15, 0.0) / 1.4)
+    return a
+
+def _raw(side, t):
+    if SIDE_DELAY is not None: t = t - SIDE_DELAY(side, t)
+    return (right_hand if side == 'R' else left_hand)(t)
+
+def _rot(v, axis, deg):
+    return Matrix.Rotation(math.radians(deg), 3, Vector(axis).normalized()) @ Vector(v)
+
+def hand_state(side, t):
+    """smoothed + secondary motion version of right_hand / left_hand(t) (same return shape)"""
+    raw = _raw(side, t); vis, d0, u0, p0, tip0, grip0 = raw
+    c = contact_w(side, t)
+    if c >= 0.999 or (grip0 is None and tip0 is None): return raw
+    mode = grip0 is not None; a, b = _seg(t)
+    acc = {}; W = 0.0; Wl = {k: 0.0 for k in FLAG}; Wr = 0.0
+    pos_s = Vector((0, 0, 0)); vel = Vector((0, 0, 0)); dist_s = 0.0; d_s = Vector((0, 0, 0)); u_s = Vector((0, 0, 0))
+    pl = {k: 0.0 for k in FLAG}
+    n = int(round((SM_T1 - SM_T0) / SM_DT))
+    for i in range(n + 1):
+        tau = SM_T0 + i * SM_DT; ts = min(max(t + tau, a), b)
+        r = raw if abs(tau) < 1e-9 else _raw(side, ts)
+        if (r[5] is not None) != mode or (r[5] is None and r[4] is None): continue
+        w = math.exp(-0.5 * (tau / SM_SIG) ** 2); wr = math.exp(-0.5 * ((tau + 0.035) / SM_SIG) ** 2)   # orientation trails 35 ms
+        pp = r[5][0] if mode else r[4]
+        pos_s += Vector(pp) * w; vel += Vector(pp) * (w * tau / SM_SIG ** 2); W += w
+        if mode: dist_s += r[5][1] * w
+        d_s += Vector(r[1]).normalized() * wr; u_s += Vector(r[2]).normalized() * wr; Wr += wr
+        for k, v in r[3].items():
+            if k not in p0: continue
+            if isinstance(v, tuple): acc[k] = tuple(x + y * w for x, y in zip(acc.get(k, (0.0,) * len(v)), v))
+            else: acc[k] = acc.get(k, 0.0) + v * w
+        for k, lg in FLAG.items():
+            wl = math.exp(-0.5 * ((tau + lg) / SM_SIG) ** 2); Wl[k] += wl; pl[k] += r[3].get(k, p0.get(k, 0.0)) * wl
+    pos_s /= W; vel /= W; d_s = d_s / Wr; u_s = u_s / Wr
+    p = {k: (tuple(x / W for x in v) if isinstance(v, tuple) else v / W) for k, v in acc.items()}
+    for k in p0:
+        if k not in p: p[k] = p0[k]
+    for k in FLAG:   # overlapping action: fingers follow the wrist
+        if k in p and Wl[k] > 0: p[k] = 0.6 * pl[k] / Wl[k] + 0.4 * p[k]
+    # ---- secondary motion (fades out in contact)
+    # (the contact blend at the end fades all of this out; no double attenuation)
+    tn = t + NOISE_T0; k_ = 1.0; nz = NZH[side]; A = tremor_amp(t); sg = 1.0 if side == 'R' else -1.0; ph = 0.0 if side == 'R' else 3.7
+    dn = d_s.normalized(); un = (u_s - dn * u_s.dot(dn)).normalized(); xn = dn.cross(un)
+    off = Vector((fbm(nz[0], tn + ph, 0.32), fbm(nz[1], tn + ph, 0.28), fbm(nz[2], tn + ph, 0.30))) * 0.0032          # slow drift (~3 mm)
+    off += Vector((nz[3](tn, 4.3), nz[4](tn, 4.7), nz[5](tn, 4.1))) * (0.00018 * A)                                  # tremor (0.2 mm calm)
+    br = math.sin(2 * math.pi * (0.26 * tn + (0.0 if side == 'R' else 0.06)))                                       # breath bob, L a bit later
+    off += Vector((0, 0, 0.0016 if side == 'R' else 0.0012)) * br
+    # anticipation: a small lift ~0.3 s before each grab lands
+    for a0, b0, s_, kind in CONTACTS[side]:
+        if kind == 'grab': off += Vector((0, 0, 0.004)) * math.exp(-((t - a0 + 0.30) / 0.12) ** 2)
+    # overshoot + settle after arrivals / releases
+    for t0, amp, fq, dec in SETTLE[side]:
+        if 0.0 < t - t0 < 1.4:
+            q1 = _raw(side, t0 - 0.02); q0 = _raw(side, t0 - 0.30)
+            P1 = Vector(q1[5][0] if q1[5] else q1[4]); P0_ = Vector(q0[5][0] if q0[5] else q0[4]); dv = P1 - P0_
+            if dv.length > 1e-4: off += dv.normalized() * amp * math.exp(-(t - t0) / dec) * math.sin(2 * math.pi * fq * (t - t0))
+    pos = pos_s + off * k_
+    # orientation drift / tremor: flex about the hand's side axis, twist about the forearm, slight deviation
+    fl = (2.2 * fbm(nz[6], tn + ph, 0.40) + 0.35 * A * nz[7](tn, 4.4)) * k_
+    tw = (2.6 * fbm(nz[8], tn + ph, 0.33) + 0.35 * A * nz[9](tn, 3.9)) * k_ * sg
+    dvd = (1.2 * fbm(nz[10], tn + ph, 0.37)) * k_
+    dn2 = _rot(dn, xn, fl); un2 = _rot(un, xn, fl); un2 = _rot(un2, dn2, tw); dn2 = _rot(dn2, un2, dvd)
+    # drag: fingers flex when the back of the hand leads, extend when the palm leads (pov2: from wrist velocity)
+    p['drag'] = max(-0.35, min(0.35, 0.7 * vel.dot(un) / 0.5)) * (1 - c) + p0.get('drag', 0.0) * c
+    for i, kk in enumerate(('ci', 'cm', 'cr', 'cp')):
+        if kk in p: p[kk] += (0.022 * fbm(nz[11 + i], tn + ph, 0.45) + 0.008 * A * nz[15](tn + i, 4.0)) * k_
+    if 'th' in p: p['th'] += 0.02 * fbm(nz[16], tn + ph, 0.4) * k_
+    if 'sp' in p: p['sp'] = max(0.0, p['sp'] + 0.02 * fbm(nz[17], tn + ph, 0.35) * k_)
+    # ---- blend to the raw (exact) pose in contact
+    if c > 0:
+        pos = pos.lerp(Vector(grip0[0] if mode else tip0), c)
+        dn2 = dn2.lerp(Vector(d0).normalized(), c); un2 = un2.lerp(Vector(u0).normalized(), c)
+        for k, v in p0.items():
+            if k in p and not isinstance(v, tuple): p[k] = p[k] * (1 - c) + v * c
+            elif k in p: p[k] = tuple(x * (1 - c) + y * c for x, y in zip(p[k], v))
+        dist_s = (dist_s / W) * (1 - c) + (grip0[1] if mode else 0.0) * c
+    elif mode: dist_s = dist_s / W
+    if mode: return vis, tuple(dn2), tuple(un2), p, None, (pos, dist_s, grip0[2])
+    return vis, tuple(dn2), tuple(un2), p, pos, None
+
 def place_hand(side, t, cam_m):
-    vis, d, u, p, tip, grip = (right_hand if side == 'R' else left_hand)(t)
+    vis, d, u, p, tip, grip = hand_state(side, t)
     sh = shoulder_cam(cam_m, side, t)
     W0 = EYE(t) + Vector((0, 0, -0.5))
     tip = tip if tip is not None else EYE(t) + Vector((0, 0.3, -0.6))
@@ -695,8 +866,9 @@ def billboard(o, pos, size, cam_m):
 
 def build():
     sc = reset()
+    if os.environ.get('DENOISE') == '0': sc.cycles.use_denoising = False     # local qemu tests only
     sc.world.node_tree.nodes['Background'].inputs[0].default_value = (0.22, 0.25, 0.30, 1)
-    room = build_room(); build_outside()
+    room = build_room(); build_props(); build_outside()
     vase = build_vase(); clock, clock_parts = build_clock(); owl, owl_parts = build_owl()
     gm = gold_plain('gold_items'); items = build_table_gold(gm); bag = build_bag()
     coins = []
@@ -710,7 +882,7 @@ def build():
     fill = light('roomfill', 'AREA', (1.0, 0.92, 0.82), 22.0, loc=(0.2, -0.3, 2.62)); fill.data.size = 3.0; aim(fill, (0, 0, -1))
     front = light('frontfill', 'AREA', (1.0, 0.93, 0.84), 9.0, loc=(0.0, -0.4, 2.1)); front.data.size = 1.6; aim(front, (0, 1, -0.55))
     sbf = light('sbfill', 'AREA', (1.0, 0.94, 0.86), 7.0, loc=(0.0, 0.2, 2.4)); sbf.data.size = 1.8; aim(sbf, (0, 0.55, -1))
-    pend = light('pendant', 'POINT', (1.0, 0.80, 0.58), 15.0, 0.08, loc=(0.0, -0.4, 2.0))
+    pend = light('pendant', 'POINT', (1.0, 0.80, 0.58), 15.0, 0.18, loc=(0.0, -0.4, 2.0))   # v2: softer
     for l_ in (fill, front, sbf):
         try: l_.visible_glossy = False
         except Exception: pass
