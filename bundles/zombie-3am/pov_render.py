@@ -419,6 +419,22 @@ def mouth(tl, t0, t1, seed=4):
 ZFING = {'zA': P.fingers('L', 30) + P.fingers('R', 26), 'zB': P.fingers('L', 22) + P.fingers('R', 34), 'zC': P.fingers('L', 38) + P.fingers('R', 18)}
 GFING = P.fingers('L', 14) + P.fingers('R', 16)
 PLAST = {}
+def eye_center(n):
+    e = bpy.data.objects[n + '_Eyes']; dg = bpy.context.evaluated_depsgraph_get(); ev = e.evaluated_get(dg); me = ev.to_mesh()
+    c = sum((e.matrix_world @ v.co for v in me.vertices), Vector()) / max(1, len(me.vertices)); ev.to_mesh_clear(); return c
+def level_head(rig, keep=0.2):
+    """talk mocap leans/tilts the head sideways; take out most of that roll (spine01 / neck / head share it)"""
+    for b, share in (('spine01', 0.35), ('neck01', 0.5), ('head', 1.0)):
+        bpy.context.view_layer.update()
+        hb = rig.pose.bones['head']; up = (rig.matrix_world.to_3x3() @ (hb.matrix.to_3x3() @ Vector((0, 1, 0)))).normalized()
+        side = (rig.matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()
+        roll = math.degrees(math.asin(max(-1, min(1, up.dot(side)))))
+        if b == 'spine01': print('HEADROLL before', round(roll, 1), flush=True)
+        P.rot(rig, b, Y, ROLL_SIGN * roll * (1 - keep) * share)
+    bpy.context.view_layer.update()
+    hb = rig.pose.bones['head']; up = (rig.matrix_world.to_3x3() @ (hb.matrix.to_3x3() @ Vector((0, 1, 0)))).normalized()
+    print('HEADROLL after', round(math.degrees(math.asin(up.dot((rig.matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()))), 1), flush=True)
+ROLL_SIGN = float(os.environ.get('ROLL_SIGN', '1'))
 def setup3(shot, f):
     if shot == 'ZW3':
         tl = (f - 2000) / 24.0
@@ -466,18 +482,19 @@ def setup3(shot, f):
             LT['gred'] = light('gred', 'AREA', (1.0, 0.08, 0.04), 2.2, loc=(6.55, -9.75, 1.85)); LT['gred'].data.size = 0.3
         k = lv[8]; LT['gkey'].data.energy = 9.0 * (0.25 + 0.75 * k)
         c = ZM.load('girl_talk'); rig = CH['girl'][0]
-        ZM.place(rig, c, (7.55, -10.42), (0, 1), align='face', yaw_off=float(os.environ.get('GYAW', '0'))); ZM.pose(rig, c, tl, extra=GFING + [('neck01', X, -4), ('head', X, -11), ('head', Z, -4)])
+        ZM.place(rig, c, (7.55, -10.42), (0, 1), align='face', yaw_off=float(os.environ.get('GYAW', '0'))); ZM.pose(rig, c, tl, extra=GFING + [('neck01', X, -4), ('head', X, -10)])
+        level_head(rig)
         bpy.context.view_layer.update()
-        hp = head_pos(rig); aim(LT['gkey'], hp + Vector((0, 0, 0.08)) - LT['gkey'].location); aim(LT['gred'], hp - LT['gred'].location)
+        hp = head_pos(rig); eye = eye_center('girl'); aim(LT['gkey'], eye + Vector((0, 0, 0.05)) - LT['gkey'].location); aim(LT['gred'], eye - LT['gred'].location)
         talk = mouth(tl, 0.15, 1.85)
-        sk('girl', 'X_mouth-open', 0.08 + 0.55 * talk); sk('girl', 'X_mouth-parling', 0.2 + 0.3 * talk)
+        sk('girl', 'X_mouth-open', 0.05 + 0.28 * talk); sk('girl', 'X_mouth-parling', 0.22 + 0.35 * talk)
         sk('girl', 'X_eyebrows-left-inner-up', 0.6); sk('girl', 'X_eyebrows-right-inner-up', 0.6)
         bl = max(0.0, 1.0 - abs(tl - 1.25) / 0.07); sk('girl', 'X_eye-left-closure', bl); sk('girl', 'X_eye-right-closure', bl)
         if 'p' not in PLAST: PLAST['p'] = ZF.plaster(rig, bpy.data.objects['girl_Body'])
         W = W_for(20.2, (7.5, -9.6, 1.56), 180.0, -1.0); pose_pov(20.2, W, arms=())
-        CAM.matrix_world = ZF.handheld(tl + 12.0, (7.5 + 0.6 * (hp.x - 7.5), -9.5, hp.z + 0.07), 180.0, -4.5, amp=0.55)
+        CAM.matrix_world = ZF.handheld(tl + 12.0, (7.5 + 0.75 * (eye.x - 7.5), -9.48, eye.z + 0.01), 180.0, -2.5, amp=0.55)
         CAM_D.lens = 50.0
-        focus((hp + Vector((0, -0.09, 0.06)) - CAM.matrix_world.translation).length, 2.0)
+        focus((eye - CAM.matrix_world.translation).length, 2.2)
         return fxd(20.2, glow=0.0, spark_n=0, arcs=0), (), 20.2, 0
     raise ValueError(shot)
 
