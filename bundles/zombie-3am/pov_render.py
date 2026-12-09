@@ -13,6 +13,10 @@ def parse_frames(s):
         else: out.append(int(part))
     return out
 def shot_of(f):
+    if f == 8: return 'GSTILL'
+    if 2000 <= f < 2100: return 'ZW3'
+    if 2100 <= f < 2200: return 'GRUN'
+    if 2200 <= f < 2300: return 'GTALK3'
     if f < 100: return 'S%d' % f
     if 1000 <= f < 1100: return 'ZWALK'
     if 1100 <= f < 1200: return 'GTALK'
@@ -30,6 +34,8 @@ SHOT = list(groups.keys())[0]
 CLIP = SHOT in ('ZWALK', 'GTALK')
 if CLIP:
     os.environ['RX'] = '960'; os.environ['RY'] = '540'; os.environ['SAMP'] = os.environ.get('CLIPSAMP', '16')
+if SHOT in ('ZW3', 'GRUN', 'GTALK3'):   # round-3 motion test clips: 960x540, more samples (denoised)
+    os.environ['RX'] = os.environ.get('CRX', '960'); os.environ['RY'] = os.environ.get('CRY', '540'); os.environ['SAMP'] = os.environ.get('CLIPSAMP3', '40')
 os.environ.setdefault('MBLUR', '0')
 
 import numpy as np
@@ -38,6 +44,8 @@ import pov_motion as M
 from zenv import *
 import zpose as P
 from zpose import X, Y, Z
+import zmocap as ZM
+import zfilm as ZF
 sc.cycles.use_denoising = os.environ.get('DENOISE', '1') == '1'
 OUT = os.environ.get('OUTDIR', os.path.join(os.getcwd(), 'frames')); os.makedirs(OUT, exist_ok=True)
 T0 = time.time()
@@ -65,6 +73,7 @@ def load_char(name):
         if o.type == 'MESH':
             for m in o.modifiers:
                 if m.type == 'SUBSURF': m.render_levels = 1
+    if name == 'girl': ZF.girl_look(objs)
     return rig, objs
 def place(rig, x, y, face_dir, pose_entries, z=0.0):
     P.reset(rig); P.apply(rig, pose_entries)
@@ -245,10 +254,11 @@ def eye_wisps(eyeL, eyeR, out_dir, side, seed=3):
     return [a, b, c2]
 
 # ------------------------------------------------------------------ shots
-STILL_NAMES = {1: 'girl_glass', 2: 'zombie_doorway', 3: 'three_zombies', 4: 'corridor_lights_dying', 5: 'lock_panel_hand', 6: 'window_street', 7: 'stairwell_reflection'}
+STILL_NAMES = {8: 'girl_fixed', 1: 'girl_glass', 2: 'zombie_doorway', 3: 'three_zombies', 4: 'corridor_lights_dying', 5: 'lock_panel_hand', 6: 'window_street', 7: 'stairwell_reflection'}
 CH = {}
 def need(*names):
-    for n in names: CH[n] = load_char(n)
+    for n in names:
+        if n not in CH: CH[n] = load_char(n)
 def girl_face(t, talk=0.0, scared=0.7):
     sk('girl', 'X_eyebrows-left-inner-up', 0.55 * scared); sk('girl', 'X_eyebrows-right-inner-up', 0.55 * scared)
     sk('girl', 'X_mouth-open', 0.15 + 0.5 * talk); sk('girl', 'X_mouth-parling', 0.25 + 0.3 * talk)
@@ -382,6 +392,93 @@ def setup(shot, f):
         palms, Cm = pose_pov(10.4, W, arms=())
         focus((head_pos(CH['zA'][0]) - Cm.translation).length, 5.0)
         return fxd(10.4, glow=0.0, spark_n=0, arcs=0), (), 10.4, 0
+    if shot in ('ZW3', 'GRUN', 'GTALK3', 'GSTILL'):
+        return setup3(shot, f)
+    raise ValueError(shot)
+
+# ------------------------------------------------------------------ round 3: mocap motion + film lighting
+# Fixture order in FLUO: main corridor cf0..cf6 at y = 2.2, -0.2, -2.6, -5.0, -7.4, -9.8, -12.2 ; side corridor sf0..sf3 at x = 4.6, 7.0, 9.4, 11.6
+FLICK = {}
+def fl_levels(plan, f0, f, nfr=120):
+    out = []
+    for i, (kind, lvl, seed) in enumerate(plan):
+        key = (i, kind, seed)
+        if key not in FLICK: FLICK[key] = ZF.flicker_track(kind, nfr, seed)
+        out.append(lvl * float(FLICK[key][max(0, min(nfr - 1, f - f0))]))
+    return out
+FLUO_COL = (0.80, 0.93, 1.0)        # cold tube colour (teal-leaning)
+def film_corridor(levels, red):
+    set_fluo(levels); set_red(red); set_bedroom_lights(False); set_street(False); hide_bedroom_props(True)
+    for (e, L_, E) in FLUO: L_.data.color = FLUO_COL
+    sc.world.node_tree.nodes['Background'].inputs[0].default_value = (0.004, 0.006, 0.009, 1)
+def mouth(tl, t0, t1, seed=4):
+    if tl < t0 or tl > t1: return 0.0
+    n = M.Noise(seed); env = min(1.0, (tl - t0) / 0.08, (t1 - tl) / 0.1)
+    v = 0.5 + 0.5 * math.sin(2 * math.pi * 4.6 * tl + 2.0 * n(tl, 1.3))
+    return max(0.0, env * (0.35 + 0.65 * v) * (0.7 + 0.3 * n(tl + 3, 2.0)))
+ZFING = {'zA': P.fingers('L', 30) + P.fingers('R', 26), 'zB': P.fingers('L', 22) + P.fingers('R', 34), 'zC': P.fingers('L', 38) + P.fingers('R', 18)}
+GFING = P.fingers('L', 14) + P.fingers('R', 16)
+PLAST = {}
+def setup3(shot, f):
+    if shot == 'ZW3':
+        tl = (f - 2000) / 24.0
+        need('zA', 'zB', 'zC')
+        plan = [('dead', 0, 1), ('dead', 0, 2), ('dropout', 0.75, 3), ('dying', 1.0, 4), ('stutter', 0.9, 5), ('hum', 0.45, 6), ('dead', 0, 7),
+                ('dead', 0, 8), ('dead', 0, 9), ('dead', 0, 10), ('dead', 0, 11)]
+        film_corridor(fl_levels(plan, 2000, f), 0.55)
+        for n, clip, x, y, toff in (('zA', 'zA_walk', 2.55, -3.55, 0.0), ('zB', 'zB_walk', 1.95, -5.5, 0.35), ('zC', 'zC_walk', 2.8, -8.3, 0.2)):
+            c = ZM.load(clip); rig = CH[n][0]
+            ZM.place(rig, c, (x, y), (0, 1)); ZM.pose(rig, c, tl + toff, extra=ZFING[n])
+        bpy.context.view_layer.update()
+        W = W_for(10.4, (2.3, 0.6, 1.63), 180.0, -3.0); pose_pov(10.4, W, arms=())
+        CAM.matrix_world = ZF.handheld(tl + 3.0, (2.32, 0.55, 1.63), 180.0, -2.5, amp=1.0)
+        CAM_D.lens = 30.0
+        focus((head_pos(CH['zA'][0]) - CAM.matrix_world.translation).length, 2.4)
+        return fxd(10.4, glow=0.0, spark_n=0, arcs=0), (), 10.4, 0
+    if shot == 'GRUN':
+        tl = (f - 2100) / 24.0
+        need('girl')
+        plan = [('dead', 0, 1)] * 7 + [('hum', 0.45, 21), ('dropout', 1.0, 22), ('stutter', 1.0, 23), ('dead', 0, 24)]
+        film_corridor(fl_levels(plan, 2100, f), 0.6)
+        LT['sec_mon'].data.energy = 10.0; LT['sec_lamp'].data.energy = 3.0
+        c = ZM.load('girl_run'); rig = CH['girl'][0]
+        ZM.place(rig, c, (8.75, -9.12), (-1, 0)); ZM.pose(rig, c, tl, extra=GFING)
+        sk('girl', 'X_mouth-open', 0.25); sk('girl', 'X_mouth-parling', 0.35)
+        sk('girl', 'X_eyebrows-left-inner-up', 0.4); sk('girl', 'X_eyebrows-right-inner-up', 0.4)
+        bpy.context.view_layer.update()
+        if 'p' not in PLAST: PLAST['p'] = ZF.plaster(rig, bpy.data.objects['girl_Body'])
+        W = W_for(10.4, (4.3, -9.05, 1.62), -90.0, -2.0); pose_pov(10.4, W, arms=())
+        CAM.matrix_world = ZF.handheld(tl + 7.0, (4.25, -9.02, 1.62), -90.0, -3.0, amp=1.1)
+        CAM_D.lens = 32.0
+        focus((head_pos(rig) - CAM.matrix_world.translation).length, 2.4)
+        return fxd(10.4, glow=0.0, spark_n=0, arcs=0), (), 10.4, 0
+    if shot in ('GTALK3', 'GSTILL'):
+        tl = (f - 2200) / 24.0 if shot == 'GTALK3' else 0.95
+        need('girl')
+        plan = [('dead', 0, 1)] * 7 + [('hum', 0.5, 31), ('dropout', 1.0, 32), ('stutter', 0.8, 33), ('dead', 0, 34)]
+        lv = fl_levels(plan, 2200, f)
+        if shot == 'GSTILL': lv = [x if i != 8 else 1.0 for i, x in enumerate(lv)]
+        film_corridor(lv, 0.6)
+        LT['sec_mon'].data.energy = 9.0; LT['sec_lamp'].data.energy = 4.0; LT['sec_lamp'].location = (8.3, -11.2, 1.75)
+        MAT['monitor'].node_tree.nodes['Emission'].inputs['Strength'].default_value = 0.35
+        if 'gkey' not in LT:
+            LT['gkey'] = light('gkey', 'AREA', FLUO_COL, 9.0, loc=(7.3, -9.7, 2.1)); LT['gkey'].data.size = 0.5
+            LT['gred'] = light('gred', 'AREA', (1.0, 0.08, 0.04), 2.2, loc=(6.55, -9.75, 1.85)); LT['gred'].data.size = 0.3
+        k = lv[8]; LT['gkey'].data.energy = 9.0 * (0.25 + 0.75 * k)
+        c = ZM.load('girl_talk'); rig = CH['girl'][0]
+        ZM.place(rig, c, (7.55, -10.42), (0, 1), align='face', yaw_off=float(os.environ.get('GYAW', '0'))); ZM.pose(rig, c, tl, extra=GFING + [('neck01', X, -4), ('head', X, -11), ('head', Z, -4)])
+        bpy.context.view_layer.update()
+        hp = head_pos(rig); aim(LT['gkey'], hp + Vector((0, 0, 0.08)) - LT['gkey'].location); aim(LT['gred'], hp - LT['gred'].location)
+        talk = mouth(tl, 0.15, 1.85)
+        sk('girl', 'X_mouth-open', 0.08 + 0.55 * talk); sk('girl', 'X_mouth-parling', 0.2 + 0.3 * talk)
+        sk('girl', 'X_eyebrows-left-inner-up', 0.6); sk('girl', 'X_eyebrows-right-inner-up', 0.6)
+        bl = max(0.0, 1.0 - abs(tl - 1.25) / 0.07); sk('girl', 'X_eye-left-closure', bl); sk('girl', 'X_eye-right-closure', bl)
+        if 'p' not in PLAST: PLAST['p'] = ZF.plaster(rig, bpy.data.objects['girl_Body'])
+        W = W_for(20.2, (7.5, -9.6, 1.56), 180.0, -1.0); pose_pov(20.2, W, arms=())
+        CAM.matrix_world = ZF.handheld(tl + 12.0, (7.5 + 0.6 * (hp.x - 7.5), -9.5, hp.z + 0.07), 180.0, -4.5, amp=0.55)
+        CAM_D.lens = 50.0
+        focus((hp + Vector((0, -0.09, 0.06)) - CAM.matrix_world.translation).length, 2.0)
+        return fxd(20.2, glow=0.0, spark_n=0, arcs=0), (), 20.2, 0
     raise ValueError(shot)
 
 # ------------------------------------------------------------------ render loop
@@ -395,7 +492,7 @@ for f in FR:
         link_glow([o for n in CH if n != 'boy' for o in CH[n][1]]); built = True   # palm glow must not light the boy's face (reflection stays a silhouette)
     palms = {s: (ARM_R if s == 'R' else ARM_L).matrix_world @ (ARM_R if s == 'R' else ARM_L).pose.bones['hand'].matrix @ Vector((0.0, 0.05, -0.03)) for s in 'RL'}
     meta = apply_fx(tref, e, palms, CAM.matrix_world.copy(), arms, f, seed)
-    meta.update(shot=SHOT, f=f, flash=float(e['flash']), still=STILL_NAMES.get(f, ''))
+    meta.update(shot=SHOT, f=f, flash=float(e['flash']), still=STILL_NAMES.get(f, ''), grade='film' if SHOT in ('ZW3', 'GRUN', 'GTALK3', 'GSTILL') else '')
     meta['setup_s'] = round(time.time() - t1, 1)
     sc.render.filepath = os.path.join(OUT, '%04d.png' % f)
     bpy.ops.render.render(write_still=True)
