@@ -238,7 +238,7 @@ def eye_wisps(eyeL, eyeR, out_dir, side, seed=3):
     rng = np.random.RandomState(seed); smoke = []; threads = []
     for c, sgn in ((eyeL, 1), (eyeR, -1)):
         c = np.array(c)
-        for k in range(10):   # smoky wisps: curling ribbons drifting out and to the side
+        for k in range(6):   # smoky wisps: curling ribbons drifting out and to the side
             pts = []; rad = []
             ph = rng.uniform(0, 6.28); L = rng.uniform(0.05, 0.12)
             for i in range(24):
@@ -250,7 +250,7 @@ def eye_wisps(eyeL, eyeR, out_dir, side, seed=3):
         for k in range(2):   # thin crackling threads
             tgt = c + np.array(side) * sgn * rng.uniform(0.12, 0.25) + np.array((0, 0, 1)) * rng.uniform(-0.03, 0.08) + np.array(out_dir) * 0.04
             threads += bolt(c + np.array(out_dir) * 0.01, tgt, rng, 0.3, 5, 1, 0.8)
-    a = curve_obj('eye_smoke', smoke, MAT['bolt_halo'], 0.006); b = curve_obj('eye_threads', threads, MAT['bolt'], 0.0006)
+    a = curve_obj('eye_smoke', smoke, MAT['bolt_halo'], 0.0035); b = curve_obj('eye_threads', threads, MAT['bolt'], 0.0006)
     c2 = curve_obj('eye_threads_h', threads, MAT['bolt_halo'], 0.0025)
     for o in (a, b, c2):
         glossy_only(o)

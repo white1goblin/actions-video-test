@@ -32,6 +32,11 @@ def runbob(T, k, f=2.5):
     """running / walking head bob (k 0..1)"""
     ph = 2 * math.pi * f * T
     return (1.4 * k * math.sin(ph / 2), 0.9 * k * math.sin(ph), 0.8 * k * math.sin(ph / 2 + 0.6), Vector((0, 0, 0.032 * k * (abs(math.sin(ph / 2)) - 0.6))))
+def look_at(pos, tgt):
+    d = Vector(tgt) - Vector(pos); yaw = math.degrees(math.atan2(-d.x, d.y)); pitch = math.degrees(math.atan2(d.z, math.hypot(d.x, d.y)))
+    return yaw, pitch
+def blend_yaw(y0, y1, w):
+    d = (y1 - y0 + 180) % 360 - 180; return y0 + d * w
 def cam_set(T, pos, yaw, pitch, amp=1.0, run=0.0, lens=24.0, roll=0.0, runf=2.5):
     dy, dp, dr, dpos = hh(T, amp)
     if run:
@@ -221,6 +226,29 @@ def girl_fix(objs):
     if sm: hc.materials.append(sm)
     mw = ob.matrix_world.copy(); ob.parent = rig; ob.parent_type = 'BONE'; ob.parent_bone = 'head'; bpy.context.view_layer.update(); ob.matrix_world = mw
     GFIX['ec'] = ec
+    # white tee: a soft curved cotton panel just in front of the chest skin inside the jacket opening (bone-parented to the chest)
+    body = bpy.data.objects['girl_Body']; dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); mi = ev.matrix_world.inverted()
+    zc = float(ec[2]) - 0.27
+    ok, loc, nrm, _ = ev.ray_cast(mi @ (rig.matrix_world @ Vector((0, -0.6, zc))), (mi.to_3x3() @ (rig.matrix_world.to_3x3() @ Vector((0, 1, 0)))).normalized())
+    if ok:
+        Pc = ev.matrix_world @ loc
+        me = bpy.data.meshes.new('tee'); V = []; F = []; nu, nv = 10, 8; Wd, Ht = 0.20, 0.30
+        for j in range(nv + 1):
+            for i in range(nu + 1):
+                u = i / nu - 0.5; v = j / nv - 0.5
+                V.append((u * Wd, 0.045 * (u * 2) ** 2 - 0.006, v * Ht))
+        for j in range(nv):
+            for i in range(nu): a = j * (nu + 1) + i; F.append((a, a + 1, a + nu + 2, a + nu + 1))
+        me.from_pydata(V, [], F); me.update()
+        o = bpy.data.objects.new('girl_tee', me); bpy.context.scene.collection.objects.link(o)
+        m = bpy.data.materials.new('tee'); m.use_nodes = True; b = m.node_tree.nodes['Principled BSDF']
+        b.inputs['Base Color'].default_value = (0.82, 0.82, 0.8, 1); b.inputs['Roughness'].default_value = 0.85
+        if 'Sheen Weight' in b.inputs: b.inputs['Sheen Weight'].default_value = 0.3
+        o.data.materials.append(m)
+        o.matrix_world = Matrix.Translation(Pc + (rig.matrix_world.to_3x3() @ Vector((0, -0.004, 0.0)))) @ rig.matrix_world.to_3x3().to_4x4()
+        mw = o.matrix_world.copy(); bone = 'spine01' if 'spine01' in rig.pose.bones else 'spine02'
+        o.parent = rig; o.parent_type = 'BONE'; o.parent_bone = bone; bpy.context.view_layer.update(); o.matrix_world = mw
+        print('SCENE GIRL tee at', tuple(round(x, 3) for x in Pc), flush=True)
 GFIX = {}
 def plaster_fh(rig, body):
     """plaster on the forehead (above her right brow), not at the hairline"""
@@ -358,7 +386,7 @@ def fsetup(shot, f):
         c = TK([(16.0, dict(yaw=-3, pitch=-22)), (16.8, dict(yaw=-6, pitch=-30)), (20.0, dict(yaw=-8, pitch=-31))])(T)
         arms_pov(T, tref, (0.05, 1.62, 1.6), c['yaw'], c['pitch'], amp=0.8, lens=24)
         sp = 1.0 if 18.6 <= T < 19.3 else 0.0
-        e = fxd2(tref, glow=0.03 + 0.05 * sp, vein=0.22 + 0.15 * sp, grow=0.25, spark_n=int(3 * sp), arcs=int(sp), lamp=lamp)
+        e = fxd2(tref, glow=0.03 + 0.05 * sp, vein=0.22 + 0.15 * sp, grow=0.25, spark_n=int(3 * sp), arcs=int(sp), lamp=lamp * 2.2)
         focus(0.42, 2.8)
         return e, ('R', 'L'), tref, 0
     # ---------------- S02 -------------------------------------------------------------------------------
@@ -367,7 +395,7 @@ def fsetup(shot, f):
         c = TK([(20.0, dict(yaw=92, pitch=-8)), (26.0, dict(yaw=88, pitch=-6)), (26.8, dict(yaw=86, pitch=-12)), (30.0, dict(yaw=84, pitch=-16))])(T)
         arms_pov(T, tref, (0.32, 0.92, 1.6), c['yaw'], c['pitch'], arms=('R',), amp=0.8, lens=24)
         g = ss(20.5, 25.5, T)
-        e = fxd2(tref, vein=0.25 + 0.55 * g, grow=0.15 + 0.85 * g, glow=0.05 + 0.25 * g, spark_n=int(2 + 6 * g), arcs=1 if 25.6 <= T < 26.6 else 0, lamp=lamp)
+        e = fxd2(tref, vein=0.25 + 0.55 * g, grow=0.15 + 0.85 * g, glow=0.05 + 0.25 * g, spark_n=int(2 + 6 * g), arcs=1 if 25.6 <= T < 26.6 else 0, lamp=lamp * 2.2)
         focus(0.38 if T < 26 else 1.3, 2.8)
         return e, ('R',), tref, 0
     if shot == 'F02b':   # SCRATCH; snap to the door; handle slowly goes down
@@ -385,7 +413,7 @@ def fsetup(shot, f):
         TBc = 40.0
         set_door(-104 * ss(36.15, 36.45, T) + 6 * math.exp(-max(0, T - 36.45) * 6) * math.sin(max(0, T - 36.45) * 25) * (T > 36.45), -42 * (1 - ss(36.1, 36.3, T)))
         rig = CH['zA'][0]
-        zwalk('zA', (2.15, 1.42), (-1.0, -0.28), min(T, TBc), 36.25, speed=1.35, extra=[('head', X, -6)])
+        zwalk('zA', (2.15, 1.42), (-1.0, -0.28), min(T, TBc), 36.25, speed=0.72, extra=[('head', X, -6)])
         if T >= TBc: zfall('zA', T, TBc, (1.0, 0.28))
         rec = ss(38.0, 38.5, T) * 0.28
         pos = (0.32 - rec * 0.9, 0.92 - rec * 0.38, 1.6)
@@ -406,7 +434,7 @@ def fsetup(shot, f):
         if 'zAc' not in STATE:
             need('zA'); STATE['zAc'] = 1
         set_door(-104)
-        zwalk('zA', (2.15, 1.42), (-1.0, -0.28), 40.0, 36.25, speed=1.35, extra=[('head', X, -6)]); zfall('zA', 44.0, 40.0, (1.0, 0.28))
+        zwalk('zA', (2.15, 1.42), (-1.0, -0.28), 40.0, 36.25, speed=0.72, extra=[('head', X, -6)]); zfall('zA', 44.0, 40.0, (1.0, 0.28))
         if shot == 'F02d':
             tref = 25.8 + (T - 43.0) * 0.6
             pos = (0.07, 0.81, 1.6); c = TK([(43.0, dict(yaw=-62, pitch=-14)), (45.0, dict(yaw=-66, pitch=-30)), (50.0, dict(yaw=-68, pitch=-34))])(T)
@@ -428,9 +456,9 @@ def fsetup(shot, f):
         if 'z3' not in STATE:
             need('zA', 'zB', 'zC'); STATE['z3'] = 1
         # zombies come through the far end of the main corridor
-        zwalk('zA', (2.05, -13.2), (0.03, 1), min(T, 79.95), 58.0, speed=0.6, extra=[('head', X, -4)])
+        zwalk('zA', (2.75, -12.4), (-0.02, 1), min(T, 79.95), 58.0, speed=0.6, extra=[('head', X, -4)])
         hs = 55 * ss(65.85, 66.05, T)   # zC snaps its head toward the camera
-        zwalk('zC', (2.55, -13.7), (-0.04, 1), min(T, 80.15), 58.6, speed=0.45, extra=[('head', Z, -hs * 0.4), ('head', X, -hs * 0.15)])
+        zwalk('zC', (1.9, -13.7), (0.02, 1), min(T, 80.15), 58.6, speed=0.45, extra=[('head', Z, -hs * 0.4), ('head', X, -hs * 0.15)])
         tB = 58.3; zb_t = (min(T, 79.6) - tB) * 0.6 if T < 76.6 else (76.6 - tB) * 0.6 + (min(T, 79.6) - 76.6) * 3.5
         c_ = ZM.load('zB_walk'); rig = CH['zB'][0]; ZM.place(rig, c_, (2.3, -12.9), (0.0, 1)); ZM.pose_loop(rig, c_, 'zB_walk', max(0, zb_t), extra=ZFING['zB'] + [('upperarm01.L', X, 40 * ss(76.3, 76.9, T)), ('upperarm01.R', X, 45 * ss(76.3, 76.9, T))])
         if T >= 79.6: zfall('zB', T, 79.6, (0, -1))
@@ -479,12 +507,13 @@ def fsetup(shot, f):
                 (88.45, dict(x=5.6, y=-9.2, yaw=-140, pitch=-3)), (88.7, dict(x=5.8, y=-9.22, yaw=-150, pitch=-3)), (91.5, dict(x=7.05, y=-9.4, yaw=-170, pitch=-2)),
                 (93.0, dict(x=7.3, y=-9.42, yaw=-178, pitch=-2))])(T)
         walk = ss(85.2, 85.7, T) * (1 - ss(88.0, 88.6, T)) + 0.6 * ss(89.2, 89.6, T) * (1 - ss(91.2, 91.8, T))
-        cam_set(T, (c['x'], c['y'], 1.62), c['yaw'], c['pitch'], amp=1.0, run=0.55 * walk, runf=2.0, lens=28)
         cr = ZM.load('girl_run'); tl = max(0.0, T - 87.7)
         ZM.place(grig, cr, (8.12, -13.15), (-0.1, 1)); ZM.pose(grig, cr, tl, extra=list(GFING) + [('upperarm01.L', X, 55 * ss(89.4, 89.9, T)), ('lowerarm01.L', X, -60 * ss(89.4, 89.9, T))])
         bpy.context.view_layer.update()
         if 'p' not in PLAST: PLAST['p'] = plaster_fh(grig, bpy.data.objects['girl_Body'])
         girl_mouth(ff); eye = eye_center('girl'); girl_light(eye)
+        ya, pa = look_at((c['x'], c['y'], 1.62), eye); w = ss(88.3, 89.0, T)
+        cam_set(T, (c['x'], c['y'], 1.62), blend_yaw(c['yaw'], ya, w), c['pitch'] * (1 - w) + (pa - 1.5) * w, amp=1.0, run=0.55 * walk, runf=2.0, lens=28)
         focus((eye - CAM.matrix_world.translation).length if T > 88.4 else 4.0, 2.8)
         return fxd2(5.0, glow=0.0, vein=0.5, spark_n=0, arcs=0), (), 5.0, 0
     if shot in ('F04b', 'F04c', 'F04d'):
@@ -510,6 +539,8 @@ def fsetup(shot, f):
             tref = 10.4 + min(1.2, (T - 105.0) * 0.6)
             c = TK([(105.0, dict(x=7.9, y=-9.5, yaw=-160, pitch=-8)), (106.0, dict(x=8.95, y=-9.45, yaw=-169, pitch=-33)), (107.3, dict(x=9.0, y=-9.45, yaw=-170, pitch=-35)),
                     (107.85, dict(yaw=-226, pitch=-9)), (113.0, dict(x=9.0, y=-9.45, yaw=-228, pitch=-9))])(T)
+            ya, pa = look_at((c['x'], c['y'], 1.6), eye); w = ss(107.3, 107.85, T)
+            c['yaw'] = blend_yaw(c['yaw'], ya, w); c['pitch'] = c['pitch'] * (1 - w) + (pa - 6) * w
             arms = ('R',) if T < 107.6 else ('R', 'L')
             drop = -6 + 36 * ss(107.6, 108.2, T)
             Cm = arms_pov(T, tref if T < 107.6 else 28.2 + 0.3 * math.sin(T * 0.6), (c['x'], c['y'], 1.6), c['yaw'], c['pitch'], arms=arms, drop=drop, amp=0.8, lens=26)
@@ -519,7 +550,8 @@ def fsetup(shot, f):
         no_arms()
         c = TK([(113.0, dict(yaw=-228, pitch=-9)), (113.55, dict(yaw=-230, pitch=-8)), (113.8, dict(yaw=-272, pitch=-2)), (114.0, dict(yaw=-270, pitch=-1)),
                 (115.4, dict(yaw=-271, pitch=-1)), (115.7, dict(yaw=-226, pitch=-7)), (120.0, dict(yaw=-225, pitch=-7))])(T)
-        cam_set(T, (9.0, -9.45, 1.6), c['yaw'], c['pitch'], amp=1.1, lens=26)
+        ya, pa = look_at((9.0, -9.45, 1.6), eye); w = 1 - ss(113.5, 113.75, T) * (1 - ss(115.4, 115.7, T))
+        cam_set(T, (9.0, -9.45, 1.6), blend_yaw(c['yaw'], ya, w), c['pitch'] * (1 - w) + (pa - 2) * w, amp=1.1, lens=26)
         focus((eye - CAM.matrix_world.translation).length if (T < 113.7 or T > 115.6) else 8.0, 2.8)
         return fxd2(5.0, glow=0.0, vein=0.5, spark_n=0, arcs=0), (), 5.0, 0
     # ---------------- S05 lock panel --------------------------------------------------------------------
@@ -602,7 +634,7 @@ def fsetup(shot, f):
         run = ss(153.9, 154.3, T) * (1 - ss(155.8, 156.6, T))
         arms_pov(T, 23.6, (cx, -9.12, 1.6), -90 + 3 * math.sin(T * 0.7), -6, arms=('R',), drop=36, yaw_off=6, amp=1.3, run=run * 0.9, lens=26)
         focus(1.3, 2.8)
-        return fxd2(23.6, glow=0.3, vein=1.0, grow=1.0, spark_n=4, arcs=0), ('R',), 23.6, 0
+        return fxd2(23.6, glow=0.1, vein=1.0, grow=1.0, spark_n=4, arcs=0), ('R',), 23.6, 0
     # ---------------- S06 stairwell -----------------------------------------------------------------------
     if shot in ('F06a', 'F06b'):
         LT['stair'].data.energy = 5.5; LT['stair'].location = (14.0, -8.7, 3.0); LT['stair_dn'].data.energy = 2.5
@@ -622,8 +654,9 @@ def fsetup(shot, f):
         fl = 0.6 + 0.4 * (1 if (int(T * 7.3) % 5) else 0) * (0.7 + 0.3 * math.sin(T * 13))
         c = TK([(157.4, dict(x=13.7, y=-9.25, yaw=118, pitch=-4)), (159.0, dict(x=13.75, y=-9.3, yaw=122, pitch=-5)), (163.4, dict(yaw=123, pitch=-6)),
                 (165.0, dict(yaw=121, pitch=-10)), (166.5, dict(yaw=126, pitch=-3)), (170.0, dict(x=13.75, y=-9.3, yaw=127, pitch=-2))])(T)
-        drop = 34 - 8 * ss(163.4, 164.2, T) * (1 - ss(165.1, 165.8, T))
-        arms_pov(T, 28.2 + 0.4 * math.sin(T * 0.4), (c['x'], c['y'], 1.62), c['yaw'], c['pitch'], drop=drop, amp=0.9, lens=28)
+        drop = 34 - 20 * ss(163.2, 164.0, T) * (1 - ss(165.2, 166.0, T))
+        ya, pa = look_at((c['x'], c['y'], 1.62), eye)
+        arms_pov(T, 28.2 + 0.4 * math.sin(T * 0.4), (c['x'], c['y'], 1.62), blend_yaw(ya, c['yaw'], 0.25), pa - 6 + (c['pitch'] + 4) * 0.6, drop=drop, amp=0.9, lens=28)
         focus((eye - CAM.matrix_world.translation).length, 2.4)
         return fxd2(28.2, glow=0.18 * fl, vein=0.75 * fl, grow=1.0, spark_n=3, arcs=1 if int(T * 3) % 5 == 0 else 0), ('R', 'L'), 28.2, 0
     if shot == 'F06b':   # slowly turns to the dark glass: his reflection, cyan light pouring from the eyes
@@ -728,15 +761,16 @@ def build_street_fx():
     MAT['flame'] = m; STATE['flames'] = []
     for k in range(3):
         fo = plane('flame%d' % k, -0.7, 0.7, 0, 1.6, m); camera_only(fo); STREET.append(fo)
-        fo.location = (-4.5 + 0.55 * (k - 1), 11.0 - 0.05 * k, ZS + 0.85); fo.rotation_euler = (0, 0, math.radians(8 * (k - 1)))
+        fo.location = (-4.3 + 0.55 * (k - 1), 10.2 - 0.05 * k, ZS + 1.05); fo.rotation_euler = (0, 0, math.radians(8 * (k - 1)))
         STATE['flames'].append(fo)
-    LT['fire'].data.energy = 1600.0
+    LT['fire'].location = (-3.8, 9.6, ZS + 2.4)
+    LT['fire'].data.energy = 450.0
     for s_ in SMOKE: s_.scale = (2.0, 2.0, 2.4)
     for L_ in LAMPS: L_.data.energy *= 6.0
 def street_fx(T):
     MAT['flame'].node_tree.nodes['FT'].outputs[0].default_value = T if 'FT' in MAT['flame'].node_tree.nodes else 0
     r = 0.8 + 0.2 * math.sin(T * 9.1) * math.sin(T * 5.3 + 1)
-    LT['fire'].data.energy = 1600.0 * r
+    LT['fire'].data.energy = 450.0 * r
     for k, s_ in enumerate(SMOKE):
         s_.location.z = ZS + 0.9 + k * 1.1 + 0.25 * ((T * 0.3 + k * 0.37) % 1.0)
 
@@ -766,11 +800,12 @@ _fsetup_core = fsetup
 def fsetup(shot, f):
     e, arms, tref, seed = _fsetup_core(shot, f)
     T = (f - 10000) / 24.0
-    e.setdefault('skin_col', (0.90, 0.84, 0.80)); e.setdefault('skin_col2', (0.84, 0.80, 0.80))
+    e.setdefault('skin_col', (0.86, 0.83, 0.82)); e.setdefault('skin_col2', (0.82, 0.80, 0.82))
     k = 0.85
-    if 145.5 <= T < 147.3: k = 0.3
+    if 145.5 <= T < 147.3: k = 0.55; e['skin_col'] = (0.7, 0.82, 1.0); e['skin_col2'] = (0.7, 0.8, 1.0)
     if shot in ('F06a', 'F06b'): k = 0.55
     e.setdefault('skin_k', k)
-    if shot in ('F05a', 'F05b', 'F05c'): e['glow_room'] = 0.35
+    if shot in ('F05a', 'F05b'): e['glow_room'] = 0.35
+    if shot == 'F05c': e['glow_room'] = 0.2
     _hide_lights()
     return e, arms, tref, seed
