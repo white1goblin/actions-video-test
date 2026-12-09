@@ -1,14 +1,1 @@
-{
- "bundle": "zombie-3am",
- "sha": "0f87a1b682ed17ba430f9059713e504b69ed5bbb",
- "assign": {
-  "ffnarutousa-glitch": "2000-2035",
-  "masterhp424-debug": "2036-2071",
-  "lordfate16-ship-it": "2200-2223",
-  "hiddensunshi-cpu": "8,2200-2247"
- },
- "shards": 20,
- "samp": 64,
- "rx": 1920,
- "ry": 1080
-}
+{"bundle":"idle","sha":"0f87a1b682ed17ba430f9059713e504b69ed5bbb","assign":{}}
