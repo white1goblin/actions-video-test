@@ -53,6 +53,14 @@ def load_char(name):
     col = bpy.data.collections[name]; sc.collection.children.link(col)
     rig = bpy.data.objects[name + '_Rig']; P.reset(rig)
     objs = [o for o in col.objects]
+    for o in objs:   # hair: MakeHuman 'diffuseIntensity' mix washed the tint out to grey -> feed the tinted texture straight in
+        if o.name.endswith('_Hair'):
+            for sl in o.material_slots:
+                nt = sl.material.node_tree; mx = nt.nodes.get('Mix'); pb = nt.nodes.get('Principled BSDF')
+                if mx and pb:
+                    nt.links.new(mx.outputs[2], pb.inputs['Base Color']); pb.inputs['Roughness'].default_value = 0.62
+                    if 'Specular IOR Level' in pb.inputs: pb.inputs['Specular IOR Level'].default_value = 0.18
+                    if 'Coat Weight' in pb.inputs: pb.inputs['Coat Weight'].default_value = 0.0
     for o in objs:
         if o.type == 'MESH':
             for m in o.modifiers:
@@ -263,8 +271,8 @@ def setup(shot, f):
         tl = (f - 1100) / 24.0 if shot == 'GTALK' else 0.55
         if 'girl' not in CH: need('girl')
         env_corridor(fluo=[0.0] * len(FLUO), red=1.0)
-        LT['sec_mon'].data.energy = 10.0; LT['sec_lamp'].data.energy = 9.0; LT['sec_lamp'].location = (7.5, -10.16, 2.15)
-        LT['sec_key'] = light('sec_key', 'AREA', (0.95, 0.95, 1.0), 30.0, loc=(7.2, -10.13, 1.95)); LT['sec_key'].data.size = 0.45; aim(LT['sec_key'], (0.35, -0.15, -0.35))
+        LT['sec_mon'].data.energy = 10.0; LT['sec_lamp'].data.energy = 3.5; LT['sec_lamp'].location = (7.5, -10.16, 2.15)
+        LT['sec_key'] = light('sec_key', 'AREA', (1.0, 0.93, 0.86), 17.0, loc=(7.2, -10.13, 1.95)); LT['sec_key'].data.size = 0.45; aim(LT['sec_key'], (0.35, -0.15, -0.35))
         MAT['monitor'].node_tree.nodes['Emission'].inputs['Strength'].default_value = 0.12
         talk = 0.0
         if shot == 'GTALK':   # "Hey! Hey! Over here!"
@@ -313,8 +321,9 @@ def setup(shot, f):
         bpy.data.objects['glass'].hide_render = True
         focus(18.0, 8.0)
         LT['window'].data.energy = 12.0; LT['city'].data.energy = 4.0; LT['moon'].data.energy = 3.5
-        for L_ in LAMPS: L_.data.energy *= 4.0
-        LT['fire'].data.energy = 600.0
+        for L_ in LAMPS: L_.data.energy *= 7.0
+        LT['fire'].data.energy = 900.0
+        for s_ in SMOKE: s_.scale = (1.6, 1.6, 1.6)
         sc.world.node_tree.nodes['Background'].inputs[0].default_value = (0.03, 0.04, 0.07, 1)
         m2 = light('moon2', 'SUN', (0.55, 0.66, 0.95), 1.2, 2.0); aim(m2, (0.25, 0.7, -0.65))
         return fxd(28.2, glow=0.0, spark_n=0, arcs=0), (), 28.2, 0
