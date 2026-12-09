@@ -296,6 +296,7 @@ def zwalk(n, start, dirv, T, T0, speed=1.0, extra=None):
     c = ZM.load(ZCLIP[n]); rig = CH[n][0]
     ZM.place(rig, c, start, dirv)
     ZM.pose_loop(rig, c, ZCLIP[n], max(0.0, (T - T0)) * speed, extra=(extra or []) + ZFING[n])
+SLIDE = {'zA_Rig': 0.25}
 def zfall(n, T, Tf, back_dir, dur=0.62):
     """procedural fall backwards from the blast (pivot at the feet), body ends on the floor"""
     rig = CH[n][0]; u = max(0.0, T - Tf)
@@ -304,7 +305,7 @@ def zfall(n, T, Tf, back_dir, dur=0.62):
     ang = math.radians(-84 * k + bounce)
     bd = Vector((back_dir[0], back_dir[1], 0)).normalized(); axis = Vector((0, 0, 1)).cross(bd).normalized()
     M0 = rig.matrix_world.copy(); piv = Vector((M0.translation.x, M0.translation.y, 0.05))
-    slide = bd * (0.55 * min(1.0, u / (dur + 0.25)))
+    slide = bd * (SLIDE.get(rig.name, 0.55) * min(1.0, u / (dur + 0.25)))
     rig.matrix_world = Matrix.Translation(piv + slide) @ Matrix.Rotation(-ang, 4, axis) @ Matrix.Translation(-piv) @ M0
     for b, ax, d in [('upperarm01.L', Y, 40 * k), ('upperarm01.R', Y, -45 * k), ('head', X, 25 * k), ('spine03', X, -12 * k)]: P.rot(rig, b, ax, d)
 def glow_e(**kw):
@@ -413,9 +414,9 @@ def fsetup(shot, f):
         TBc = 40.0
         set_door(-104 * ss(36.15, 36.45, T) + 6 * math.exp(-max(0, T - 36.45) * 6) * math.sin(max(0, T - 36.45) * 25) * (T > 36.45), -42 * (1 - ss(36.1, 36.3, T)))
         rig = CH['zA'][0]
-        zwalk('zA', (2.15, 1.42), (-1.0, -0.28), min(T, TBc), 36.25, speed=0.72, extra=[('head', X, -6)])
+        zwalk('zA', (2.15, 1.42), (-1.0, -0.28), min(T, TBc), 36.25, speed=0.95, extra=[('head', X, -6)])
         if T >= TBc: zfall('zA', T, TBc, (1.0, 0.28))
-        rec = ss(38.0, 38.5, T) * 0.28
+        rec = ss(38.0, 38.5, T) * 0.4
         pos = (0.32 - rec * 0.9, 0.92 - rec * 0.38, 1.6)
         tref = 20.6 + (T - 37.25) if T >= 37.25 else 20.6
         c = TK([(36.0, dict(yaw=-74, pitch=-12)), (36.2, dict(yaw=-64, pitch=-4)), (38.0, dict(yaw=-63, pitch=-3)), (40.0, dict(yaw=-63, pitch=-4)), (43.0, dict(yaw=-62, pitch=-14))])(T)
@@ -434,7 +435,7 @@ def fsetup(shot, f):
         if 'zAc' not in STATE:
             need('zA'); STATE['zAc'] = 1
         set_door(-104)
-        zwalk('zA', (2.15, 1.42), (-1.0, -0.28), 40.0, 36.25, speed=0.72, extra=[('head', X, -6)]); zfall('zA', 44.0, 40.0, (1.0, 0.28))
+        zwalk('zA', (2.15, 1.42), (-1.0, -0.28), 40.0, 36.25, speed=0.95, extra=[('head', X, -6)]); zfall('zA', 44.0, 40.0, (1.0, 0.28))
         if shot == 'F02d':
             tref = 25.8 + (T - 43.0) * 0.6
             pos = (0.07, 0.81, 1.6); c = TK([(43.0, dict(yaw=-62, pitch=-14)), (45.0, dict(yaw=-66, pitch=-30)), (50.0, dict(yaw=-68, pitch=-34))])(T)
@@ -503,7 +504,7 @@ def fsetup(shot, f):
     grig = CH['girl'][0] if 'girl' in CH else None
     if shot == 'F04a':   # enters the side corridor; turns to the security room; she rushes to the glass: "Hey! Hey! Over here!"
         no_arms()
-        c = TK([(85.0, dict(x=2.3, y=-8.6, yaw=150, pitch=-3)), (85.8, dict(x=2.7, y=-8.95, yaw=-95, pitch=-2)), (87.9, dict(x=5.2, y=-9.15, yaw=-92, pitch=-2)),
+        c = TK([(85.0, dict(x=2.55, y=-8.9, yaw=-75, pitch=-3)), (85.8, dict(x=2.8, y=-8.98, yaw=-92, pitch=-2)), (87.9, dict(x=5.2, y=-9.15, yaw=-92, pitch=-2)),
                 (88.45, dict(x=5.6, y=-9.2, yaw=-140, pitch=-3)), (88.7, dict(x=5.8, y=-9.22, yaw=-150, pitch=-3)), (91.5, dict(x=7.05, y=-9.4, yaw=-170, pitch=-2)),
                 (93.0, dict(x=7.3, y=-9.42, yaw=-178, pitch=-2))])(T)
         walk = ss(85.2, 85.7, T) * (1 - ss(88.0, 88.6, T)) + 0.6 * ss(89.2, 89.6, T) * (1 - ss(91.2, 91.8, T))
@@ -622,19 +623,19 @@ def fsetup(shot, f):
         return fxd2(5.0, glow=0.0, vein=0.6, spark_n=0, arcs=0), (), 5.0, 0
     if shot == 'F05e':   # she grabs his hand and runs to the stairwell; camera follows; roars behind
         cr = ZM.load('girl_run'); tl = (T - 153.8) * 0.95
-        ZM.place(grig, cr, (10.55, -9.05), (1, 0.02)); ZM.pose(grig, cr, tl, extra=list(GFING) + [('upperarm01.R', X, -50), ('upperarm01.R', Y, -20), ('lowerarm01.R', X, -15)])
+        ZM.place(grig, cr, (10.55, -9.05), (1, 0.02)); ZM.pose(grig, cr, tl, extra=list(GFING))
         bpy.context.view_layer.update()
         if 'p' not in PLAST: PLAST['p'] = plaster_fh(grig, bpy.data.objects['girl_Body'])
         girl_mouth(ff, scared=0.8); eye = eye_center('girl')
         for nm in ('st_d1', 'st_d2', 'st_d3', 'st_d4', 'st_glass', 'st_bar'):
             o = bpy.data.objects.get(nm)
-            if o: o.hide_render = T >= 155.4
+            if o: o.hide_render = True
         gx = grig.matrix_world @ grig.pose.bones['root'].head
         cx = min(12.3, max(9.9, gx.x - 1.05))
         run = ss(153.9, 154.3, T) * (1 - ss(155.8, 156.6, T))
-        arms_pov(T, 23.6, (cx, -9.12, 1.6), -90 + 3 * math.sin(T * 0.7), -6, arms=('R',), drop=36, yaw_off=6, amp=1.3, run=run * 0.9, lens=26)
+        no_arms(); cam_set(T, (cx, -9.12, 1.6), -90 + 3 * math.sin(T * 0.7), -6, amp=1.3, run=run * 0.9, lens=26)
         focus(1.3, 2.8)
-        return fxd2(23.6, glow=0.1, vein=1.0, grow=1.0, spark_n=4, arcs=0), ('R',), 23.6, 0
+        return fxd2(23.6, glow=0.0, vein=1.0, grow=1.0, spark_n=0, arcs=0), (), 23.6, 0
     # ---------------- S06 stairwell -----------------------------------------------------------------------
     if shot in ('F06a', 'F06b'):
         LT['stair'].data.energy = 5.5; LT['stair'].location = (14.0, -8.7, 3.0); LT['stair_dn'].data.energy = 2.5
@@ -746,7 +747,7 @@ def build_street_fx():
             L_.rotation_euler = (0, math.radians(-90 - 8), 0); L_.data.spot_size = math.radians(55); STREET_LIGHTS.append(L_)
     # flame: emissive noise cards at the burning car (car1), always facing the window
     m = bpy.data.materials.new('flame'); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
-    tc = node(nt, 'ShaderNodeTexCoord'); x, y, z = sep(nt, tc.outputs['UV'])
+    tc = node(nt, 'ShaderNodeTexCoord'); x, y, z = sep(nt, tc.outputs['Generated'])
     T_ = val(nt, 'FT', 0.0)
     nz = node(nt, 'ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 4.0; nz.inputs['Detail'].default_value = 8
     link(nt, comb(nt, mth(nt, 'MULTIPLY', x, 2.0), mth(nt, 'SUBTRACT', mth(nt, 'MULTIPLY', z, 1.5), mth(nt, 'MULTIPLY', T_, 1.6)), mth(nt, 'MULTIPLY', T_, 0.3)), nz.inputs['Vector'])
@@ -755,7 +756,7 @@ def build_street_fx():
     a = mth(nt, 'MULTIPLY', mth(nt, 'ADD', shape, mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', nz.outputs['Fac'], 0.5), 1.6)), 2.5, clamp=True)
     ramp = node(nt, 'ShaderNodeValToRGB'); ramp.color_ramp.elements[0].color = (0.9, 0.18, 0.02, 1); ramp.color_ramp.elements[1].color = (1.0, 0.75, 0.3, 1)
     link(nt, a, ramp.inputs[0])
-    em = node(nt, 'ShaderNodeEmission'); link(nt, ramp.outputs[0], em.inputs['Color']); link(nt, mth(nt, 'MULTIPLY', a, 30.0), em.inputs['Strength'])
+    em = node(nt, 'ShaderNodeEmission'); link(nt, ramp.outputs[0], em.inputs['Color']); link(nt, mth(nt, 'MULTIPLY', a, 10.0), em.inputs['Strength'])
     tr = node(nt, 'ShaderNodeBsdfTransparent'); mx = node(nt, 'ShaderNodeMixShader'); o_ = node(nt, 'ShaderNodeOutputMaterial')
     link(nt, a, mx.inputs[0]); link(nt, tr.outputs[0], mx.inputs[1]); link(nt, em.outputs[0], mx.inputs[2]); link(nt, mx.outputs[0], o_.inputs['Surface'])
     MAT['flame'] = m; STATE['flames'] = []
@@ -796,6 +797,16 @@ def _hide_lights():
     if L_ is not None:
         try: L_.visible_camera = False; L_.visible_glossy = False
         except Exception: pass
+def _red_link():
+    if STATE.get('redlink'): return
+    rx = bpy.data.collections.get('rx_room')
+    if rx is None: return
+    for o in bpy.data.objects:
+        if o.type == 'MESH' and o.name.split('_')[0] in ('girl', 'zA', 'zB', 'zC') and o.name not in rx.objects:
+            try: rx.objects.link(o)
+            except RuntimeError: pass
+    for g, L_ in RED: L_.light_linking.receiver_collection = rx
+    STATE['redlink'] = 1
 _fsetup_core = fsetup
 def fsetup(shot, f):
     e, arms, tref, seed = _fsetup_core(shot, f)
@@ -807,5 +818,5 @@ def fsetup(shot, f):
     e.setdefault('skin_k', k)
     if shot in ('F05a', 'F05b'): e['glow_room'] = 0.35
     if shot == 'F05c': e['glow_room'] = 0.2
-    _hide_lights()
+    _hide_lights(); _red_link()
     return e, arms, tref, seed
