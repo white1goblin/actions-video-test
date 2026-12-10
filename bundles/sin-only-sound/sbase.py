@@ -558,6 +558,14 @@ def phone_light(energy):
     global PHONE_LIGHT
     if PHONE_LIGHT is None:
         PHONE_LIGHT = light('phone_glow', 'AREA', (0.62, 0.72, 1.0), 0.0); PHONE_LIGHT.data.size = 0.09; PHONE_LIGHT.data.size_y = 0.15; PHONE_LIGHT.data.shape = 'RECTANGLE'
+        # her own hand/fingers are lit by the screen emission only: a 1 cm-away area light blew the nails out to white
+        ex = bpy.data.collections.new('phone_glow_excl')
+        for s_ in 'RL':
+            ex.objects.link(HMESH[s_])
+        PHONE_LIGHT.light_linking.receiver_collection = ex
+        for s_ in 'RL':
+            try: ex.collection_objects[HMESH[s_].name].light_linking.link_state = 'EXCLUDE'
+            except Exception as e_: print('Error: light link', e_, flush=True)
     if PHONE is not None:   # faces away from the screen (lights her hand / face / the room, not the phone itself)
         PHONE_LIGHT.matrix_world = PHONE.matrix_world @ Matrix.Translation((0, 0, 0.03)) @ Matrix.Rotation(math.pi, 4, 'X')
     PHONE_LIGHT.data.energy = energy

@@ -202,7 +202,7 @@ def _s01(st):
 @reg_frame('s01')
 def _f01(sid, T, st):
     laundry_lights()
-    look = Look([(0.0, -8.0, 0.0), (4.6, -12.0, -1.0, 0.9)])
+    look = Look([(0.0, -8.0, 6.0), (4.6, -12.0, 5.0, 0.9)])
     Cm = cam_pose(T, L_EYE, look(T), amp=0.6, hold=1.0, lens=20.0)
     Bm = body_at(L_EYE, -6.0, 8)
     pose_arm('R', st['arm'](T), Bm); hide_arm('L')
@@ -705,7 +705,7 @@ def _f13(sid, T, st):
     ang = -14 * M.ss(1.3, 2.2, T) - 16 * M.ss(3.8, 5.0, T)
     door.rotation_euler = (0, 0, math.radians(ang))
     eye = st['eye'] + Vector((0.08, 0.06, 0)) * M.ss(4.6, 5.8, T)
-    look = Look([(0.0, -4.0, -34.0), (2.4, -6.0, -24.0, 0.6), (4.8, -14.0, -10.0, 0.7)])
+    look = Look([(0.0, -4.0, -34.0), (2.4, -6.0, -31.0, 0.6), (4.8, -14.0, -10.0, 0.7)])
     Cm = cam_pose(T, eye, look(T), amp=0.8, hold=M.ss(2.2, 2.3, T) * (1 - M.ss(3.6, 3.7, T)), lens=24.0)
     Bm = body_at(eye, -8.0, 4)
     bpy.context.view_layer.update()
@@ -868,12 +868,12 @@ def _f19(sid, T, st):
     else:
         t = T - 2.0
         # run: through the stair door (x=0, y~0.5) then west along the corridor to the open laundry door
-        path = [Vector((1.0, 0.6, F5 + 1.6)), Vector((-0.6, 0.55, F5 + 1.6)), Vector((-8.2, 0.75, F5 + 1.6))]
+        path = [Vector((1.0, 0.6, F5 + 1.6)), Vector((-0.6, 0.55, F5 + 1.6)), Vector((-8.95, 0.7, F5 + 1.6))]
         sp = 4.0; s = t * sp
         l1 = (path[1] - path[0]).length
         if s < l1: pos = path[0] + (path[1] - path[0]) * (s / l1)
         else: pos = path[1] + (path[2] - path[1]).normalized() * min(s - l1, (path[2] - path[1]).length)
-        yw = 90.0 + 8 * math.sin(t * 2) - 75.0 * M.ss(2.6, 3.4, t)
+        yw = 90.0 + 8 * math.sin(t * 2) * (1 - M.ss(2.6, 3.4, t)) - 90.0 * M.ss(2.6, 3.4, t)
         bb = bob('girl_run', t, 1.0, 1.0, rot=1.2)
         Cm = cam_pose(T, pos, (yw, -4.0), amp=1.6, run=1.0, bob=bb, lens=22.0)
         focus(4.0, 3.5)

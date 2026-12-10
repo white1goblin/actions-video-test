@@ -154,12 +154,42 @@ def girl_materials(tag='girl', blood_sock=False):
         link(nt, rr.outputs[0], pb.inputs['Roughness'])
         sb = np.clip(1 - np.sqrt(((V[:, 0] + 0.1) / 0.05) ** 2 + ((V[:, 1] + 0.1) / 0.07) ** 2 + ((V[:, 2] - 0.06) / 0.05) ** 2), 0, 1) * (V[:, 0] < 0)
         set_vcol(b, 'sockblood', np.clip(sb * 2.5, 0, 1))
+    # socks: the real foot faces are masked out and replaced by smooth closed sock shells (convex hull of each foot in
+    # rest pose, subdivided) skinned rigidly to the foot bones. Laplacian smoothing of the toes gave spiky black 'crowns'.
     vg = b.vertex_groups.new(name='sockvg'); vg.add([int(i) for i in np.nonzero(infoot)[0]], 1.0, 'REPLACE')
-    sm = b.modifiers.new('socksmooth', 'SMOOTH'); sm.vertex_group = 'sockvg'; sm.factor = 1.0; sm.iterations = 45
-    bpy.context.view_layer.objects.active = b
-    while b.modifiers.find('socksmooth') > 1:
-        try: bpy.ops.object.modifier_move_up(modifier='socksmooth')
-        except Exception: break
+    mk = b.modifiers.new('sockmask', 'MASK'); mk.vertex_group = 'sockvg'; mk.invert_vertex_group = True
+    amod = next((m for m in b.modifiers if m.type == 'ARMATURE'), None)
+    import bmesh
+    gname = {g.index: g.name for g in b.vertex_groups}
+    side = np.zeros(len(V))
+    for v in b.data.vertices:
+        for g in v.groups:
+            n = gname.get(g.group, '')
+            if n.endswith('.L'): side[v.index] += g.weight
+            elif n.endswith('.R'): side[v.index] -= g.weight
+    d.setdefault('socks', [])
+    for sd, sel in (('L', infoot & (side > 0)), ('R', infoot & (side < 0))):
+        P_ = V[sel]
+        if len(P_) < 8: continue
+        bm = bmesh.new()
+        for q in P_: bm.verts.new(tuple(q))
+        res = bmesh.ops.convex_hull(bm, input=list(bm.verts))
+        junk = [e for e in res.get('geom_interior', []) + res.get('geom_unused', []) if isinstance(e, bmesh.types.BMVert)]
+        if junk: bmesh.ops.delete(bm, geom=junk, context='VERTS')
+        me = bpy.data.meshes.new('%s_sock%s' % (tag, sd)); bm.to_mesh(me); bm.free()
+        me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
+        so = bpy.data.objects.new('%s_sock%s' % (tag, sd), me); (d['col'] if d.get('col') else sc.collection).objects.link(so)
+        so.parent = b.parent; so.matrix_parent_inverse = b.matrix_parent_inverse.copy(); so.matrix_basis = b.matrix_basis.copy()
+        g = so.vertex_groups.new(name='foot.' + sd); g.add(list(range(len(me.vertices))), 1.0, 'REPLACE')
+        if amod is not None:
+            am = so.modifiers.new('arm', 'ARMATURE'); am.object = amod.object
+        sub = so.modifiers.new('sub', 'SUBSURF'); sub.levels = 1; sub.render_levels = 2
+        me.materials.append(sock)
+        if blood_sock:
+            Vs = rest_V(so)
+            sbs = np.clip(1 - np.sqrt(((Vs[:, 0] + 0.1) / 0.05) ** 2 + ((Vs[:, 1] + 0.1) / 0.07) ** 2 + ((Vs[:, 2] - 0.06) / 0.05) ** 2), 0, 1) * (Vs[:, 0] < 0)
+            set_vcol(so, 'sockblood', np.clip(sbs * 2.5, 0, 1))
+        d['socks'].append(so)
     b.data.materials.append(sock); si = len(b.data.materials) - 1
     for p in b.data.polygons:
         if all(infoot[i] for i in p.vertices): p.material_index = si
