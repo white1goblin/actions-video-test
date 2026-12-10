@@ -154,6 +154,12 @@ def girl_materials(tag='girl', blood_sock=False):
         link(nt, rr.outputs[0], pb.inputs['Roughness'])
         sb = np.clip(1 - np.sqrt(((V[:, 0] + 0.09) / 0.05) ** 2 + ((V[:, 1] + 0.06) / 0.06) ** 2 + ((V[:, 2] - 0.01) / 0.05) ** 2), 0, 1) * (V[:, 0] < 0)
         set_vcol(b, 'sockblood', np.clip(sb * 2.5, 0, 1))
+    vg = b.vertex_groups.new(name='sockvg'); vg.add([int(i) for i in np.nonzero(infoot)[0]], 1.0, 'REPLACE')
+    sm = b.modifiers.new('socksmooth', 'SMOOTH'); sm.vertex_group = 'sockvg'; sm.factor = 0.9; sm.iterations = 12
+    bpy.context.view_layer.objects.active = b
+    while b.modifiers.find('socksmooth') > 1:
+        try: bpy.ops.object.modifier_move_up(modifier='socksmooth')
+        except Exception: break
     b.data.materials.append(sock); si = len(b.data.materials) - 1
     for p in b.data.polygons:
         if all(infoot[i] for i in p.vertices): p.material_index = si
@@ -171,7 +177,7 @@ def girl_materials(tag='girl', blood_sock=False):
         m = o.material_slots[0].material; nt = m.node_tree; nt.nodes.clear()
         pb = node(nt, 'ShaderNodeBsdfPrincipled'); out = node(nt, 'ShaderNodeOutputMaterial'); link(nt, pb.outputs[0], out.inputs[0])
         tpm = attr(nt, 'top'); rco = restco(nt, o)
-        sweater = ramp(nt, noise(nt, rco, 6.0, 6), [(0.3, lin('#2f2f32')), (0.8, lin('#28282b'))])
+        sweater = ramp(nt, noise(nt, rco, 6.0, 6), [(0.3, lin('#262629')), (0.8, lin('#202023'))])
         trou = ramp(nt, noise(nt, rco, 4.0, 6), [(0.3, lin('#121214')), (0.8, lin('#1b1b1e'))])
         link(nt, mixc(nt, tpm, trou, sweater), pb.inputs['Base Color'])
         link(nt, mixc(nt, tpm, (0.55, 0.55, 0.55), (0.93, 0.93, 0.93)), pb.inputs['Roughness'])
@@ -320,7 +326,7 @@ def smooth_path(pts, n=40):
 ZV = {
     'Z1': dict(base='boy', skin=(0.66, 0.68, 0.64), top='tee', top_c=('#7d8790', '#6a737c'), bot='plaid', bot_c=('#5a1e22', '#1f1d22', '#8a7a62'), split=0.98, bite=[(0.17, 0.02, 1.30)], age=0),
     'Z2': dict(base='zA', skin=(0.62, 0.66, 0.60), top='stripes', top_c=('#9fb4c8', '#2e4a6e'), bot='stripes', bot_c=('#9fb4c8', '#2e4a6e'), split=0.95, bite=[(-0.10, 0.0, 1.45)], age=0),
-    'Z3': dict(base='zB', skin=(0.70, 0.70, 0.67), top='solid', top_c=('#c7a2a6', '#b58e93'), bot='solid', bot_c=('#5d5f63', '#4d4f53'), split=0.95, bite=[(0.0, 0.05, 1.33)], age=0),
+    'Z3': dict(base='zB', skin=(0.70, 0.70, 0.67), top='solid', top_c=('#6d7466', '#5b6155'), bot='solid', bot_c=('#3d3f43', '#2f3135'), split=0.95, bite=[(0.0, 0.05, 1.33)], age=0),
     'Z4': dict(base='zC', skin=(0.58, 0.62, 0.55), top='keep', top_c=None, bot='keep', bot_c=None, split=1.0, bite=[(0.2, 0.0, 1.42)], age=0),
     'Z5': dict(base='zA', skin=(0.66, 0.64, 0.56), top='plaid', top_c=('#4a1218', '#161518', '#6d5f4c'), bot='plaid', bot_c=('#4a1218', '#161518', '#6d5f4c'), split=0.95, bite=[(-0.17, -0.02, 1.25), (0.06, -0.04, 1.5)], age=1),
 }

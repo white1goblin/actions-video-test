@@ -499,7 +499,7 @@ def pose_arm(s, p, Bm):
     return ARM[s].matrix_world @ ARM[s].pose.bones['hand'].matrix
 def hand_m(s):
     return ARM[s].matrix_world @ ARM[s].pose.bones['hand'].matrix
-def palm_point(s, off=(0.0, 0.05, 0.022)):
+def palm_point(s, off=(0.0, 0.05, -0.022)):
     return hand_m(s) @ Vector(off)
 def solve_hand(s, p, Bm, local_axis, world_dir, keys=('tw', 'fl', 'dv'), rng=((-90, 100), (-50, 60), (-25, 25)), steps=(13, 9, 5)):
     """grid search tw/fl/dv so the hand-bone local axis points along world_dir. returns updated p"""
@@ -529,7 +529,7 @@ def phone_screen_mat():
     ON = val(nt, 'SCREEN_ON', 0.0)
     tx = node(nt, 'ShaderNodeTexImage'); tx.name = 'SCREEN_IMG'; link(nt, texco(nt, 'UV'), tx.inputs[0])
     em = node(nt, 'ShaderNodeEmission'); link(nt, tx.outputs['Color'], em.inputs['Color']); link(nt, mth(nt, 'MULTIPLY', ON, 0.42), em.inputs['Strength'])
-    gl = node(nt, 'ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0.03; gl.inputs['Color'].default_value = (0.45, 0.45, 0.47, 1)
+    gl = node(nt, 'ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0.03; gl.inputs['Color'].default_value = (0.3, 0.3, 0.32, 1)
     df = node(nt, 'ShaderNodeBsdfDiffuse'); df.inputs['Color'].default_value = (0.004, 0.004, 0.005, 1)
     fr = node(nt, 'ShaderNodeFresnel'); fr.inputs['IOR'].default_value = 1.52
     f = mth(nt, 'ADD', mth(nt, 'MULTIPLY', fr.outputs[0], 0.85), 0.11, clamp=True)

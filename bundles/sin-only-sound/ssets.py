@@ -274,10 +274,14 @@ def build_entry():
     box('e_bench', -0.58, -0.2, -2.35, -1.75, 0.0, 0.45, MAT['wooddoor'], 0.008)
     box('e_rug', -0.4, 0.4, -1.2, -0.3, 0.0, 0.008, MAT['fabric_grey'], 0.004)
     # kitchen counter on the east wall, sink, tap (dripping), window above
-    box('e_counter', 1.78, 2.4, -2.5, -0.55, 0, 0.88, pbr('cab', base=lin('#d9d5cb'), rough=0.5, spec=0.4), 0.006)
-    box('e_ctop', 1.75, 2.42, -2.52, -0.52, 0.88, 0.92, pbr('ctop', base_fn=grime(lin('#5b5b58'), lin('#484846'), 8, 0.3, 0.8), rough=0.3, spec=0.5), 0.004)
-    box('e_sink', 1.85, 2.3, -1.5, -1.0, 0.74, 0.921, MAT['steel'], 0.01)
-    box('e_sink_in', 1.88, 2.27, -1.47, -1.03, 0.75, 0.93, pbr('sinkin', base=(0.35, 0.36, 0.37), rough=0.35, metal=1.0), 0.02)
+    box('e_counter', 1.78, 2.4, -2.5, -0.55, 0, 0.73, pbr('cab', base=lin('#d9d5cb'), rough=0.5, spec=0.4), 0.006)
+    ct = pbr('ctop', base_fn=grime(lin('#5b5b58'), lin('#484846'), 8, 0.3, 0.8), rough=0.3, spec=0.5)
+    box('e_ctop1', 1.75, 2.42, -2.52, -1.49, 0.88, 0.92, ct, 0.004); box('e_ctop2', 1.75, 2.42, -1.01, -0.52, 0.88, 0.92, ct, 0.004)
+    box('e_ctop3', 1.75, 1.86, -1.49, -1.01, 0.88, 0.92, ct, 0.004); box('e_ctop4', 2.29, 2.42, -1.49, -1.01, 0.88, 0.92, ct, 0.004)
+    si = pbr('sinkin', base=(0.35, 0.36, 0.37), rough=0.35, metal=1.0)
+    box('e_sink_b', 1.88, 2.27, -1.47, -1.03, 0.74, 0.75, si, 0.005)
+    for k, (a, b_, c, d) in enumerate(((1.86, 1.88, -1.49, -1.01), (2.27, 2.29, -1.49, -1.01), (1.86, 2.29, -1.49, -1.47), (1.86, 2.29, -1.03, -1.01))):
+        box('e_sink_w%d' % k, a, b_, c, d, 0.74, 0.925, si, 0.003)
     tube('e_tap', [(2.36, -1.25, 0.92), (2.36, -1.25, 1.18), (2.29, -1.25, 1.24), (2.17, -1.25, 1.22), (2.14, -1.25, 1.17)], 0.013, MAT['steel'], 14)
     S['TAP_TIP'] = Vector((2.14, -1.25, 1.155)); S['SINK_BOTTOM'] = Vector((2.12, -1.25, 0.76))
     cyl('e_taph', 0.02, 0.05, MAT['steel'], 14, (2.36, -1.36, 0.95))
@@ -401,12 +405,12 @@ def barricade(z):
     """dresser + chairs + mattress jammed into flight A of level z (the way up to floor 6)"""
     mats()
     wd = pbr('dresser', base_fn=wood(lin('#5a3f2c'), lin('#46301f'), 2.0), rough=0.55, spec=0.4)
-    d = box('bar_dresser', 0.1, 1.2, 1.5, 2.0, z + 3 * STEP_R, z + 3 * STEP_R + 0.95, wd, 0.01); d.rotation_euler = (math.radians(-12), 0, math.radians(6))
+    d = box('bar_dresser', 0.12, 1.18, 1.25, 1.75, z + 2 * STEP_R, z + 2 * STEP_R + 1.05, wd, 0.01); d.rotation_euler = (math.radians(-4), 0, math.radians(3))
     for k in range(3):
         box('bar_drw%d' % k, 0.15, 1.15, 1.49, 1.5, z + 3 * STEP_R + 0.1 + k * 0.28, z + 3 * STEP_R + 0.33 + k * 0.28, wd, 0.004).parent = d
-    mt = box('bar_mattress', 0.15, 1.15, 2.55, 2.75, z + 1.2, z + 2.6, pbr('mattress', base_fn=grime(lin('#cfc9bd'), lin('#a8a092'), 4, 0.3, 0.8), rough=0.95, sheen=0.5), 0.05)
-    mt.rotation_euler = (math.radians(18), 0, 0); displace(mt, 0.02, 0.3, 2)
-    for k, (x, y, zz, r) in enumerate(((0.5, 2.6, z + 1.5, 30), (0.9, 1.3, z + 2.3, -50))):
+    mt = box('bar_mattress', 0.15, 1.15, 1.95, 2.12, z + 0.6, z + 2.4, pbr('mattress', base_fn=grime(lin('#cfc9bd'), lin('#a8a092'), 4, 0.3, 0.8), rough=0.95, sheen=0.5), 0.05)
+    mt.rotation_euler = (math.radians(-24), 0, math.radians(4)); displace(mt, 0.02, 0.3, 2)
+    for k, (x, y, zz, r) in enumerate(((0.45, 1.55, z + 1.42, 30), (0.95, 1.7, z + 1.5, -50))):
         c = bpy.data.objects.new('bar_chair%d' % k, None); sc.collection.objects.link(c); c.location = (x, y, zz); c.rotation_euler = (math.radians(70 + 20 * k), math.radians(r), 0)
         box('bar_seat%d' % k, -0.22, 0.22, -0.22, 0.22, 0.42, 0.46, wd, 0.004).parent = c
         box('bar_back%d' % k, -0.22, 0.22, 0.19, 0.22, 0.46, 0.92, wd, 0.004).parent = c

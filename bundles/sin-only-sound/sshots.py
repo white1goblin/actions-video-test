@@ -84,7 +84,7 @@ def score_axes(s, axes):
     Mh = hand_m(s).to_3x3(); tot = 0.0
     for la, wd, w in axes: tot += w * (Mh @ Vector(la)).normalized().dot(Vector(wd).normalized())
     return tot
-def solve_pose(s, Bm, palm_w, axes, base=None, palm_off=(0.0, 0.05, 0.022), iters=4):
+def solve_pose(s, Bm, palm_w, axes, base=None, palm_off=(0.0, 0.05, -0.022), iters=4):
     """find arm params whose palm point lands on palm_w with hand axes aligned (list of (local_axis, world_dir, weight))"""
     p = dict(DEF_P); p.update(base or {})
     import itertools
@@ -190,8 +190,8 @@ def hand_over_mouth(st, Bm, Cm, s='R'):
     """palm over mouth + nose: palm faces her face, fingers point across to the left"""
     fwd = cam_axis(Cm, (0, 0, -1)); right = cam_axis(Cm, (1, 0, 0)); up = cam_axis(Cm, (0, 1, 0))
     palm = Cm.translation + fwd * 0.07 - up * 0.075 + right * 0.01
-    axes = [((0, 0, 1), -fwd + up * 0.1, 1.0), ((0, 1, 0), -right * (1 if s == 'R' else -1) + up * 0.25, 0.7)]
-    return solve_pose(s, Bm, palm, axes, base=dict(wx=0.05, wy=0.18, wz=0.0, **FLAT), palm_off=(0.0, 0.045, 0.02))
+    axes = [((0, 0, -1), -fwd + up * 0.1, 1.0), ((0, 1, 0), -right * (1 if s == 'R' else -1) + up * 0.25, 0.7)]
+    return solve_pose(s, Bm, palm, axes, base=dict(wx=0.05, wy=0.18, wz=0.0, **FLAT), palm_off=(0.0, 0.045, -0.02))
 
 @reg_setup('s01')
 def _s01(st):
@@ -207,7 +207,7 @@ def _f01(sid, T, st):
     Bm = body_at(L_EYE, -6.0, 8)
     pose_arm('R', st['arm'](T), Bm); hide_arm('L')
     C.girl_pov_body(sit_knees_up(), Cm, -6.0)
-    focus(0.085 + 0.01 * math.sin(T * 0.7), 2.8)
+    focus((palm_point('R') - Cm.translation).length, 2.8)
     return {}
 
 @reg_setup('s02')
@@ -261,14 +261,14 @@ def _s03(st):
     C.girl_pov_body(sit_knees_up(), Cm0, -6.0)
     rig = C.CH['girl']['rig']; ul = rig.pose.bones['upperleg01.R']
     hip = rig.matrix_world @ ul.head; knee = rig.matrix_world @ ul.tail
-    pk = hip + (knee - hip) * 0.35 + Vector((0, 0, 0.075))
+    pk = hip + (knee - hip) * 0.72 + Vector((0, 0, 0.07))
     st['pocket'] = pk
     ph = boxc('pocket_phone', (0, 0, 0), (0.075, 0.14, 0.018), MAT['knit'] if False else pbr('pocketbulge', base=lin('#141416'), rough=0.9, sheen=0.4), 0.008)
     ph.rotation_mode = 'QUATERNION'; ph.rotation_quaternion = (knee - hip).to_track_quat('Y', 'Z'); ph.location = pk; st['bulge'] = ph
     gl = boxc('pocket_glow', (0, 0, 0), (0.06, 0.004, 0.004), emit_mat('pglow', (0.6, 0.7, 1.0), 0.0), 0); gl.parent = ph; gl.location = (0, 0.07, 0.0)
     st['glow'] = gl
     Cm1 = yaw_pitch_matrix(L_EYE, -20.0, -58.0)
-    pp = solve_pose('R', Bm, pk + Vector((0, 0, 0.02)), [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), knee - hip, 0.5)], base=dict(wx=0.15, wy=0.25, wz=-0.35, **FLAT))
+    pp = solve_pose('R', Bm, pk + Vector((0, 0, 0.02)), [((0, 0, -1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), knee - hip, 0.5)], base=dict(wx=0.15, wy=0.25, wz=-0.35, **FLAT))
     st['arm'] = ArmTrack([(0.0, dict(pm, **FLAT)), (1.0, dict(pm, **FLAT)), (1.7, dict(pp, **dict(FLAT, ci=0.2, cm=0.2))), (4.0, dict(pp, **dict(FLAT, ci=0.25, cm=0.25)))], 'R', tremor=1.8)
 @reg_frame('s03')
 def _f03(sid, T, st):
@@ -294,7 +294,7 @@ def _s20(st):
 @reg_frame('s20')
 def _f20(sid, T, st):
     laundry_lights()
-    look = Look([(0.0, -8.0, 0.0), (2.4, -14.0, -62.0, 0.8)])
+    look = Look([(0.0, -8.0, 0.0), (2.4, -8.0, -70.0, 0.8)])
     Cm = cam_pose(T, L_EYE, look(T), amp=1.2, hold=0.4, lens=20.0)
     Bm = body_at(L_EYE, -6.0, 8)
     pose_arm('R', st['arm'](T), Bm); hide_arm('L')
@@ -313,7 +313,7 @@ def phone_in_hand_setup(st, s, Bm, Cm, dist=0.3, dx=0.0, dy=-0.05, tilt=8.0, key
     Pm = Matrix((xax, yax, n)).transposed().to_4x4(); Pm.translation = c
     across = -xax if s == 'R' else xax
     palm = c - n * 0.028 - across * 0.018 - yax * 0.025
-    p = solve_pose(s, Bm, palm, [((0, 0, 1), n, 1.0), ((0, 1, 0), across + yax * 0.35, 0.8)], base=dict(wx=0.08, wy=0.28, wz=-0.1, **HOLDPH))
+    p = solve_pose(s, Bm, palm, [((0, 0, -1), n, 1.0), ((0, 1, 0), across + yax * 0.35, 0.8)], base=dict(wx=0.08, wy=0.28, wz=-0.1, **HOLDPH))
     off = hand_m(s).inverted() @ Pm
     st[keyname] = p; st[keyname + '_off'] = off
     return p, off
@@ -332,8 +332,8 @@ def _s21(st):
 def _f21(sid, T, st):
     laundry_lights()
     # zombie feet standing in the room (they followed her in): Z1 near the hall door, Z2 by the washers
-    C.place('Z1', -0.55, 0.55, (0.3, -1), C.ztremor(T, 21, 0.8, jerk=[(2.7, 18, 0, 0.15)]) + P.hunch(0.6))
-    C.place('Z2', 0.9, 1.1, (-0.5, -0.9), C.ztremor(T, 41, 0.8) + P.hunch(0.8))
+    C.place('Z1', -0.55, 0.55, (0.3, -1), C.ztremor(T, 21, 1.0, jerk=[(2.7, 18, 0, 0.15)]) + P.hunch(1.1) + [('head', Y, 14)])
+    C.place('Z2', 0.9, 1.1, (-0.5, -0.9), C.ztremor(T, 41, 1.0) + P.hunch(1.2) + [('head', Y, -12)])
     look = Look([(0.0, -4.0, -30.0), (1.8, -24.0, -2.0, 0.55), (3.6, 8.0, -10.0, 0.6), (5.1, -4.0, -30.0, 0.5)])
     Cm = cam_pose(T, L_EYE, look(T), amp=1.0, hold=0.8, lens=20.0)
     Bm = body_at(L_EYE, -6.0, 8)
@@ -356,7 +356,7 @@ def _s22(st):
     # phone set down on the tiles in front of her, then pushed toward the hallway door
     Cm2 = yaw_pitch_matrix(L_EYE + Vector((0, 0.15, -0.12)), -10.0, -48.0); Bm2 = body_at(L_EYE + Vector((0, 0.15, -0.12)), -10.0, 35)
     floor_pt = Vector((-0.05, -0.55, 0.012))
-    pd = solve_pose('L', Bm2, floor_pt + Vector((0, 0, 0.02)), [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((-0.25, 1, 0)), 0.6)], base=dict(wx=0.1, wy=0.4, wz=-0.4, **FLAT))
+    pd = solve_pose('L', Bm2, floor_pt + Vector((0, 0, 0.02)), [((0, 0, -1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((-0.25, 1, 0)), 0.6)], base=dict(wx=0.1, wy=0.4, wz=-0.4, **FLAT))
     st['arm'] = ArmTrack([(0.0, dict(p, **HOLDPH)), (0.9, dict(p, **HOLDPH)), (1.5, dict(pd, **FLAT)), (1.75, dict(pd, wy=pd['wy'] + 0.07, **FLAT)), (2.6, dict(pd, wz=pd['wz'] + 0.15, wy=pd['wy'] - 0.05, **RELAX))], 'L', tremor=2.6)
     st['floor_pt'] = floor_pt
     phone_image('tex/phone_mom.png')
@@ -381,8 +381,8 @@ def _f22(sid, T, st):
     # zombies snap toward the sound and lurch after it
     tz = max(0.0, T - 2.0)
     if T < 2.0:
-        C.place('Z1', -0.55, 0.55, (0.3, -1), C.ztremor(T, 21, 0.8) + P.hunch(0.6))
-        C.place('Z2', 0.9, 1.1, (-0.5, -0.9), C.ztremor(T, 41, 0.8) + P.hunch(0.8))
+        C.place('Z1', -0.55, 0.55, (0.3, -1), C.ztremor(T, 21, 1.0) + P.hunch(1.1) + [('head', Y, 14)])
+        C.place('Z2', 0.9, 1.1, (-0.5, -0.9), C.ztremor(T, 41, 1.0) + P.hunch(1.2) + [('head', Y, -12)])
     else:
         walk_path('Z1', [(-0.55, 0.55), (-0.85, 2.4), (-1.6, 4.0)], tz, 1.25)
         walk_path('Z2', [(0.9, 1.1), (-0.6, 2.2), (-1.0, 4.0)], max(0.0, tz - 0.35), 1.3)
@@ -410,7 +410,7 @@ def _f23(sid, T, st):
         st['p0'] = {}
         for s_, sg in (('R', 1), ('L', -1)):
             palm = pos + fh * 0.5 + side * sg * 0.17; palm.z = 0.02
-            st['p0'][s_] = solve_pose(s_, Bm, palm, [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), fh, 0.7)], base=dict(wx=0.18, wy=0.35, wz=-0.4, **FLAT))
+            st['p0'][s_] = solve_pose(s_, Bm, palm, [((0, 0, -1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), fh, 0.7)], base=dict(wx=0.18, wy=0.35, wz=-0.4, **FLAT))
     for s_, sg, ph in (('R', 1, 0.0), ('L', -1, 0.5)):
         c = (cyc + ph) % 1.0
         # stance (palm planted, body slides over it) for 70 %, swing forward for 30 %
@@ -425,16 +425,16 @@ def _f23(sid, T, st):
     return {}
 
 # ------------------------------------------------------------------ BEDROOM: scene 2
-B_EYE4 = Vector((-0.7, 0.85, 1.02))
+B_EYE4 = Vector((-0.45, 1.08, 1.0))
 @reg_setup('s04')
 def _s04(st):
     build_phone(); phone_image('tex/phone_alert.png')
     SB.PHONE.matrix_world = S['PHONE_REST'] @ Matrix.Translation((0, 0, PH_D / 2))
     d = (S['PHONE_REST'].translation - B_EYE4); yw = yaw_of(d); pt = pitch_of(d)
     st['yaw'] = yw; st['pitch'] = pt
-    Bm = body_at(B_EYE4, yw, 5)
+    Bm = body_at(B_EYE4, yw, 25)
     ph = S['PHONE_REST'].translation + Vector((0, 0, 0.035))
-    pr = solve_pose('R', Bm, ph, [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), d.normalized(), 0.6)], base=dict(wx=0.25, wy=0.45, wz=-0.3, **RELAX))
+    pr = solve_pose('R', Bm, ph, [((0, 0, -1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), d.normalized(), 0.6)], base=dict(wx=0.25, wy=0.45, wz=-0.3, **RELAX))
     p0 = dict(pr); p0.update(wx=0.2, wy=0.18, wz=-0.42)
     st['arm'] = ArmTrack([(0.0, dict(p0, **RELAX)), (1.6, dict(p0, **RELAX)), (3.6, dict(pr, wz=pr['wz'] + 0.05, **dict(RELAX, sp=0.3))), (4.6, dict(pr, **GRIP)), (5.0, dict(pr, wz=pr['wz'] + 0.03, **GRIP))], 'R', tremor=1.4)
 @reg_frame('s04')
@@ -442,7 +442,7 @@ def _f04(sid, T, st):
     SS.S['L_moon'].data.energy = 55.0
     look = Look([(0.0, st['yaw'] + 25, st['pitch'] + 18), (0.9, st['yaw'], st['pitch'], 0.6)])
     Cm = cam_pose(T, B_EYE4, look(T), amp=0.9, lens=24.0)
-    Bm = body_at(B_EYE4, st['yaw'], 5)
+    Bm = body_at(B_EYE4, st['yaw'], 25)
     pose_arm('R', st['arm'](T), Bm); hide_arm('L')
     on = 1.0 if T > 0.35 else 0.0
     phone_on(on * 0.8); phone_light(on * 0.6)
@@ -458,7 +458,7 @@ def _s05(st):
     yw, pt = -55.0, -26.0
     st['yaw'] = yw; st['pitch'] = pt
     Cm = yaw_pitch_matrix(B_EYE5, yw, pt); Bm = body_at(B_EYE5, yw, 5)
-    phone_in_hand_setup(st, 'R', Bm, Cm, dist=0.2, dx=0.0, dy=-0.005, tilt=4.0)
+    phone_in_hand_setup(st, 'R', Bm, Cm, dist=0.2, dx=0.0, dy=-0.005, tilt=12.0)
     st['arm'] = ArmTrack([(0.0, dict(st['p_phone'], **HOLDPH))], 'R', tremor=1.2)
     # her face, only for the reflection in the black glass (eyes at the camera)
     rig, braids = C.girl_reflection_head('girlR', Cm, yaw=yw, pitch=pt)
@@ -480,14 +480,14 @@ def _f05(sid, T, st):
     focus((SB.PHONE.matrix_world.translation - Cm.translation).length if T < 5.95 else (SB.PHONE.matrix_world.translation - Cm.translation).length * 2.0, 2.4)
     return {}
 
-B_EYE6 = Vector((1.25, -0.42, 1.6))
+B_EYE6 = Vector((1.42, -0.33, 1.6))
 @reg_setup('s06')
 def _s06(st):
     d = S['SWITCH'] - B_EYE6; st['yaw'] = yaw_of(d); st['pitch'] = pitch_of(d)
     Bm = body_at(B_EYE6, st['yaw'], 0)
     sw = S['SWITCH'] + Vector((-0.012, 0, 0.012))
-    pp = solve_pose('R', Bm, sw, [((0, 1, 0), d.normalized(), 0.6), ((0, 0, 1), Vector((1, 0, 0)), 1.0)], base=dict(wx=0.2, wy=0.4, wz=-0.1, ci=0.85, cm=0.95, cr=1.0, cp=1.0, th=0.7, tha=0.3, sp=0.0),
-                    palm_off=(0.0, 0.09, 0.01))
+    pp = solve_pose('R', Bm, sw, [((0, 1, 0), d.normalized(), 0.6), ((0, 0, -1), Vector((1, 0, 0)), 1.0)], base=dict(wx=0.2, wy=0.4, wz=-0.1, ci=0.85, cm=0.95, cr=1.0, cp=1.0, th=0.7, tha=0.3, sp=0.0),
+                    palm_off=(0.0, 0.09, -0.01))
     pr = dict(pp); pr.update(wx=0.22, wy=0.18, wz=-0.42)
     st['arm'] = ArmTrack([(0.0, dict(pr, **RELAX)), (0.2, dict(pp, wy=pp['wy'] - 0.06, ci=0.1, cm=0.9, cr=1.0, cp=1.0, th=0.7)), (0.8, dict(pp, ci=0.05, cm=0.9, cr=1.0, cp=1.0, th=0.7)),
                           (1.05, dict(pp, wz=pp['wz'] - 0.012, ci=0.05, cm=0.9, cr=1.0, cp=1.0, th=0.7)), (2.0, dict(pp, ci=0.05, cm=0.9, cr=1.0, cp=1.0, th=0.7)),
@@ -557,8 +557,8 @@ def _s09(st):
     d = sink - eye2; st['yaw2'] = yaw_of(d); st['pitch2'] = pitch_of(d)
     Bm2 = body_at(eye2, st['yaw2'], 12)
     grab = S['towel_hang'].matrix_world.translation + Vector((0, 0, -0.02))
-    pg = solve_pose('R', Bm2, grab, [((0, 0, 1), Vector((1, 0, -0.3)), 1.0), ((0, 1, 0), Vector((0, 0, -1)), 0.5)], base=dict(wx=0.2, wy=0.35, wz=-0.4, **RELAX))
-    pd = solve_pose('R', Bm2, sink + Vector((0, 0, 0.05)), [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), d.normalized(), 0.5)], base=dict(wx=0.2, wy=0.45, wz=-0.3, **RELAX))
+    pg = solve_pose('R', Bm2, grab, [((0, 0, -1), Vector((1, 0, -0.3)), 1.0), ((0, 1, 0), Vector((0, 0, -1)), 0.5)], base=dict(wx=0.2, wy=0.35, wz=-0.4, **RELAX))
+    pd = solve_pose('R', Bm2, sink + Vector((0, 0, 0.05)), [((0, 0, -1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), d.normalized(), 0.5)], base=dict(wx=0.2, wy=0.45, wz=-0.3, **RELAX))
     pr = dict(pg); pr.update(wx=0.22, wy=0.15, wz=-0.45)
     st['arm'] = ArmTrack([(0.0, dict(pr, **RELAX)), (4.6, dict(pr, **RELAX)), (5.0, dict(pg, **RELAX)), (5.3, dict(pg, **PINCH)), (6.0, dict(pd, **PINCH)), (6.4, dict(pd, **RELAX)), (7.0, dict(pd, wz=pd['wz'] + 0.1, **RELAX))], 'R', tremor=1.2)
     st['eye2'] = eye2
@@ -623,7 +623,7 @@ def _f10(sid, T, st):
     Bm = body_at(eye, -88.0, 35)
     rig = C.CH['girl']['rig']; ank = rig.matrix_world @ rig.pose.bones['lowerleg01.R'].tail
     if 'arm' not in st:
-        pa = solve_pose('R', Bm, ank + Vector((0, 0, 0.06)), [((0, 0, 1), Vector((0, 0, -1)) + (ank - eye).normalized() * 0.2, 1.0), ((0, 1, 0), Vector((0, 0, -1)), 0.4)], base=dict(wx=0.15, wy=0.45, wz=-0.45, **PINCH))
+        pa = solve_pose('R', Bm, ank + Vector((0, 0, 0.06)), [((0, 0, -1), Vector((0, 0, -1)) + (ank - eye).normalized() * 0.2, 1.0), ((0, 1, 0), Vector((0, 0, -1)), 0.4)], base=dict(wx=0.15, wy=0.45, wz=-0.45, **PINCH))
         pk = dict(pa); pk.update(wz=pa['wz'] + 0.18, wy=pa['wy'] - 0.1)
         st['arm'] = ArmTrack([(0.0, dict(pa, **PINCH)), (0.6, dict(pa, wz=pa['wz'] + 0.03, **PINCH)), (1.4, dict(pa, wz=pa['wz'] + 0.06, **PINCH)), (2.0, dict(pk, **RELAX)), (5.0, dict(pk, **RELAX))], 'R', tremor=1.2)
     pose_arm('R', st['arm'](T), Bm); hide_arm('L')
@@ -678,8 +678,8 @@ def _f12(sid, T, st):
         p = dict(DEF_P); p.update(PINCH)
         d = to_body(Bm, s, (hand_t - Bm.translation)) if False else None
         if 'k' + s not in st:
-            st['k' + s] = [solve_pose(s, Bm, hang_mid + fwd * 0.01, [((0, 0, 1), right * -sg, 1.0), ((0, 1, 0), Vector((0, 0, 1)), 0.4)], base=dict(wx=0.12, wy=0.25, wz=-0.25, **PINCH)),
-                           solve_pose(s, Bm, root - fwd * 0.04 + Vector((0, 0, 0.06)), [((0, 0, 1), -fwd, 1.0), ((0, 1, 0), -fwd + Vector((0, 0, 0.3)), 0.4)], base=dict(wx=0.12, wy=0.05, wz=0.05, **PINCH))]
+            st['k' + s] = [solve_pose(s, Bm, hang_mid + fwd * 0.01, [((0, 0, -1), right * -sg, 1.0), ((0, 1, 0), Vector((0, 0, 1)), 0.4)], base=dict(wx=0.12, wy=0.25, wz=-0.25, **PINCH)),
+                           solve_pose(s, Bm, root - fwd * 0.04 + Vector((0, 0, 0.06)), [((0, 0, -1), -fwd, 1.0), ((0, 1, 0), -fwd + Vector((0, 0, 0.3)), 0.4)], base=dict(wx=0.12, wy=0.05, wz=0.05, **PINCH))]
             a, b = st['k' + s]; r0 = dict(a); r0.update(wx=0.2, wy=0.18, wz=-0.42)
             st['arm' + s] = ArmTrack([(0.0, dict(r0, **RELAX)), (0.6, dict(a, **RELAX)), (1.0, dict(a, **PINCH)), (1.6, dict(a, **PINCH)), (3.4, dict(b, **PINCH)), (3.8, dict(b, **RELAX)), (4.0, dict(b, **RELAX))], s, tremor=1.0)
         pose_arm(s, st['arm' + s](T), Bm)
@@ -689,12 +689,12 @@ def _f12(sid, T, st):
 
 @reg_setup('s13')
 def _s13(st):
-    st['eye'] = Vector((0.62, -0.4, 1.58))
+    st['eye'] = Vector((0.55, -0.62, 1.58))
     lever = Vector((0.37, -0.0, 1.02))
     st['lever'] = lever
     d = lever - st['eye']; st['yaw'] = 22.0
     Bm = body_at(st['eye'], 22.0, 4)
-    pl = solve_pose('R', Bm, lever + Vector((0.0, -0.03, 0.012)), [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((-1, 0, 0)), 0.6)], base=dict(wx=0.12, wy=0.4, wz=-0.35, **GRIP))
+    pl = solve_pose('R', Bm, lever + Vector((0.0, -0.03, 0.012)), [((0, 0, -1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((-1, 0, 0)), 0.6)], base=dict(wx=0.12, wy=0.4, wz=-0.35, **GRIP))
     st['pl'] = pl
 @reg_frame('s13')
 def _f13(sid, T, st):
@@ -766,23 +766,16 @@ def _f15(sid, T, st):
     look = Look([(0.0, 6.0, 12.0), (1.3, yaw_of(hz - Vector((0.85, 1.4, 2.0))), -42.0, 0.9), (4.6, 4.0, 14.0, 0.9)])
     Cm = cam_pose(T, pos, look(T), amp=0.8, hold=0.7, bob=bb, lens=24.0)
     Bm = body_at(pos, 4.0, 8)
-    rig = C.CH['Z2']['rig']; sh = rig.matrix_world @ rig.pose.bones['shoulder01.L'].head
-    if 'pl' not in st:
-        st['pl'] = solve_pose('L', Bm, sh + Vector((0.02, 0, 0.11)), [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((-0.4, 1, 0)), 0.5)], base=dict(wx=0.25, wy=0.3, wz=-0.4, **FLAT))
-        st['p0'] = dict(st['pl']); st['p0'].update(wx=0.2, wy=0.15, wz=-0.45)
-    k = M.ss(1.3, 2.3, T) * (1 - M.ss(4.0, 5.0, T))
-    p = {kk: st['p0'].get(kk, 0) * (1 - k) + st['pl'].get(kk, 0) * k for kk in st['pl']}
-    p.update({kk: RELAX[kk] * (1 - k) + FLAT[kk] * k for kk in FLAT})
-    pose_arm('L', ArmTrack([(0.0, p)], 'L', tremor=2.2)(T), Bm); hide_arm('R')
+    hide_arms()
     focus((hz - Cm.translation).length if 1.2 < T < 4.8 else 2.5, 2.8)
     return {}
 @reg_setup('s16')
 def _s16(st): stairs_setup(st)
 @reg_frame('s16')
 def _f16(sid, T, st):
-    seat_zombie('Z2', T + 13, 11); seat_zombie('Z3', T + 13, 31, extra=[('neck01', X, 14), ('head', X, 34), ('head', Z, 12)]); seat_zombie('Z5', T + 13, 51)
+    seat_zombie('Z2', T + 13, 11); seat_zombie('Z3', T + 13, 31, extra=[('neck01', X, -16), ('head', X, -38), ('head', Z, 10)]); seat_zombie('Z5', T + 13, 51)
     # she is on the mid landing, stepping past Z3 sitting in the corner; the right braid slips out and swings down
-    pos = Vector((1.1, 3.62, 1.5 + 1.5))
+    pos = Vector((1.3, 3.35, 1.5 + 1.5))
     hz = C.head_pos('Z3'); fz = C.eye_center('Z3')
     d = fz - pos
     look = Look([(0.0, yaw_of(d) - 10, pitch_of(d) + 12), (1.0, yaw_of(d), pitch_of(d), 0.5)])
@@ -801,7 +794,7 @@ def _f16(sid, T, st):
     cv, rad = braid_curves(pts, width=0.024, seed=9)
     st['braids'] = [hair_obj('braidR', cv, rad)]
     if 'pc' not in st:
-        pc = solve_pose('R', Bm, near + (pos - near).normalized() * 0.015 + Vector((0, 0, 0.012)), [((0, 0, 1), (near - pos).normalized(), 1.0), ((0, 1, 0), right * -1, 0.5)], base=dict(wx=0.1, wy=0.45, wz=-0.35, **PINCH))
+        pc = solve_pose('R', Bm, near + (pos - near).normalized() * 0.015 + Vector((0, 0, 0.012)), [((0, 0, -1), (near - pos).normalized(), 1.0), ((0, 1, 0), right * -1, 0.5)], base=dict(wx=0.1, wy=0.45, wz=-0.35, **PINCH))
         r0 = dict(pc); r0.update(wx=0.22, wy=0.2, wz=-0.4)
         st['arm'] = ArmTrack([(0.0, dict(r0, **RELAX)), (1.55, dict(r0, **RELAX)), (2.0, dict(pc, **RELAX)), (2.12, dict(pc, **PINCH)), (3.6, dict(pc, **PINCH)), (4.8, dict(r0, wz=-0.1, wy=0.1, **PINCH)), (6.0, dict(r0, **RELAX))], 'R', tremor=2.2)
     pose_arm('R', st['arm'](T), Bm); hide_arm('L')
@@ -876,7 +869,7 @@ def _f19(sid, T, st):
         l1 = (path[1] - path[0]).length
         if s < l1: pos = path[0] + (path[1] - path[0]) * (s / l1)
         else: pos = path[1] + (path[2] - path[1]).normalized() * min(s - l1, (path[2] - path[1]).length)
-        yw = 90.0 + 8 * math.sin(t * 2)
+        yw = 90.0 + 8 * math.sin(t * 2) - 75.0 * M.ss(2.6, 3.4, t)
         bb = bob('girl_run', t, 1.0, 1.0, rot=1.2)
         Cm = cam_pose(T, pos, (yw, -4.0), amp=1.6, run=1.0, bob=bb, lens=22.0)
         focus(4.0, 3.5)
@@ -900,7 +893,7 @@ def _f24(sid, T, st):
     # right hand slides on the rail just ahead of the shoulder
     rail = Vector((0.47, y + 0.4, (y + 0.4) / 4.2 * 2.7 + 0.9 + 0.025))
     if 'base' not in st:
-        st['base'] = solve_pose('R', Bm, rail, [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((0, 1, 0.6)), 0.6)], base=dict(wx=0.35, wy=0.35, wz=-0.3, **GRIP))
+        st['base'] = solve_pose('R', Bm, rail, [((0, 0, -1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((0, 1, 0.6)), 0.6)], base=dict(wx=0.35, wy=0.35, wz=-0.3, **GRIP))
         st['rail0'] = rail.copy(); st['B0'] = Bm.copy()
     p = dict(st['base']); p.update(GRIP)
     pose_arm('R', ArmTrack([(0.0, p)], 'R', tremor=1.6)(T), Bm); hide_arm('L')
@@ -923,7 +916,7 @@ def _s25(st):
     d = (S['HANDLE_L'] + S['HANDLE_R']) / 2 - V_EYE; st['yaw'] = yaw_of(d); st['pitch'] = pitch_of(d)
     Bm = body_at(V_EYE, st['yaw'], 6)
     tgt = (S['HANDLE_L'] + S['HANDLE_R']) / 2 + Vector((0, -0.05, -0.02))
-    pc = solve_pose('L', Bm, tgt, [((0, 0, 1), Vector((0, 1, 0)), 1.0), ((0, 1, 0), Vector((0, 0, 1)), 0.5)], base=dict(wx=0.1, wy=0.45, wz=-0.25, **RELAX))
+    pc = solve_pose('L', Bm, tgt, [((0, 0, -1), Vector((0, 1, 0)), 1.0), ((0, 1, 0), Vector((0, 0, 1)), 0.5)], base=dict(wx=0.1, wy=0.45, wz=-0.25, **RELAX))
     r0 = dict(pc); r0.update(wx=0.22, wy=0.18, wz=-0.42)
     st['arm'] = ArmTrack([(0.0, dict(r0, **RELAX)), (2.6, dict(r0, **RELAX)), (3.4, dict(pc, **RELAX)), (5.0, dict(pc, **dict(RELAX, ci=0.4, cm=0.45)))], 'L', tremor=1.8)
 @reg_frame('s25')
@@ -941,7 +934,7 @@ def _s26(st):
     _s25(st)
     Bm = body_at(V_EYE, st['yaw'], 6)
     tgt = S['HANDLE_R'] + Vector((-0.02, -0.06, -0.06))
-    pr = solve_pose('R', Bm, tgt, [((0, 0, 1), Vector((0.3, 1, 0)), 1.0), ((0, 1, 0), Vector((0, 0, 1)), 0.5)], base=dict(wx=0.1, wy=0.45, wz=-0.25, **GRIP))
+    pr = solve_pose('R', Bm, tgt, [((0, 0, -1), Vector((0.3, 1, 0)), 1.0), ((0, 1, 0), Vector((0, 0, 1)), 0.5)], base=dict(wx=0.1, wy=0.45, wz=-0.25, **GRIP))
     pout = dict(pr); pout.update(wx=pr['wx'] + 0.12, wy=pr['wy'] - 0.18, wz=pr['wz'] - 0.05)
     r0 = dict(pr); r0.update(wx=0.22, wy=0.18, wz=-0.42)
     st['armR'] = ArmTrack([(0.0, dict(r0, **RELAX)), (1.9, dict(r0, **RELAX)), (2.5, dict(pr, **GRIP)), (3.4, dict(pr, wz=pr['wz'] + 0.08, **GRIP)), (4.2, dict(pr, wz=pr['wz'] + 0.02, **GRIP)), (5.2, dict(pout, **GRIP)), (6.0, dict(pout, **GRIP))], 'R', tremor=2.0)
@@ -986,7 +979,7 @@ def _s27(st): pass
 @reg_frame('s27')
 def _f27(sid, T, st):
     roof_common(T)
-    heli_at(0.0, T, (0.0, 11.0, 7.5), (0, 2.6, 0), 1.6, yaw=0.0, tilt=-9.0)
+    heli_at(0.0, T, (0.0, 24.0, 9.0), (1.2, 4.5, 0), 1.6, yaw=-15.0, tilt=-9.0)
     tx = 2.5 * math.sin(T * 0.9) + 1.0; ty = 6.0 + 3 * math.cos(T * 0.6)
     search_aim((tx, ty, 0.0))
     pos = Vector((0.0, 0.7 + 0.5 * M.ss(0.0, 1.5, T), 1.6))
@@ -1002,7 +995,7 @@ def _s28(st): pass
 @reg_frame('s28')
 def _f28(sid, T, st):
     roof_common(T)
-    heli_at(-5.0, T, (0.0, 11.0, 7.5), (0, 2.6, 0), 1.6, yaw=0.0, tilt=-9.0)
+    heli_at(-5.0, T, (0.0, 24.0, 9.0), (1.2, 4.5, 0), 1.6, yaw=-15.0, tilt=-9.0)
     pos = Vector((0.0, 1.2 + 4.3 * M.ss(0.0, 5.2, T), 1.62))
     hp = S['heli'].location
     # the searchlight sweeps across the roof and over her for a moment (3.0-3.7 s)
@@ -1029,7 +1022,7 @@ def _s29(st):
 @reg_frame('s29')
 def _f29(sid, T, st):
     roof_common(T)
-    heli_at(-11.0, T, (0.0, 11.0, 7.5), (0, 2.6, 0), 1.6, yaw=0.0, tilt=-9.0)
+    heli_at(-11.0, T, (0.0, 24.0, 9.0), (1.2, 4.5, 0), 1.6, yaw=-15.0, tilt=-9.0)
     search_aim(S['heli'].location + Vector((0, 25, -30)))
     drop = M.ss(1.0, 1.6, T)
     pos = Vector((0.0, 5.5, st['hs'] + (st['hk'] - st['hs']) * drop))
