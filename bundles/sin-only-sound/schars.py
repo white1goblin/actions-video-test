@@ -174,7 +174,8 @@ def girl_materials(tag='girl', blood_sock=False):
         bm = bmesh.new()
         for q in P_: bm.verts.new(tuple(q))
         res = bmesh.ops.convex_hull(bm, input=list(bm.verts))
-        junk = [e for e in res.get('geom_interior', []) + res.get('geom_unused', []) if isinstance(e, bmesh.types.BMVert)]
+        bm.verts.ensure_lookup_table()
+        junk = [v for v in bm.verts if not v.link_faces]
         if junk: bmesh.ops.delete(bm, geom=junk, context='VERTS')
         me = bpy.data.meshes.new('%s_sock%s' % (tag, sd)); bm.to_mesh(me); bm.free()
         me.polygons.foreach_set('use_smooth', [True] * len(me.polygons))
