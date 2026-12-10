@@ -775,34 +775,47 @@ def _f15(sid, T, st):
 def _s16(st): stairs_setup(st)
 @reg_frame('s16')
 def _f16(sid, T, st):
-    seat_zombie('Z2', T + 13, 11); seat_zombie('Z3', T + 13, 31, extra=[('neck01', X, -16), ('head', X, -38), ('head', Z, 10)]); seat_zombie('Z5', T + 13, 51)
-    # she is on the mid landing, stepping past Z3 sitting in the corner; the right braid slips out and swings down
-    pos = Vector((1.0, 3.58, 1.5 + 1.48))
-    hz = C.head_pos('Z3'); fz = C.eye_center('Z3')
-    d = fz - pos
-    look = Look([(0.0, yaw_of(d) - 10, pitch_of(d) + 12), (1.0, yaw_of(d), pitch_of(d), 0.5)])
-    Cm = cam_pose(T, pos, look(T), amp=0.6, hold=M.ss(1.4, 1.5, T), lens=24.0)
-    Bm = body_at(pos, yaw_of(d), 18)
+    # strict POV (fix 2026-12-10): she stands on the mid landing ~1.2 m from Z3 (face visible, head only slightly bowed);
+    # the right braid slips forward off her shoulder INTO frame from the lower right, swings toward Z3 and her right hand
+    # catches it close to her face (no long reach -> no sleeve tube, nothing of her head/back in frame)
+    seat_zombie('Z2', T + 13, 11); seat_zombie('Z3', T + 13, 31, extra=[('neck01', X, -8), ('head', X, -10), ('head', Z, 14)]); seat_zombie('Z5', T + 13, 51)
+    u = M.ss(4.6, 6.0, T)
+    pos = Vector((1.42 + 0.3 * u, 3.86 - 0.12 * u, 1.5 + 1.50))
+    fz = C.eye_center('Z3')
+    d = fz - pos; yz, pz = yaw_of(d), pitch_of(d)
+    if 'tipC' not in st:
+        Cm0 = cam_pose(0.0, pos, (yz, pz), amp=0.0, lens=24.0)
+        st['fh'] = look_dir(yz, 0); st['right'] = cam_axis(Cm0, (1, 0, 0))
+    fh = st['fh']; right = st['right']; up = Vector((0, 0, 1))
+    root = pos + right * 0.085 - up * 0.10 - fh * 0.02
+    tipC = root + fh * 0.30 - up * 0.17 - right * 0.02          # where the hand catches it (in frame, lower right)
+    st['tipC'] = tipC
+    cd = tipC - pos
+    look = Look([(0.0, yz + 4, pz + 6), (1.0, yz, pz, 0.5), (1.75, yaw_of(cd) * 0.5 + yz * 0.5, pitch_of(cd) * 0.6 + pz * 0.4, 0.25),
+                 (3.4, yz, pz, 0.6), (4.8, yz - 40, pz + 22, 0.9)])
+    Cm = cam_pose(T, pos, look(T), amp=0.6, hold=M.ss(1.4, 1.5, T) * (1 - M.ss(4.4, 4.6, T)), lens=24.0)
+    Bm = body_at(pos, yz, 12)
     for k in list(st.get('braids', [])):
         for ch in list(k.children): bpy.data.objects.remove(ch)
         bpy.data.objects.remove(k)
-    fwd = cam_axis(Cm, (0, 0, -1)); right = cam_axis(Cm, (1, 0, 0)); up = Vector((0, 0, 1))
-    root = pos - look_dir(yaw_of(d), 0) * 0.07 + right * 0.08 - up * 0.11
-    swing = M.ss(1.2, 1.9, T); catch = M.ss(1.95, 2.15, T); back = M.ss(3.6, 4.8, T)
-    near = fz + (pos - fz).normalized() * 0.03 + Vector((0, 0, 0.02))            # a finger's width from its face
-    tip0 = root + look_dir(yaw_of(d), 0) * -0.05 - up * 0.3
-    tip = tip0 + (near - tip0) * swing
-    tip = tip + (root + look_dir(yaw_of(d), 0) * 0.05 - up * 0.15 - tip) * back
-    mid = root + (tip - root) * 0.55 + look_dir(yaw_of(d), 0) * 0.04
+    swing = M.ss(1.15, 1.75, T); over = math.sin(math.pi * M.ss(1.6, 2.05, T)); catch = M.ss(1.95, 2.1, T); back = M.ss(3.6, 4.6, T)
+    tip0 = root - up * 0.34 + fh * 0.03                         # hanging behind her shoulder, out of frame
+    tipS = tipC + (fz - tipC).normalized() * 0.10 * over        # swings past the catch point toward Z3
+    tip = tip0 + (tipS - tip0) * swing
+    tip = tip + (tipC - tip) * catch
+    tip = tip + (root - up * 0.30 - fh * 0.06 - tip) * back     # tucked back over the shoulder
+    mid = root + (tip - root) * 0.5 + fh * 0.03 + up * 0.02
     pts = C.smooth_path([tuple(root), tuple(mid), tuple(tip)], 36)
     cv, rad = braid_curves(pts, width=0.024, seed=9)
     st['braids'] = [hair_obj('braidR', cv, rad)]
     if 'pc' not in st:
-        pc = solve_pose('R', Bm, near + (pos - near).normalized() * 0.015 + Vector((0, 0, 0.012)), [((0, 0, -1), (near - pos).normalized(), 1.0), ((0, 1, 0), right * -1, 0.5)], base=dict(wx=0.1, wy=0.45, wz=-0.35, **PINCH))
-        r0 = dict(pc); r0.update(wx=0.22, wy=0.2, wz=-0.4)
-        st['arm'] = ArmTrack([(0.0, dict(r0, **RELAX)), (1.55, dict(r0, **RELAX)), (2.0, dict(pc, **RELAX)), (2.12, dict(pc, **PINCH)), (3.6, dict(pc, **PINCH)), (4.8, dict(r0, wz=-0.1, wy=0.1, **PINCH)), (6.0, dict(r0, **RELAX))], 'R', tremor=2.2)
+        pc = solve_pose('R', Bm, tipC + Vector((0, 0, 0.01)), [((0, 0, -1), (tipC - pos).normalized(), 1.0), ((0, 1, 0), right * -1, 0.5)], base=dict(wx=0.1, wy=0.45, wz=-0.35, **PINCH))
+        r0 = dict(pc); r0.update(wx=0.22, wy=0.2, wz=-0.5)
+        st['pc'] = pc
+        st['arm'] = ArmTrack([(0.0, dict(r0, **RELAX)), (1.7, dict(r0, **RELAX)), (1.98, dict(pc, **RELAX)), (2.1, dict(pc, **PINCH)), (3.6, dict(pc, **PINCH)), (4.6, dict(r0, wz=-0.2, wy=0.1, **PINCH)), (6.0, dict(r0, **RELAX))], 'R', tremor=2.2)
     pose_arm('R', st['arm'](T), Bm); hide_arm('L')
-    focus((fz - Cm.translation).length, 2.8)
+    near_t = 1.75 < T < 3.5
+    focus((tipC - Cm.translation).length if near_t else (fz - Cm.translation).length, 2.8)
     return {}
 
 F5 = 3.0
