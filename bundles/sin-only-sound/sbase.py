@@ -379,7 +379,7 @@ def hand_skin():
 def node_sep_r(nt, col):
     s = node(nt, 'ShaderNodeSeparateColor'); link(nt, col, s.inputs[0]); return s.outputs[0]
 SKIN = hand_skin()
-KNIT = pbr('knit', base_fn=grime(lin('#3c3c3f'), lin('#333336'), 3.0, 0.3, 0.8), rough=0.92, spec=0.2, sheen=0.7, bump_fn=knit_bump(160), bump=0.55, bump_dist=0.002)
+KNIT = pbr('knit', base_fn=grime(lin('#2f2f32'), lin('#28282b'), 3.0, 0.3, 0.8), rough=0.95, spec=0.15, sheen=0.22, bump_fn=knit_bump(160), bump=0.55, bump_dist=0.002)
 def build_arm(name):
     V = HD['V'].astype(float) * 0.01; F = HD['F']
     me = bpy.data.meshes.new(name + '_mesh'); me.from_pydata(V.tolist(), [], F.tolist()); me.update()

@@ -49,6 +49,8 @@ for f in FR:
         traceback.print_exc(); print('Error: frame setup failed', SID, f, flush=True); continue
     sc.render.filepath = os.path.join(OUT, '%04d.png' % f)
     bpy.ops.render.render(write_still=True)
+    if SID in os.environ.get('DEBUGCAM', '').split(','):
+        import debugcam; debugcam.shoot(f, OUT, meta)
     meta['render_s'] = round(time.time() - t1, 1)
     json.dump(meta, open(os.path.join(OUT, '%04d.json' % f), 'w'))
     print('FRAME', f, SID, 'took %.1fs' % (time.time() - t1), 'total %.1fs' % (time.time() - T0), flush=True)

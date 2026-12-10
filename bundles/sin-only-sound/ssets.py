@@ -40,7 +40,7 @@ def mats():
     pbr('towel', base_fn=grime(lin('#5f7f8a'), lin('#527079'), 30.0, 0.3, 0.8), rough=1.0, sheen=1.0, bump_fn=lambda nt: noise(nt, texco(nt), 900.0, 2), bump=0.5, bump_dist=0.001)
     pbr('cardboard', base_fn=grime(lin('#9a7a55'), lin('#7f6344'), 5.0, 0.3, 0.8), rough=0.9)
     pbr('bloodfloor', base=lin('#2c0504'), rough=0.25, spec=0.5)
-    emit_mat('exit_red', (1.0, 0.04, 0.02), 9.0)
+    emit_mat('exit_red', (1.0, 0.04, 0.02), 5.0)
     emit_mat('exit_text', (1.0, 0.85, 0.8), 0.0)
     emit_mat('emerg_lamp', (1.0, 0.86, 0.62), 6.0)
     emit_mat('moonwin', (0.35, 0.45, 0.65), 1.2)
@@ -48,7 +48,7 @@ def mats():
 def reg(name, o):
     S[name] = o; return o
 
-def exit_sign(name, pos, facing_y=-1, size=0.34):
+def exit_sign(name, pos, facing_y=-1, size=0.34, energy=4.0):
     """red illuminated EXIT sign (box + glowing face + lettering) with a real red light"""
     mats()
     sgn = -1 if facing_y < 0 else 1
@@ -56,7 +56,7 @@ def exit_sign(name, pos, facing_y=-1, size=0.34):
     face = box(name + '_face', pos[0] - size / 2 + 0.012, pos[0] + size / 2 - 0.012, pos[1] + sgn * 0.04, pos[1] + sgn * 0.043, pos[2] - 0.065, pos[2] + 0.065, MAT['exit_red'], 0)
     t = text(name + '_txt', 'EXIT', 0.085, pbr(name + '_lt', base=(0.95, 0.9, 0.85), rough=0.5, emit=(1.0, 0.92, 0.88), emit_strength=6.0),
              (pos[0], pos[1] + sgn * 0.0445, pos[2] - 0.003), rot=(90, 0, 0 if sgn < 0 else 180))
-    L = light(name + '_L', 'AREA', (1.0, 0.07, 0.03), 18.0, loc=(pos[0], pos[1] + sgn * 0.12, pos[2] - 0.05)); L.data.size = 0.3
+    L = light(name + '_L', 'AREA', (1.0, 0.07, 0.03), energy, loc=(pos[0], pos[1] + sgn * 0.12, pos[2] - 0.05)); L.data.size = 0.3
     aim(L, (0, sgn, -0.6))
     return b, face, t, L
 
@@ -121,7 +121,7 @@ def build_laundry():
     for k, x in enumerate((-3.2, 0.2, 3.0)):
         dd = door_leaf('l_hall_d%d' % k, 0.9, 2.06, 0.045, MAT['wooddoor'], 'lever', 1); dd.location = (x, Y1 + 2.0 - 0.03, 0)
     em = box('l_emerg', -2.3, -2.0, Y1 + 1.95, Y1 + 2.0, 2.25, 2.33, MAT['emerg_lamp'], 0.003); reg('emerg', em)
-    S['L_emerg'] = light('l_emergL', 'AREA', (1.0, 0.66, 0.4), 6.0, loc=(-2.15, Y1 + 1.85, 2.2)); S['L_emerg'].data.size = 0.25; aim(S['L_emerg'], (0.3, -1, -1))
+    S['L_emerg'] = light('l_emergL', 'AREA', (1.0, 0.66, 0.4), 30.0, loc=(-2.15, Y1 + 1.85, 2.2)); S['L_emerg'].data.size = 0.25; aim(S['L_emerg'], (0.3, -1, -1))
     # washers + dryers along the west wall
     for k, y in enumerate((1.6, 0.85, 0.1, -0.65)):
         washer('l_w%d' % k, (X0 + 0.36, y, 0.0), stacked=(k % 2 == 1))
@@ -141,10 +141,11 @@ def build_laundry():
             cyl('l_leg%.2f%.2f' % (x, y), 0.016, 0.92, MAT['steel_dirty'], 12, (x, y, 0.46))
     # small high window (moonlight) on the west wall
     box('l_win', X0 - 0.01, X0 + 0.005, -1.7, -0.9, 2.15, 2.5, MAT['moonwin'], 0)
-    S['L_moon'] = light('l_moonL', 'AREA', (0.45, 0.58, 0.85), 14.0, loc=(X0 + 0.1, -1.3, 2.32)); S['L_moon'].data.size = 0.7; aim(S['L_moon'], (1, 0.4, -0.75))
+    S['L_moon'] = light('l_moonL', 'AREA', (0.45, 0.58, 0.85), 45.0, loc=(X0 + 0.1, -1.3, 2.32)); S['L_moon'].data.size = 0.8; aim(S['L_moon'], (1, 0.4, -0.75))
     # drain + a dark stain on the floor
     cyl('l_drain', 0.09, 0.004, MAT['steel_dirty'], 24, (0.3, 0.6, 0.002))
-    sc.world.node_tree.nodes['Background'].inputs[0].default_value = (0.001, 0.0012, 0.002, 1)
+    sc.world.node_tree.nodes['Background'].inputs[0].default_value = (0.004, 0.005, 0.008, 1)
+    S['L_fill'] = light('l_fill', 'AREA', (0.5, 0.6, 0.85), 6.0, loc=(0.0, 0.3, 2.6)); S['L_fill'].data.size = 3.0; aim(S['L_fill'], (0, 0, -1))
     S['EXIT_POS'] = Vector((1.4, Y1, 1.0)); S['HALLDOOR'] = Vector((-0.9, Y1, 0.0))
     return S
 def washer(name, p, stacked=False):
@@ -207,9 +208,9 @@ def build_bedroom():
     r = box('b_rocker', -0.012, 0.0, -0.022, 0.022, -0.032, 0.032, MAT['whiteenamel'], 0.003); r.parent = rk; reg('rocker', rk)
     S['SWITCH'] = Vector((X1 - 0.02, -0.14, 1.14))
     box('b_doorgap_glow', X1 + 0.02, X1 + 0.06, -1.15, -0.35, 0.0, 0.006, emit_mat('gap', (1.0, 0.62, 0.35), 0.0), 0)
-    S['L_moon'] = light('b_moon', 'AREA', (0.42, 0.55, 0.85), 16.0, loc=(0.5, Y1 - 0.1, 1.6)); S['L_moon'].data.size = 1.3; S['L_moon'].data.size_y = 1.3; S['L_moon'].data.shape = 'RECTANGLE'
+    S['L_moon'] = light('b_moon', 'AREA', (0.42, 0.55, 0.85), 55.0, loc=(0.5, Y1 - 0.1, 1.6)); S['L_moon'].data.size = 1.3; S['L_moon'].data.size_y = 1.3; S['L_moon'].data.shape = 'RECTANGLE'
     aim(S['L_moon'], (-0.2, -1, -0.35))
-    S['L_fire'] = light('b_fire', 'AREA', (1.0, 0.45, 0.18), 3.0, loc=(0.5, Y1 - 0.1, 1.2)); S['L_fire'].data.size = 1.0; aim(S['L_fire'], (0.3, -1, 0.1))
+    S['L_fire'] = light('b_fire', 'AREA', (1.0, 0.45, 0.18), 8.0, loc=(0.5, Y1 - 0.1, 1.2)); S['L_fire'].data.size = 1.0; aim(S['L_fire'], (0.3, -1, 0.1))
     return S
 def city_backdrop(y, z0, n=14, seed=4, fires=((-6, 0.8), (9, 0.5))):
     rng = np.random.RandomState(seed)
@@ -282,13 +283,15 @@ def build_entry():
     cyl('e_taph', 0.02, 0.05, MAT['steel'], 14, (2.36, -1.36, 0.95))
     drop = bpy.data.objects.new('e_drop_piv', None); sc.collection.objects.link(drop)
     d0 = cyl('e_drop', 0.0035, 0.009, pbr('water', base=(0.8, 0.85, 0.9), rough=0.0, spec=0.5, trans=1.0, ior=1.33), 12, (0, 0, 0)); d0.parent = drop; reg('drop', drop)
-    box('e_kwin', 2.4, 2.42, -2.2, -1.6, 1.15, 1.9, MAT['moonwin'], 0)
-    S['L_kmoon'] = light('e_kmoon', 'AREA', (0.45, 0.55, 0.8), 12.0, loc=(2.3, -1.9, 1.55)); S['L_kmoon'].data.size = 0.6; aim(S['L_kmoon'], (-1, 0.3, -0.4))
+    box('e_kwin', 2.42, 2.43, -2.2, -1.6, 1.15, 1.9, emit_mat('kwin', (0.16, 0.2, 0.3), 0.35), 0)
+    for k, (a, b_, c, d) in enumerate(((-2.2, -1.6, 1.5, 1.54), (-1.92, -1.88, 1.15, 1.9), (-2.24, -1.56, 1.11, 1.15), (-2.24, -1.56, 1.9, 1.94), (-2.24, -2.2, 1.11, 1.94), (-1.6, -1.56, 1.11, 1.94))):
+        box('e_kmul%d' % k, 2.395, 2.42, a, b_, c, d, MAT['whiteenamel'], 0.002)
+    S['L_kmoon'] = light('e_kmoon', 'AREA', (0.45, 0.55, 0.8), 40.0, loc=(2.3, -1.9, 1.55)); S['L_kmoon'].data.size = 0.6; aim(S['L_kmoon'], (-1, 0.3, -0.4))
     box('e_fridge', 1.75, 2.4, -0.5 - 0.0, -0.45, 0, 0.0, MAT['whiteenamel'], 0) if False else None
     box('e_upper', 2.05, 2.4, -2.5, -1.7, 1.45, 2.2, pbr('cab2', base=lin('#d9d5cb'), rough=0.5, spec=0.4), 0.006)
     tw = box('e_towel_hang', -0.12, 0.12, -0.012, 0.012, -0.16, 0.0, MAT['towel'], 0.008); tw.location = (1.77, -0.9, 0.9); tw.rotation_euler = (0, 0, math.radians(90)); reg('towel_hang', tw)
     t2 = box('e_towel', -0.12, 0.12, -0.08, 0.08, -0.015, 0.015, MAT['towel'], 0.012); displace(t2, 0.006, 0.05, 2); t2.hide_render = True; reg('towel', t2)
-    S['L_hall'] = light('e_hallfill', 'AREA', (0.6, 0.65, 0.8), 0.6, loc=(0, -1.0, 2.5)); S['L_hall'].data.size = 1.0; aim(S['L_hall'], (0, 0, -1))
+    S['L_hall'] = light('e_hallfill', 'AREA', (0.6, 0.65, 0.8), 2.5, loc=(0, -1.0, 2.5)); S['L_hall'].data.size = 1.0; aim(S['L_hall'], (0, 0, -1))
     build_corridor(0.12, door_x=0.0)
     return S
 def build_corridor(y0, door_x=0.0, length=12.0, emerg=((1.6, 'N'), (-3.4, 'S')), tag='c'):
@@ -311,7 +314,7 @@ def build_corridor(y0, door_x=0.0, length=12.0, emerg=((1.6, 'N'), (-3.4, 'S')),
         u = box(tag + '_em%d' % k, ex - 0.17, ex + 0.17, yy - 0.04, yy + 0.04, 2.2, 2.32, MAT['whiteenamel'], 0.006)
         for sx in (-1, 1):
             lh = cyl(tag + '_emh%d%d' % (k, sx), 0.03, 0.05, MAT['emerg_lamp'], 16, (ex + sx * 0.12, yy + (-0.05 if side == 'N' else 0.05), 2.18), 'Y')
-        L = light(tag + '_emL%d' % k, 'SPOT', (1.0, 0.78, 0.55), 55.0, 0.04, loc=(ex, yy + (-0.1 if side == 'N' else 0.1), 2.15), spot=(110, 0.6))
+        L = light(tag + '_emL%d' % k, 'SPOT', (1.0, 0.78, 0.55), 110.0, 0.04, loc=(ex, yy + (-0.1 if side == 'N' else 0.1), 2.15), spot=(110, 0.6))
         aim(L, (0, -0.7 if side == 'N' else 0.7, -1)); S[tag + '_emL%d' % k] = L
     # blood smear on the floor + a dragged trail
     bs = box(tag + '_blood', 0.6, 1.5, y0 + 0.6, y0 + 1.05, 0.0, 0.002, MAT['bloodfloor'], 0); displace(bs, 0.0005, 0.1, 2)
@@ -360,7 +363,7 @@ def build_stairs(floors=(-3, 0, 3), corridor_at=3.0):
             text('s_lbl%.0f' % z, 'FLOOR', 0.09, MAT['numpaint' + fl], (X1 - 0.005, 0.5, z + 1.25), rot=(90, 0, 90))
         # emergency battery lamp on the mid landing wall
         ul = box('s_em%.0f' % z, 1.2, 1.5, Y1 - 0.08, Y1, z + 1.5 + 2.0, z + 1.5 + 2.1, MAT['whiteenamel'], 0.005)
-        L = light('s_emL%.0f' % z, 'SPOT', (1.0, 0.8, 0.58), 26.0, 0.05, loc=(1.35, Y1 - 0.12, z + 1.5 + 1.98), spot=(120, 0.7)); aim(L, (0, -0.6, -1)); S['s_emL%.0f' % z] = L
+        L = light('s_emL%.0f' % z, 'SPOT', (1.0, 0.8, 0.58), 70.0, 0.05, loc=(1.35, Y1 - 0.12, z + 1.5 + 1.98), spot=(120, 0.7)); aim(L, (0, -0.6, -1)); S['s_emL%.0f' % z] = L
         if z <= floors[-1]:
             for k in range(STEP_N):   # flight A
                 zz = z + (k + 1) * STEP_R; y = 0.95 + k * STEP_T
@@ -379,7 +382,8 @@ def build_stairs(floors=(-3, 0, 3), corridor_at=3.0):
                     u = k / 4; yy = ya + (yb - ya) * u; zz0 = za + 1.5 * u
                     cyl('s_post%s%.0f%d' % (fl_, z, k), 0.012, 0.9, MAT['steel_dirty'], 10, (xr, yy, zz0 + 0.45))
             tube('s_wallrail%.0f' % z, [(0.09, 0.95, z + 0.9), (0.09, 3.45, z + 2.4)], 0.02, MAT['steel_dirty'], 12)
-    sc.world.node_tree.nodes['Background'].inputs[0].default_value = (0.0008, 0.0009, 0.0012, 1)
+    sc.world.node_tree.nodes['Background'].inputs[0].default_value = (0.002, 0.0025, 0.0035, 1)
+    S['L_shaft'] = light('s_shaft', 'AREA', (0.6, 0.68, 0.85), 30.0, loc=(1.35, 2.2, floors[-1] + 5.6)); S['L_shaft'].data.size = 1.5; aim(S['L_shaft'], (0, 0, -1))
     # corridor on floor 5 through the open doorway (for the run in shot 19)
     if corridor_at is not None:
         piv = bpy.data.objects.new('s_corr_piv', None); sc.collection.objects.link(piv)
@@ -463,10 +467,10 @@ def build_service():
     dl = door_leaf('v_doorL', 0.5, 2.06, 0.05, MAT['doorpaint'], 'pull', 1, window=(0.12, 0.38, 1.3, 1.8)); dl.location = (-0.5, Y + 0.1, 2.7); S['doorL'] = dl
     dr = door_leaf('v_doorR', 0.5, 2.06, 0.05, MAT['doorpaint'], 'pull', -1, window=(0.12, 0.38, 1.3, 1.8)); dr.location = (0.5, Y + 0.1, 2.7); S['doorR'] = dr
     S['HANDLE_L'] = Vector((-0.5 + 0.43, Y + 0.1 - 0.085, 2.7 + 1.05)); S['HANDLE_R'] = Vector((0.5 - 0.43, Y + 0.1 - 0.085, 2.7 + 1.05))
-    exit_sign('v_exit', (0.0, Y - 0.04, 2.7 + 2.3), facing_y=-1, size=0.3)
+    exit_sign('v_exit', (0.0, Y - 0.04, 2.7 + 2.3), facing_y=-1, size=0.3, energy=5.0)
     # emergency bulkhead light above the landing
     cyl('v_bulk', 0.08, 0.05, MAT['emerg_lamp'], 20, (0.0, 4.6, 5.26))
-    S['L_bulk'] = light('v_bulkL', 'POINT', (1.0, 0.72, 0.5), 9.0, 0.05, loc=(0.0, 4.6, 5.2))
+    S['L_bulk'] = light('v_bulkL', 'POINT', (1.0, 0.72, 0.5), 22.0, 0.05, loc=(0.0, 4.6, 5.2))
     # light leaking around the doors from the helicopter searchlight outside (animated)
     S['L_leak'] = light('v_leak', 'AREA', (0.85, 0.9, 1.0), 0.0, loc=(0, Y + 0.6, 3.8)); S['L_leak'].data.size = 1.2; aim(S['L_leak'], (0, -1, -0.3))
     lk = box('v_leakcard', -0.5, 0.5, Y + 0.35, Y + 0.36, 2.7, 4.8, emit_mat('leak', (0.85, 0.9, 1.0), 0.0), 0); S['leakcard'] = lk
@@ -549,8 +553,8 @@ def build_roof():
         o = box('rc%d' % k, x - w / 2, x + w / 2, y - w / 2, y + w / 2, -40, h, fac, 0)
     for k, (x, y, s) in enumerate(((-60, 80, 1.0), (90, 40, 0.7), (30, -110, 0.8))):
         light('rfire%d' % k, 'POINT', (1.0, 0.42, 0.12), 60000.0 * s, 4.0, loc=(x, y, -5))
-    S['L_moon'] = light('r_moon', 'SUN', (0.55, 0.65, 0.95), 0.12, 2.0); aim(S['L_moon'], (0.4, -0.6, -0.5))
-    S['L_city'] = light('r_city', 'AREA', (1.0, 0.55, 0.3), 400.0, loc=(0, 30, -8)); S['L_city'].data.size = 40; aim(S['L_city'], (0, -1, 0.3))
+    S['L_moon'] = light('r_moon', 'SUN', (0.55, 0.65, 0.95), 0.5, 2.0); aim(S['L_moon'], (0.4, -0.6, -0.5))
+    S['L_city'] = light('r_city', 'AREA', (1.0, 0.55, 0.3), 1200.0, loc=(0, 30, -8)); S['L_city'].data.size = 40; aim(S['L_city'], (0, -1, 0.3))
     helicopter()
     return S
 def helicopter():

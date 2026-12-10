@@ -51,7 +51,7 @@ def rest_V(o):
     return np.array([v.co[:] for v in o.data.vertices])
 def set_vcol(o, name, vals):
     a = o.data.color_attributes.get(name) or o.data.color_attributes.new(name, 'FLOAT_COLOR', 'POINT')
-    arr = np.zeros((len(o.data.vertices), 4), np.float32); arr[:, 0] = vals; arr[:, 3] = 1
+    arr = np.zeros((len(o.data.vertices), 4), np.float32); arr[:, 0] = vals; arr[:, 1] = vals; arr[:, 2] = vals; arr[:, 3] = 1
     a.data.foreach_set('color', arr.reshape(-1))
 def vnoise(V, seed, s):
     r = np.random.RandomState(seed); acc = np.zeros(len(V))
@@ -152,11 +152,11 @@ def girl_materials(tag='girl', blood_sock=False):
         m = o.material_slots[0].material; nt = m.node_tree; nt.nodes.clear()
         pb = node(nt, 'ShaderNodeBsdfPrincipled'); out = node(nt, 'ShaderNodeOutputMaterial'); link(nt, pb.outputs[0], out.inputs[0])
         tpm = attr(nt, 'top')
-        sweater = grime(lin('#3a3a3d'), lin('#2f2f32'), 6.0, 0.3, 0.8)(nt)
+        sweater = grime(lin('#2f2f32'), lin('#28282b'), 6.0, 0.3, 0.8)(nt)
         trou = grime(lin('#121214'), lin('#1b1b1e'), 4.0, 0.3, 0.8)(nt)
         link(nt, mixc(nt, tpm, trou, sweater), pb.inputs['Base Color'])
         link(nt, mixc(nt, tpm, (0.55, 0.55, 0.55), (0.93, 0.93, 0.93)), pb.inputs['Roughness'])
-        pb.inputs['Sheen Weight'].default_value = 0.55; pb.inputs['Specular IOR Level'].default_value = 0.25
+        pb.inputs['Sheen Weight'].default_value = 0.2; pb.inputs['Specular IOR Level'].default_value = 0.2
         kb = knit_flat_bump(420)(nt); wb = noise(nt, texco(nt), 400.0, 2)
         bp = node(nt, 'ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.35; bp.inputs['Distance'].default_value = 0.0015
         link(nt, mixc(nt, tpm, (0.5, 0.5, 0.5), (1, 1, 1)), bp.inputs['Strength']) if False else None
@@ -204,6 +204,12 @@ def girl_pov_body(entries, cam_m, yaw, tag='girl', fwd=0.03):
     fdir = Vector((-math.sin(a), math.cos(a), 0))
     target = cam_m.translation - fdir * fwd
     rig.location = target - eye; bpy.context.view_layer.update()
+    if not d.get('dbg'):
+        b = body(tag); dg = bpy.context.evaluated_depsgraph_get(); ev = b.evaluated_get(dg); me = ev.to_mesh()
+        V = np.array([(b.matrix_world @ v.co)[:] for v in me.vertices]); ev.to_mesh_clear()
+        print('SCENE GIRLPOV rig', tuple(round(x, 2) for x in rig.location), 'eye', tuple(round(x, 2) for x in target), 'nverts', len(V),
+              'bbox', np.round(V.min(0), 2).tolist() if len(V) else None, np.round(V.max(0), 2).tolist() if len(V) else None, 'hidden', b.hide_render, flush=True)
+        d['dbg'] = 1
     return rig
 def pov_eye_height(tag, entries, seat=0.0):
     """eye height above the floor for a pose (lowest point of the evaluated body = floor, or a seat height)"""
@@ -232,7 +238,9 @@ def girl_reflection_head(tag='girlR', cam_m=None, yaw=0.0, pitch=0.0):
     def gen(p): return tuple(((np.array(p) - mn) / (mx - mn)).tolist())
     moles = [(gen(eyes0 + np.array([0.038, -0.055, -0.045])), 0.0016), (gen(eyes0 + np.array([-0.05, -0.03, -0.07])), 0.0013),
              (gen(eyes0 + np.array([0.012, -0.075, -0.075])), 0.0011)]
+    girl_materials(tag)
     for sl in b.material_slots:
+        if 'sock' in sl.material.name: continue
         img = find_img(sl.material.node_tree, 'diffuse')
         if img: girl_skin(sl.material, img, moles)
     for o in d['objs']:
@@ -261,7 +269,6 @@ def girl_reflection_head(tag='girlR', cam_m=None, yaw=0.0, pitch=0.0):
                 if pb: pb.inputs['Base Color'].default_value = (0.01, 0.008, 0.008, 1)
                 if pb and pb.inputs['Base Color'].is_linked:
                     nt = sl.material.node_tree; mm = mixc(nt, 1.0, pb.inputs['Base Color'].links[0].from_socket, (0.15, 0.13, 0.13), 'MULTIPLY'); link(nt, mm, pb.inputs['Base Color'])
-    girl_materials(tag)
     P.reset(rig); rig.rotation_euler = (0, 0, math.radians(yaw) + math.pi); rig.location = (0, 0, 0)
     P.apply(rig, [('head', X, -pitch * 0.6), ('neck01', X, -pitch * 0.4)])
     bpy.context.view_layer.update()
@@ -327,6 +334,7 @@ def zombify(vid, tag=None):
         w = np.clip(1 - r / 0.045, 0, 1) * (0.7 + 0.6 * np.clip(vnoise(V, 41, 160), -0.5, 1)); wound = np.maximum(wound, w)
         bl = np.maximum(bl, np.clip(1 - r / 0.09, 0, 1) * 0.9 * np.clip(0.6 + vnoise(V, 7, 50), 0, 1) * (V[:, 2] < bz + 0.02))   # runs down
     set_vcol(b, 'blood', np.clip(bl, 0, 1)); set_vcol(b, 'wound', np.clip(wound, 0, 1))
+    set_vcol(b, 'fdirt', np.clip((0.13 - V[:, 2]) / 0.1, 0, 1) * np.clip(0.6 + vnoise(V, 17, 80), 0, 1))
     for sl in b.material_slots:
         m = sl.material; nt = m.node_tree
         img = find_img(nt, 'diffuse'); nt.nodes.clear()
@@ -350,6 +358,7 @@ def zombify(vid, tag=None):
         sock = mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', 1.0, mth(nt, 'DIVIDE', dv.outputs['Value'], 0.05), clamp=True), 0.65)
         c = mixc(nt, sock, c, lin('#3b2e33'))
         wd = attr(nt, 'wound'); bd = attr(nt, 'blood')
+        c = mixc(nt, mth(nt, 'MULTIPLY', attr(nt, 'fdirt'), 0.85), c, lin('#2b241d'))
         c = mixc(nt, mth(nt, 'MULTIPLY', bd, ramp_scalar(nt, noise(nt, ob, 40.0, 6), 0.3, 0.55)), c, lin('#3a0605'))
         c = mixc(nt, ramp_scalar(wd, 0.15, 0.5) if False else mth(nt, 'MULTIPLY', wd, 1.6, clamp=True), c, lin('#1d0403'))
         link(nt, c, bs.inputs['Base Color'])
