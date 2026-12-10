@@ -72,6 +72,13 @@ jobs:
                   d.text(((i % cols) * w + 4, (i // cols) * h + 3), '%d %s' % (f, ST.shot_of(f)), fill=(255, 255, 0))
               S.save('out/sheet_%04d.jpg' % s0, quality=80)
           open('missing.txt', 'w').write(','.join(map(str, miss)))
+          # placeholder for any missing frame (previous frame, else black) so the mux never stops at a gap; reported above
+          import shutil
+          blk = Image.new('RGB', (1280, 720))
+          for f in miss:
+              prev = [g for g in range(f - 1, -1, -1) if os.path.exists('all/%04d.png' % g)]
+              if prev: shutil.copy('all/%04d.png' % prev[0], 'all/%04d.png' % f)
+              else: blk.save('all/%04d.png' % f)
           PY
       - name: sound
         run: |
