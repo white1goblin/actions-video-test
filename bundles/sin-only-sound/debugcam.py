@@ -8,6 +8,12 @@ def shoot(f, OUT, meta):
     side = fh.cross(Vector((0, 0, 1)))
     mk = bpy.data.objects.get('dbg_eye') or cyl('dbg_eye', 0.02, 0.02, emit_mat('dbgm', (1, 0, 1), 20.0), 12, (0, 0, 0))
     mk.location = eye
+    for o in bpy.data.objects:
+        if o.type not in ('MESH', 'CURVES') or o.hide_render or not o.visible_camera: continue
+        cs_ = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        mn = Vector((min(c.x for c in cs_), min(c.y for c in cs_), min(c.z for c in cs_))); mx = Vector((max(c.x for c in cs_), max(c.y for c in cs_), max(c.z for c in cs_)))
+        if all(mn[i] - 0.25 <= eye[i] <= mx[i] + 0.25 for i in range(3)):
+            print('FRAME NEAR', f, o.name, tuple(round(v, 2) for v in mn), tuple(round(v, 2) for v in mx), flush=True)
     ty, tp = CAM_D.type, CAM_D.dof.use_dof; lens = CAM_D.lens; cs = CAM_D.clip_start
     CAM_D.type = 'PERSP'; CAM_D.dof.use_dof = False; CAM_D.lens = 18; CAM_D.clip_start = 0.25
     sideview = meta.get('shot') in os.environ.get('DEBUGSIDE', '').split(',')

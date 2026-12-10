@@ -365,7 +365,7 @@ def hand_skin():
     rr = node(nt, 'ShaderNodeMapRange'); link(nt, noise(nt, rc, 2.5, 4), rr.inputs[0]); rr.inputs[3].default_value = 0.42; rr.inputs[4].default_value = 0.6
     nr = node(nt, 'ShaderNodeMapRange'); link(nt, nail, nr.inputs[0]); nr.inputs[1].default_value = 0.45; nr.inputs[2].default_value = 0.55
     nr.inputs[3].default_value = 0.0; nr.inputs[4].default_value = 1.0
-    rough = mixc(nt, nr.outputs[0], rr.outputs[0], (0.22, 0.22, 0.22))
+    rough = mixc(nt, nr.outputs[0], rr.outputs[0], (0.5, 0.5, 0.5))   # nails: satin, not mirror (screen glare blew them out)
     link(nt, node_sep_r(nt, rough), pb.inputs['Roughness'])
     pb.inputs['Specular IOR Level'].default_value = 0.4
     # pores + fine wrinkles
