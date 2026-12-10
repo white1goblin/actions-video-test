@@ -576,7 +576,7 @@ def hair_material(melanin=0.97):
     h.inputs['Random Color'].default_value = 0.08; h.inputs['Random Roughness'].default_value = 0.1
     o = node(nt, 'ShaderNodeOutputMaterial'); link(nt, h.outputs[0], o.inputs['Surface'])
     HAIRMAT = m; MAT['blackhair'] = m; return m
-def braid_curves(path, width=0.026, nlobe=3, strands=150, twists_per_m=15.0, seed=1, taper_end=0.18, loose=0.0):
+def braid_curves(path, width=0.026, nlobe=3, strands=120, twists_per_m=15.0, seed=1, taper_end=0.18, loose=0.0):
     """path: (N,3) centreline (root->tip). returns array (S, P, 3) of strand points and radius array (P,)"""
     path = np.asarray(path, float); N = len(path)
     seg = np.linalg.norm(np.diff(path, axis=0), axis=1); s = np.r_[0, np.cumsum(seg)]; L = s[-1]
@@ -594,14 +594,14 @@ def braid_curves(path, width=0.026, nlobe=3, strands=150, twists_per_m=15.0, see
         # 3-strand plait: each lobe moves on a figure path (side-to-side + over/under)
         side = np.sin(ang); depth = 0.5 * np.sin(2 * ang)
         lobe_r = 0.38 * w
-        rr = np.sqrt(rng.uniform(0, 1)) * 0.3 * w; th = rng.uniform(0, 2 * np.pi) + 0.15 * np.sin(u * 40 + k)
+        rr = np.sqrt(rng.uniform(0, 1)) * 0.2 * w; th = rng.uniform(0, 2 * np.pi) + 0.15 * np.sin(u * 40 + k)
         off = (side * 0.62 * w + rr * np.cos(th))[:, None] * Nn + (depth * 0.45 * w + rr * np.sin(th))[:, None] * Bn
         fz = rng.normal(0, 0.00015, (P, 3)) * (1 + 3 * loose)
         X = C + off + fz
         # loose tuft past the tie
         X[end_tuft] += (rng.normal(0, 1, 3) * 0.006)[None, :] * ((u[end_tuft] / L - 0.94) / 0.06)[:, None]
         out.append(X)
-    rad = np.full(P, 0.00022)
+    rad = np.full(P, 0.00045)
     return np.array(out, np.float32), rad
 def hair_obj(name, curves, rad, coll=None, mat=None):
     S, P, _ = curves.shape
@@ -611,6 +611,10 @@ def hair_obj(name, curves, rad, coll=None, mat=None):
     ra.data.foreach_set('value', np.tile(rad, S).astype(np.float32))
     ob = bpy.data.objects.new(name, hc); (coll or sc.collection).objects.link(ob)
     hc.materials.append(mat or hair_material())
+    core = curves.mean(0); w = np.linalg.norm(curves - core[None], axis=2).mean(0) * 0.75
+    if 'braidcore' not in MAT: pbr('braidcore', base=(0.006, 0.005, 0.005), rough=0.45, spec=0.4)
+    co = tube(name + '_core', [tuple(p) for p in core[::3]], list(np.maximum(w[::3], 0.003)), MAT['braidcore'], 10, coll)
+    co.parent = ob
     return ob
 def tie_obj(name, pos, axis, r=0.011):
     o = cyl(name, r, 0.012, pbr('hairtie', base=(0.02, 0.02, 0.02), rough=0.5), 16, pos)

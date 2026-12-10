@@ -298,7 +298,7 @@ def build_entry():
     S['L_hall'] = light('e_hallfill', 'AREA', (0.6, 0.65, 0.8), 2.5, loc=(0, -1.0, 2.5)); S['L_hall'].data.size = 1.0; aim(S['L_hall'], (0, 0, -1))
     build_corridor(0.12, door_x=0.0)
     return S
-def build_corridor(y0, door_x=0.0, length=12.0, emerg=((1.6, 'N'), (-3.4, 'S')), tag='c'):
+def build_corridor(y0, door_x=0.0, length=12.0, emerg=((1.6, 'N'), (-3.4, 'S'), (0.85, 'S')), tag='c'):
     """building corridor along X, starting at wall y=y0 (the apartment door wall) to y0+1.7. emergency battery lamps."""
     W = 1.7; H = 2.6; x0 = -length / 2; x1 = length / 2
     box(tag + '_floor', x0, x1, y0, y0 + W, -0.05, 0, MAT['floortile'], 0)
@@ -410,7 +410,7 @@ def barricade(z):
         box('bar_drw%d' % k, 0.15, 1.15, 1.49, 1.5, z + 3 * STEP_R + 0.1 + k * 0.28, z + 3 * STEP_R + 0.33 + k * 0.28, wd, 0.004).parent = d
     mt = box('bar_mattress', 0.15, 1.15, 1.95, 2.12, z + 0.6, z + 2.4, pbr('mattress', base_fn=grime(lin('#cfc9bd'), lin('#a8a092'), 4, 0.3, 0.8), rough=0.95, sheen=0.5), 0.05)
     mt.rotation_euler = (math.radians(-24), 0, math.radians(4)); displace(mt, 0.02, 0.3, 2)
-    for k, (x, y, zz, r) in enumerate(((0.45, 1.55, z + 1.42, 30), (0.95, 1.7, z + 1.5, -50))):
+    for k, (x, y, zz, r) in enumerate(((0.45, 1.6, z + 1.42, 30), (0.95, 1.65, z + 1.38, -50))):
         c = bpy.data.objects.new('bar_chair%d' % k, None); sc.collection.objects.link(c); c.location = (x, y, zz); c.rotation_euler = (math.radians(70 + 20 * k), math.radians(r), 0)
         box('bar_seat%d' % k, -0.22, 0.22, -0.22, 0.22, 0.42, 0.46, wd, 0.004).parent = c
         box('bar_back%d' % k, -0.22, 0.22, 0.19, 0.22, 0.46, 0.92, wd, 0.004).parent = c

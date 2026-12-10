@@ -152,10 +152,10 @@ def girl_materials(tag='girl', blood_sock=False):
         link(nt, mixc(nt, k, src, lin('#2a0504')), pb.inputs['Base Color'])
         rr = node(nt, 'ShaderNodeMapRange'); link(nt, k, rr.inputs[0]); rr.inputs[3].default_value = 0.95; rr.inputs[4].default_value = 0.45
         link(nt, rr.outputs[0], pb.inputs['Roughness'])
-        sb = np.clip(1 - np.sqrt(((V[:, 0] + 0.09) / 0.05) ** 2 + ((V[:, 1] + 0.06) / 0.06) ** 2 + ((V[:, 2] - 0.01) / 0.05) ** 2), 0, 1) * (V[:, 0] < 0)
+        sb = np.clip(1 - np.sqrt(((V[:, 0] + 0.1) / 0.05) ** 2 + ((V[:, 1] + 0.1) / 0.07) ** 2 + ((V[:, 2] - 0.06) / 0.05) ** 2), 0, 1) * (V[:, 0] < 0)
         set_vcol(b, 'sockblood', np.clip(sb * 2.5, 0, 1))
     vg = b.vertex_groups.new(name='sockvg'); vg.add([int(i) for i in np.nonzero(infoot)[0]], 1.0, 'REPLACE')
-    sm = b.modifiers.new('socksmooth', 'SMOOTH'); sm.vertex_group = 'sockvg'; sm.factor = 0.9; sm.iterations = 12
+    sm = b.modifiers.new('socksmooth', 'SMOOTH'); sm.vertex_group = 'sockvg'; sm.factor = 1.0; sm.iterations = 45
     bpy.context.view_layer.objects.active = b
     while b.modifiers.find('socksmooth') > 1:
         try: bpy.ops.object.modifier_move_up(modifier='socksmooth')
@@ -314,7 +314,7 @@ def girl_reflection_head(tag='girlR', cam_m=None, yaw=0.0, pitch=0.0):
         pts = smooth_path([tuple(p) for p in pts], 40)
         cv, rad = braid_curves(pts, width=0.024, seed=3 + sgn)
         braids.append(hair_obj('braid_refl%d' % sgn, cv, rad))
-    for o in d['objs'] + braids:
+    for o in d['objs'] + braids + [ch for b_ in braids for ch in b_.children]:
         if o.type in ('MESH', 'CURVES'): vis(o, camera=False, diffuse=False, glossy=True, transmission=False, shadow=False)
     return rig, braids
 def smooth_path(pts, n=40):

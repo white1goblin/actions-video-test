@@ -120,7 +120,7 @@ FIST = dict(ci=0.95, cm=1.0, cr=1.0, cp=1.0, th=0.9, tha=0.25, sp=0.0)
 RELAX = dict(ci=0.28, cm=0.32, cr=0.38, cp=0.45, th=0.25, tha=0.45, sp=0.15)
 FLAT = dict(ci=0.04, cm=0.05, cr=0.07, cp=0.1, th=0.05, tha=0.6, sp=0.25)
 GRIP = dict(ci=0.55, cm=0.62, cr=0.66, cp=0.7, th=0.55, tha=0.5, sp=0.05)
-HOLDPH = dict(ci=0.55, cm=0.6, cr=0.66, cp=0.72, th=0.25, tha=0.7, sp=0.0)
+HOLDPH = dict(ci=0.42, cm=0.46, cr=0.5, cp=0.55, th=0.25, tha=0.7, sp=0.0)
 PINCH = dict(ci=0.6, cm=0.75, cr=0.85, cp=0.9, th=0.6, tha=0.3, sp=0.0)
 def cam_space(Cm, x, y, z):
     """point in camera space (x right, y up, z = distance forward)"""
@@ -207,7 +207,7 @@ def _f01(sid, T, st):
     Bm = body_at(L_EYE, -6.0, 8)
     pose_arm('R', st['arm'](T), Bm); hide_arm('L')
     C.girl_pov_body(sit_knees_up(), Cm, -6.0)
-    focus((palm_point('R') - Cm.translation).length, 2.8)
+    focus((palm_point('R') - Cm.translation).length, 5.6)
     return {}
 
 @reg_setup('s02')
@@ -312,7 +312,7 @@ def phone_in_hand_setup(st, s, Bm, Cm, dist=0.3, dx=0.0, dy=-0.05, tilt=8.0, key
     yax = (up - n * up.dot(n)).normalized(); xax = yax.cross(n)
     Pm = Matrix((xax, yax, n)).transposed().to_4x4(); Pm.translation = c
     across = -xax if s == 'R' else xax
-    palm = c - n * 0.028 - across * 0.018 - yax * 0.025
+    palm = c - n * 0.028 - across * 0.03 - yax * 0.025
     p = solve_pose(s, Bm, palm, [((0, 0, -1), n, 1.0), ((0, 1, 0), across + yax * 0.35, 0.8)], base=dict(wx=0.08, wy=0.28, wz=-0.1, **HOLDPH))
     off = hand_m(s).inverted() @ Pm
     st[keyname] = p; st[keyname + '_off'] = off
@@ -660,7 +660,9 @@ def _f12(sid, T, st):
     Cm = cam_pose(T, st['eye'], (st['yaw'], st['pitch'] + 30 * M.ss(2.2, 3.6, T)), amp=0.7, lens=24.0)
     Bm = body_at(st['eye'], st['yaw'], 4)
     # two braids hang over her shoulders; both hands take them up and tuck them behind the collar
-    for k in list(st.get('braids', [])): bpy.data.objects.remove(k)
+    for k in list(st.get('braids', [])):
+        for ch in list(k.children): bpy.data.objects.remove(ch)
+        bpy.data.objects.remove(k)
     st['braids'] = []
     fwd = look_dir(st['yaw'], 0); right = fwd.cross(Vector((0, 0, 1))).normalized()
     eye = Cm.translation
@@ -689,23 +691,23 @@ def _f12(sid, T, st):
 
 @reg_setup('s13')
 def _s13(st):
-    st['eye'] = Vector((0.55, -0.62, 1.58))
+    st['eye'] = Vector((0.24, -0.64, 1.58))
     lever = Vector((0.37, -0.0, 1.02))
     st['lever'] = lever
-    d = lever - st['eye']; st['yaw'] = 22.0
-    Bm = body_at(st['eye'], 22.0, 4)
+    d = lever - st['eye']; st['yaw'] = -8.0
+    Bm = body_at(st['eye'], -8.0, 4)
     pl = solve_pose('R', Bm, lever + Vector((0.0, -0.03, 0.012)), [((0, 0, -1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((-1, 0, 0)), 0.6)], base=dict(wx=0.12, wy=0.4, wz=-0.35, **GRIP))
     st['pl'] = pl
 @reg_frame('s13')
 def _f13(sid, T, st):
     corridor_emerg(T); fisheye(False)
     door = S['door']
-    ang = -18 * M.ss(1.3, 2.2, T) - 20 * M.ss(3.8, 5.0, T)
+    ang = -14 * M.ss(1.3, 2.2, T) - 16 * M.ss(3.8, 5.0, T)
     door.rotation_euler = (0, 0, math.radians(ang))
-    eye = st['eye'] + Vector((-0.06, 0.1, 0)) * M.ss(4.6, 5.8, T)
+    eye = st['eye'] + Vector((0.08, 0.06, 0)) * M.ss(4.6, 5.8, T)
     look = Look([(0.0, -4.0, -34.0), (2.4, -6.0, -24.0, 0.6), (4.8, -14.0, -10.0, 0.7)])
     Cm = cam_pose(T, eye, look(T), amp=0.8, hold=M.ss(2.2, 2.3, T) * (1 - M.ss(3.6, 3.7, T)), lens=24.0)
-    Bm = body_at(eye, 22.0, 4)
+    Bm = body_at(eye, -8.0, 4)
     bpy.context.view_layer.update()
     # the hand rides the lever as the door swings
     lev = door.matrix_world @ Vector((0.82, -0.06, 1.02))
@@ -775,13 +777,15 @@ def _s16(st): stairs_setup(st)
 def _f16(sid, T, st):
     seat_zombie('Z2', T + 13, 11); seat_zombie('Z3', T + 13, 31, extra=[('neck01', X, -16), ('head', X, -38), ('head', Z, 10)]); seat_zombie('Z5', T + 13, 51)
     # she is on the mid landing, stepping past Z3 sitting in the corner; the right braid slips out and swings down
-    pos = Vector((1.3, 3.35, 1.5 + 1.5))
+    pos = Vector((1.0, 3.58, 1.5 + 1.48))
     hz = C.head_pos('Z3'); fz = C.eye_center('Z3')
     d = fz - pos
     look = Look([(0.0, yaw_of(d) - 10, pitch_of(d) + 12), (1.0, yaw_of(d), pitch_of(d), 0.5)])
     Cm = cam_pose(T, pos, look(T), amp=0.6, hold=M.ss(1.4, 1.5, T), lens=24.0)
     Bm = body_at(pos, yaw_of(d), 18)
-    for k in list(st.get('braids', [])): bpy.data.objects.remove(k)
+    for k in list(st.get('braids', [])):
+        for ch in list(k.children): bpy.data.objects.remove(ch)
+        bpy.data.objects.remove(k)
     fwd = cam_axis(Cm, (0, 0, -1)); right = cam_axis(Cm, (1, 0, 0)); up = Vector((0, 0, 1))
     root = pos - look_dir(yaw_of(d), 0) * 0.07 + right * 0.08 - up * 0.11
     swing = M.ss(1.2, 1.9, T); catch = M.ss(1.95, 2.15, T); back = M.ss(3.6, 4.8, T)
@@ -824,11 +828,11 @@ def _f18(sid, T, st):
     Cm = cam_pose(T, pos, look(T), amp=0.9, lens=24.0)
     step = M.ss(0.4, 1.45, T); lift = math.sin(step * math.pi)
     e = [('upperleg01.R', X, -26 * step - 22 * lift), ('lowerleg01.R', X, 22 * step + 38 * lift), ('foot.R', X, -6 * step), ('upperleg01.L', X, 6 * step), ('spine03', X, 4)]
-    rig = C.girl_pov_body(e, Cm, 6.0, fwd=0.0)
+    rig = C.girl_pov_body(e, Cm, 6.0, fwd=0.13)
     if 'photo_at' not in st:   # the frame lies exactly where this step lands
         e2 = [('upperleg01.R', X, -26), ('lowerleg01.R', X, 22), ('foot.R', X, -6), ('upperleg01.L', X, 6), ('spine03', X, 4)]
-        C.girl_pov_body(e2, Cm, 6.0, fwd=0.0); ft = rig.matrix_world @ rig.pose.bones['foot.R'].tail
-        st['photo_at'] = (ft.x, ft.y - 0.02, F5 + 0.002); C.girl_pov_body(e, Cm, 6.0, fwd=0.0)
+        C.girl_pov_body(e2, Cm, 6.0, fwd=0.13); ft = rig.matrix_world @ rig.pose.bones['foot.R'].tail
+        st['photo_at'] = (ft.x, ft.y - 0.02, F5 + 0.002); C.girl_pov_body(e, Cm, 6.0, fwd=0.13)
     S['photo'].location = st['photo_at']
     crunch = T >= 1.5
     set_value('CRACK', 1.0 if crunch else 0.0)
@@ -849,7 +853,7 @@ def _s19(st):
         for yy, rot in ((1.47, 0), (-0.17, 0)):
             dd = SS.door_leaf('k5_d%d%.0f' % (k, yy), 0.9, 2.06, 0.045, MAT['wooddoor'], 'lever', 1); dd.location = (x, yy, F5)
     box('k5_lroom', -9.6, -8.3, 1.6, 4.5, F5 - 0.05, F5, MAT['floortile'], 0)
-    L = light('k5_red', 'POINT', (1.0, 0.05, 0.02), 4.0, 0.1, loc=(-8.6, 3.5, F5 + 2.2))
+    L = light('k5_red', 'POINT', (1.0, 0.05, 0.02), 40.0, 0.1, loc=(-8.9, 2.4, F5 + 2.2))
     L2 = light('k5_em', 'SPOT', (1.0, 0.8, 0.58), 30.0, 0.05, loc=(-4.0, 1.4, F5 + 2.3), spot=(120, 0.6)); aim(L2, (0, -0.5, -1))
 @reg_frame('s19')
 def _f19(sid, T, st):
