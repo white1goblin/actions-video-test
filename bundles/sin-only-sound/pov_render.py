@@ -1,53 +1,55 @@
-# discovery run for sin-only-sound: list character contents + lineup renders
-import bpy, os, sys, math, json
+# "Only Sound" (sin-only-sound) driver. Entry name kept as pov_render.py so pov-hands.yml runs it.
+# FRAMES = film frame numbers 0..4319 (24 fps). Frames of different shots are rendered in separate Blender processes.
+import bpy, os, sys, json, time, subprocess, traceback
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
-OUT = os.environ.get('OUTDIR', 'frames'); os.makedirs(OUT, exist_ok=True)
-bpy.ops.wm.read_factory_settings(use_empty=True)
-sc = bpy.context.scene; sc.render.engine = 'CYCLES'; sc.cycles.samples = 16; sc.cycles.use_denoising = True
-sc.render.resolution_x = 960; sc.render.resolution_y = 540
-sc.view_settings.view_transform = 'AgX'
-w = bpy.data.worlds.new('w'); sc.world = w; w.use_nodes = True; w.node_tree.nodes['Background'].inputs[0].default_value = (0.3, 0.3, 0.3, 1)
-from mathutils import Vector
-def load_char(name):
-    path = '/tmp/%s.blend' % name
-    parts = sorted(p for p in os.listdir(os.path.join(HERE, 'chars')) if p.startswith(name + '.blend.part'))
-    with open(path, 'wb') as fo:
-        for p in parts: fo.write(open(os.path.join(HERE, 'chars', p), 'rb').read())
-    with bpy.data.libraries.load(path) as (src, dst):
-        print('SCENE DISC', name, 'collections', list(src.collections), 'objects', len(src.objects), 'images', list(src.images)[:40], flush=True)
-        dst.collections = [name]
-    col = bpy.data.collections[name]; sc.collection.children.link(col)
-    return col
-xs = {'girl': -1.6, 'zA': -0.8, 'zB': 0.0, 'zC': 0.8, 'boy': 1.6}
-for n in ('girl', 'zA', 'zB', 'zC', 'boy'):
-    col = load_char(n)
-    for o in col.objects:
-        info = dict(name=o.name, type=o.type)
-        if o.type == 'MESH':
-            V = [o.matrix_world @ v.co for v in o.data.vertices]
-            info.update(nv=len(V), zmin=round(min(v.z for v in V), 3), zmax=round(max(v.z for v in V), 3),
-                        mats=[(s.material.name if s.material else None) for s in o.material_slots], mods=[(m.type, m.name) for m in o.modifiers],
-                        vgroups=len(o.vertex_groups))
-            if o.data.shape_keys: info['skeys'] = [k.name for k in o.data.shape_keys.key_blocks][:60]
-            # foot check: verts below 0.1 m
-            info['nfoot'] = sum(1 for v in V if v.z < 0.08)
-        if o.type == 'ARMATURE': info['bones'] = [b.name for b in o.data.bones]
-        print('SCENE DISC', n, json.dumps(info), flush=True)
-    rig = bpy.data.objects[n + '_Rig']; rig.location.x = xs[n]
-    # material node dump for clothes
-    for o in col.objects:
-        if o.type == 'MESH':
-            for s in o.material_slots:
-                m = s.material
-                if m and m.node_tree:
-                    print('SCENE DISCMAT', n, o.name, m.name, [(nd.type, getattr(getattr(nd, 'image', None), 'name', '')) for nd in m.node_tree.nodes], flush=True)
-cam_d = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', cam_d); sc.collection.objects.link(cam); sc.camera = cam
-L = bpy.data.lights.new('k', 'AREA'); L.energy = 600; L.size = 3; lo = bpy.data.objects.new('k', L); sc.collection.objects.link(lo); lo.location = (0, -4, 3)
-lo.rotation_euler = (math.radians(55), 0, 0)
-def shoot(fn, loc, rot, lens):
-    cam.location = loc; cam.rotation_euler = [math.radians(a) for a in rot]; cam_d.lens = lens
-    sc.render.filepath = os.path.join(OUT, fn); bpy.ops.render.render(write_still=True); print('FRAME', fn, flush=True)
-shoot('0001.png', (0, -6.5, 1.0), (88, 0, 0), 35)
-shoot('0002.png', (0, -3.2, 1.62), (90, 0, 0), 50)   # faces
-shoot('0003.png', (0, -3.0, 0.35), (85, 0, 0), 40)   # feet
+def parse_frames(s):
+    out = []
+    for part in s.split(','):
+        part = part.strip()
+        if not part: continue
+        if '-' in part: a, b = part.split('-'); out += list(range(int(a), int(b) + 1))
+        else: out.append(int(part))
+    return out
+import importlib.util
+spec = importlib.util.spec_from_file_location('stable', os.path.join(HERE, 'stable.py')); ST = importlib.util.module_from_spec(spec); spec.loader.exec_module(ST)
+FR = parse_frames(os.environ.get('FRAMES', '0'))
+groups = {}
+for f in FR: groups.setdefault(ST.shot_of(f), []).append(f)
+OUT = os.environ.get('OUTDIR', os.path.join(os.getcwd(), 'frames')); os.makedirs(OUT, exist_ok=True)
+if len(groups) > 1 and not os.environ.get('ZGROUP'):
+    for g, fl in groups.items():
+        env = dict(os.environ); env['ZGROUP'] = str(g); env['FRAMES'] = ','.join(map(str, fl))
+        print('SUBPROCESS', g, fl, flush=True)
+        subprocess.run([bpy.app.binary_path, '-b', '-noaudio', '-P', os.path.abspath(__file__)], env=env)
+    print('DONE'); sys.exit(0)
+SID = list(groups.keys())[0]
+T0 = time.time()
+if SID is None or SID.startswith('card'):
+    import numpy as np
+    RX = int(os.environ.get('RX', '1280')); RY = int(os.environ.get('RY', '720'))
+    img = bpy.data.images.new('black', RX, RY); img.pixels.foreach_set(np.tile(np.array([0, 0, 0, 1], np.float32), RX * RY))
+    for f in FR:
+        img.filepath_raw = os.path.join(OUT, '%04d.png' % f); img.file_format = 'PNG'; img.save()
+        sid = SID or 'none'; T = (f - ST.START.get(sid, f)) / 24.0
+        json.dump(dict(shot=sid, card=sid, T=T, scene=ST.shot_info(sid)[1] if SID else 0), open(os.path.join(OUT, '%04d.json' % f), 'w'))
+        print('FRAME', f, sid, 'took 0.0s', flush=True)
+    print('DONE'); sys.exit(0)
+try:
+    import sshots as SH
+    SH.setup(SID)
+except Exception:
+    traceback.print_exc(); print('Error: setup failed', SID, flush=True); sys.exit(1)
+from sbase import sc
+print('SCENE setup done %.1fs' % (time.time() - T0), flush=True)
+for f in FR:
+    t1 = time.time()
+    try:
+        meta = SH.frame(SID, f)
+    except Exception:
+        traceback.print_exc(); print('Error: frame setup failed', SID, f, flush=True); continue
+    sc.render.filepath = os.path.join(OUT, '%04d.png' % f)
+    bpy.ops.render.render(write_still=True)
+    meta['render_s'] = round(time.time() - t1, 1)
+    json.dump(meta, open(os.path.join(OUT, '%04d.json' % f), 'w'))
+    print('FRAME', f, SID, 'took %.1fs' % (time.time() - t1), 'total %.1fs' % (time.time() - T0), flush=True)
 print('DONE')
