@@ -429,6 +429,14 @@ def sleeve_mesh(name, n=28, m=10):
             V.append((r * math.cos(a), r * math.sin(a), z))
     for j in range(m):
         for k in range(n): F.append((j * n + k, j * n + (k + 1) % n, (j + 1) * n + (k + 1) % n, (j + 1) * n + k))
+    # dome closing the z=0 end (reads as the shoulder / elbow, never as an open tube)
+    base = len(V)
+    for j, (rr, zz) in enumerate(((0.85, -0.06), (0.55, -0.11), (0.0, -0.13))):
+        for k in range(n):
+            a = 2 * math.pi * k / n; V.append((rr * math.cos(a), rr * math.sin(a), zz))
+    rings = [0, base, base + n, base + 2 * n]
+    for r0, r1 in zip(rings[:-1], rings[1:]):
+        for k in range(n): F.append((r1 + k, r1 + (k + 1) % n, r0 + (k + 1) % n, r0 + k))
     o = mesh_obj(name, V, F, KNIT, True); o.rotation_mode = 'QUATERNION'
     s_ = o.modifiers.new('sub', 'SUBSURF'); s_.levels = 0; s_.render_levels = 1
     return o
@@ -489,7 +497,7 @@ def pose_arm(s, p, Bm):
     return ARM[s].matrix_world @ ARM[s].pose.bones['hand'].matrix
 def hand_m(s):
     return ARM[s].matrix_world @ ARM[s].pose.bones['hand'].matrix
-def palm_point(s, off=(0.0, 0.05, -0.03)):
+def palm_point(s, off=(0.0, 0.05, 0.022)):
     return hand_m(s) @ Vector(off)
 def solve_hand(s, p, Bm, local_axis, world_dir, keys=('tw', 'fl', 'dv'), rng=((-90, 100), (-50, 60), (-25, 25)), steps=(13, 9, 5)):
     """grid search tw/fl/dv so the hand-bone local axis points along world_dir. returns updated p"""
@@ -548,8 +556,8 @@ def phone_light(energy):
     global PHONE_LIGHT
     if PHONE_LIGHT is None:
         PHONE_LIGHT = light('phone_glow', 'AREA', (0.62, 0.72, 1.0), 0.0); PHONE_LIGHT.data.size = 0.09; PHONE_LIGHT.data.size_y = 0.15; PHONE_LIGHT.data.shape = 'RECTANGLE'
-    if PHONE is not None:
-        PHONE_LIGHT.matrix_world = PHONE.matrix_world @ Matrix.Translation((0, 0, 0.01))
+    if PHONE is not None:   # faces away from the screen (lights her hand / face / the room, not the phone itself)
+        PHONE_LIGHT.matrix_world = PHONE.matrix_world @ Matrix.Translation((0, 0, 0.03)) @ Matrix.Rotation(math.pi, 4, 'X')
     PHONE_LIGHT.data.energy = energy
 
 # ------------------------------------------------------------------ braids (two thick 3-strand braids; strand hair curves)

@@ -84,7 +84,7 @@ def score_axes(s, axes):
     Mh = hand_m(s).to_3x3(); tot = 0.0
     for la, wd, w in axes: tot += w * (Mh @ Vector(la)).normalized().dot(Vector(wd).normalized())
     return tot
-def solve_pose(s, Bm, palm_w, axes, base=None, palm_off=(0.0, 0.05, -0.03), iters=4):
+def solve_pose(s, Bm, palm_w, axes, base=None, palm_off=(0.0, 0.05, 0.022), iters=4):
     """find arm params whose palm point lands on palm_w with hand axes aligned (list of (local_axis, world_dir, weight))"""
     p = dict(DEF_P); p.update(base or {})
     import itertools
@@ -99,10 +99,17 @@ def solve_pose(s, Bm, palm_w, axes, base=None, palm_off=(0.0, 0.05, -0.03), iter
         err = Vector(palm_w) - palm_point(s, palm_off)
         d = to_body(Bm, s, err)
         p['wx'] += d.x; p['wy'] += d.y; p['wz'] += d.z
+        clamp_reach(p)
     pose_arm(s, p, Bm)
     err = (Vector(palm_w) - palm_point(s, palm_off)).length
     print('SCENE SOLVE', s, 'err %.3f' % err, 'score %.2f' % best[0], {k: round(v, 3) for k, v in p.items() if k in ('wx', 'wy', 'wz', 'tw', 'fl', 'dv')}, flush=True)
     return p
+SHOULDER_B = Vector((0.175, -0.01, -0.05))
+def clamp_reach(p, r=0.52):
+    w = Vector((p['wx'], p['wy'], p['wz'])) - SHOULDER_B
+    if w.length > r: w = w.normalized() * r
+    if w.y < -0.05: w.y = -0.05
+    p['wx'], p['wy'], p['wz'] = (SHOULDER_B + w)[:]
 def keys_from(solved, curls):
     """solved: list of (t, params); curls: dict overrides per key index or for all"""
     out = []
@@ -113,7 +120,7 @@ FIST = dict(ci=0.95, cm=1.0, cr=1.0, cp=1.0, th=0.9, tha=0.25, sp=0.0)
 RELAX = dict(ci=0.28, cm=0.32, cr=0.38, cp=0.45, th=0.25, tha=0.45, sp=0.15)
 FLAT = dict(ci=0.04, cm=0.05, cr=0.07, cp=0.1, th=0.05, tha=0.6, sp=0.25)
 GRIP = dict(ci=0.55, cm=0.62, cr=0.66, cp=0.7, th=0.55, tha=0.5, sp=0.05)
-HOLDPH = dict(ci=0.16, cm=0.2, cr=0.26, cp=0.34, th=0.2, tha=0.75, sp=0.05)
+HOLDPH = dict(ci=0.55, cm=0.6, cr=0.66, cp=0.72, th=0.25, tha=0.7, sp=0.0)
 PINCH = dict(ci=0.6, cm=0.75, cr=0.85, cp=0.9, th=0.6, tha=0.3, sp=0.0)
 def cam_space(Cm, x, y, z):
     """point in camera space (x right, y up, z = distance forward)"""
@@ -175,16 +182,16 @@ def girl_sitting(st, blood=False):
     print('SCENE L_EYE', tuple(round(v, 3) for v in L_EYE), flush=True)
     return sit_knees_up()
 def sit_knees_up():
-    e = [('upperleg01.L', X, -95), ('upperleg01.R', X, -95), ('lowerleg01.L', X, 118), ('lowerleg01.R', X, 118),
-         ('upperleg01.L', Z, 10), ('upperleg01.R', Z, -14), ('foot.L', X, -25), ('foot.R', X, -25),
-         ('spine05', X, 8), ('spine04', X, 10), ('spine03', X, 14), ('spine02', X, 10), ('spine01', X, 8), ('neck01', X, -6), ('head', X, -10)]
+    e = [('upperleg01.L', X, -128), ('upperleg01.R', X, -126), ('lowerleg01.L', X, 112), ('lowerleg01.R', X, 110),
+         ('upperleg01.L', Z, 8), ('upperleg01.R', Z, -12), ('foot.L', X, -12), ('foot.R', X, -12),
+         ('spine04', X, 6), ('spine03', X, 8), ('spine02', X, 6)]
     return e
 def hand_over_mouth(st, Bm, Cm, s='R'):
     """palm over mouth + nose: palm faces her face, fingers point across to the left"""
     fwd = cam_axis(Cm, (0, 0, -1)); right = cam_axis(Cm, (1, 0, 0)); up = cam_axis(Cm, (0, 1, 0))
     palm = Cm.translation + fwd * 0.07 - up * 0.075 + right * 0.01
-    axes = [((0, 0, -1), -fwd + up * 0.1, 1.0), ((0, 1, 0), -right * (1 if s == 'R' else -1) + up * 0.25, 0.7)]
-    return solve_pose(s, Bm, palm, axes, base=dict(wx=0.05, wy=0.18, wz=0.0, **FLAT), palm_off=(0.0, 0.045, -0.02))
+    axes = [((0, 0, 1), -fwd + up * 0.1, 1.0), ((0, 1, 0), -right * (1 if s == 'R' else -1) + up * 0.25, 0.7)]
+    return solve_pose(s, Bm, palm, axes, base=dict(wx=0.05, wy=0.18, wz=0.0, **FLAT), palm_off=(0.0, 0.045, 0.02))
 
 @reg_setup('s01')
 def _s01(st):
@@ -261,7 +268,7 @@ def _s03(st):
     gl = boxc('pocket_glow', (0, 0, 0), (0.06, 0.004, 0.004), emit_mat('pglow', (0.6, 0.7, 1.0), 0.0), 0); gl.parent = ph; gl.location = (0, 0.07, 0.0)
     st['glow'] = gl
     Cm1 = yaw_pitch_matrix(L_EYE, -20.0, -58.0)
-    pp = solve_pose('R', Bm, pk + Vector((0, 0, 0.02)), [((0, 0, -1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), knee - hip, 0.5)], base=dict(wx=0.15, wy=0.25, wz=-0.35, **FLAT))
+    pp = solve_pose('R', Bm, pk + Vector((0, 0, 0.02)), [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), knee - hip, 0.5)], base=dict(wx=0.15, wy=0.25, wz=-0.35, **FLAT))
     st['arm'] = ArmTrack([(0.0, dict(pm, **FLAT)), (1.0, dict(pm, **FLAT)), (1.7, dict(pp, **dict(FLAT, ci=0.2, cm=0.2))), (4.0, dict(pp, **dict(FLAT, ci=0.25, cm=0.25)))], 'R', tremor=1.8)
 @reg_frame('s03')
 def _f03(sid, T, st):
@@ -304,8 +311,9 @@ def phone_in_hand_setup(st, s, Bm, Cm, dist=0.3, dx=0.0, dy=-0.05, tilt=8.0, key
     n = (-fwd).normalized(); n = (Matrix.Rotation(math.radians(tilt), 3, right) @ n).normalized()
     yax = (up - n * up.dot(n)).normalized(); xax = yax.cross(n)
     Pm = Matrix((xax, yax, n)).transposed().to_4x4(); Pm.translation = c
-    palm = c - n * 0.03 + yax * (-0.035)
-    p = solve_pose(s, Bm, palm, [((0, 0, -1), n, 1.0), ((0, 1, 0), yax, 0.8)], base=dict(wx=0.08, wy=0.28, wz=-0.1, **HOLDPH))
+    across = -xax if s == 'R' else xax
+    palm = c - n * 0.028 - across * 0.018 - yax * 0.025
+    p = solve_pose(s, Bm, palm, [((0, 0, 1), n, 1.0), ((0, 1, 0), across + yax * 0.35, 0.8)], base=dict(wx=0.08, wy=0.28, wz=-0.1, **HOLDPH))
     off = hand_m(s).inverted() @ Pm
     st[keyname] = p; st[keyname + '_off'] = off
     return p, off
@@ -348,7 +356,7 @@ def _s22(st):
     # phone set down on the tiles in front of her, then pushed toward the hallway door
     Cm2 = yaw_pitch_matrix(L_EYE + Vector((0, 0.15, -0.12)), -10.0, -48.0); Bm2 = body_at(L_EYE + Vector((0, 0.15, -0.12)), -10.0, 35)
     floor_pt = Vector((-0.05, -0.55, 0.012))
-    pd = solve_pose('L', Bm2, floor_pt + Vector((0, 0, 0.02)), [((0, 0, -1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((-0.25, 1, 0)), 0.6)], base=dict(wx=0.1, wy=0.4, wz=-0.4, **FLAT))
+    pd = solve_pose('L', Bm2, floor_pt + Vector((0, 0, 0.02)), [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((-0.25, 1, 0)), 0.6)], base=dict(wx=0.1, wy=0.4, wz=-0.4, **FLAT))
     st['arm'] = ArmTrack([(0.0, dict(p, **HOLDPH)), (0.9, dict(p, **HOLDPH)), (1.5, dict(pd, **FLAT)), (1.75, dict(pd, wy=pd['wy'] + 0.07, **FLAT)), (2.6, dict(pd, wz=pd['wz'] + 0.15, wy=pd['wy'] - 0.05, **RELAX))], 'L', tremor=2.6)
     st['floor_pt'] = floor_pt
     phone_image('tex/phone_mom.png')
@@ -392,7 +400,7 @@ def _f23(sid, T, st):
     path = [Vector((0.1, -0.85, 0.56)), Vector((0.45, 0.4, 0.56)), Vector((1.05, 1.5, 0.56))]
     u = M.ss(0.0, 5.0, T) * 0.92
     pos = path[0] + (path[1] - path[0]) * min(1, u * 2) + (path[2] - path[1]) * max(0, u * 2 - 1)
-    tgt = Vector((1.4, 2.6, 1.4)); yw = yaw_of(tgt - pos); pt = pitch_of(tgt - pos) * 0.4 - 27
+    tgt = Vector((1.4, 2.6, 1.4)); yw = yaw_of(tgt - pos); pt = pitch_of(tgt - pos) * 0.4 - 33
     cyc = T * 1.1
     bobv = (0.0, 0.0, 0.015 * math.sin(cyc * 2 * math.pi * 2), 1.0 * math.sin(cyc * 2 * math.pi * 2 + 0.6), 2.0 * math.sin(cyc * 2 * math.pi))
     Cm = cam_pose(T, pos, (yw, pt), amp=1.0, bob=bobv, lens=20.0)
@@ -401,14 +409,14 @@ def _f23(sid, T, st):
     if 'p0' not in st:
         st['p0'] = {}
         for s_, sg in (('R', 1), ('L', -1)):
-            palm = pos + fh * 0.42 + side * sg * 0.17; palm.z = 0.02
-            st['p0'][s_] = solve_pose(s_, Bm, palm, [((0, 0, -1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), fh, 0.7)], base=dict(wx=0.18, wy=0.35, wz=-0.4, **FLAT))
+            palm = pos + fh * 0.5 + side * sg * 0.17; palm.z = 0.02
+            st['p0'][s_] = solve_pose(s_, Bm, palm, [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), fh, 0.7)], base=dict(wx=0.18, wy=0.35, wz=-0.4, **FLAT))
     for s_, sg, ph in (('R', 1, 0.0), ('L', -1, 0.5)):
         c = (cyc + ph) % 1.0
         # stance (palm planted, body slides over it) for 70 %, swing forward for 30 %
         if c < 0.7: fwd = 0.5 - c / 0.7; lift = 0.0
         else: w = (c - 0.7) / 0.3; fwd = -0.5 + w; lift = math.sin(w * math.pi)
-        palm = pos + fh * (0.42 + 0.16 * fwd) + side * sg * 0.17; palm.z = 0.02 + 0.06 * lift
+        palm = pos + fh * (0.5 + 0.16 * fwd) + side * sg * 0.17; palm.z = 0.02 + 0.06 * lift
         p = dict(st['p0'][s_]); p.update(FLAT)
         for it in range(2):
             pose_arm(s_, p, Bm); d = to_body(Bm, s_, palm - palm_point(s_)); p['wx'] += d.x; p['wy'] += d.y; p['wz'] += d.z
@@ -426,7 +434,7 @@ def _s04(st):
     st['yaw'] = yw; st['pitch'] = pt
     Bm = body_at(B_EYE4, yw, 5)
     ph = S['PHONE_REST'].translation + Vector((0, 0, 0.035))
-    pr = solve_pose('R', Bm, ph, [((0, 0, -1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), d.normalized(), 0.6)], base=dict(wx=0.25, wy=0.45, wz=-0.3, **RELAX))
+    pr = solve_pose('R', Bm, ph, [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), d.normalized(), 0.6)], base=dict(wx=0.25, wy=0.45, wz=-0.3, **RELAX))
     p0 = dict(pr); p0.update(wx=0.2, wy=0.18, wz=-0.42)
     st['arm'] = ArmTrack([(0.0, dict(p0, **RELAX)), (1.6, dict(p0, **RELAX)), (3.6, dict(pr, wz=pr['wz'] + 0.05, **dict(RELAX, sp=0.3))), (4.6, dict(pr, **GRIP)), (5.0, dict(pr, wz=pr['wz'] + 0.03, **GRIP))], 'R', tremor=1.4)
 @reg_frame('s04')
@@ -478,8 +486,8 @@ def _s06(st):
     d = S['SWITCH'] - B_EYE6; st['yaw'] = yaw_of(d); st['pitch'] = pitch_of(d)
     Bm = body_at(B_EYE6, st['yaw'], 0)
     sw = S['SWITCH'] + Vector((-0.012, 0, 0.012))
-    pp = solve_pose('R', Bm, sw, [((0, 1, 0), d.normalized(), 0.6), ((0, 0, -1), Vector((1, 0, 0)), 1.0)], base=dict(wx=0.2, wy=0.4, wz=-0.1, ci=0.85, cm=0.95, cr=1.0, cp=1.0, th=0.7, tha=0.3, sp=0.0),
-                    palm_off=(0.0, 0.09, -0.01))
+    pp = solve_pose('R', Bm, sw, [((0, 1, 0), d.normalized(), 0.6), ((0, 0, 1), Vector((1, 0, 0)), 1.0)], base=dict(wx=0.2, wy=0.4, wz=-0.1, ci=0.85, cm=0.95, cr=1.0, cp=1.0, th=0.7, tha=0.3, sp=0.0),
+                    palm_off=(0.0, 0.09, 0.01))
     pr = dict(pp); pr.update(wx=0.22, wy=0.18, wz=-0.42)
     st['arm'] = ArmTrack([(0.0, dict(pr, **RELAX)), (0.2, dict(pp, wy=pp['wy'] - 0.06, ci=0.1, cm=0.9, cr=1.0, cp=1.0, th=0.7)), (0.8, dict(pp, ci=0.05, cm=0.9, cr=1.0, cp=1.0, th=0.7)),
                           (1.05, dict(pp, wz=pp['wz'] - 0.012, ci=0.05, cm=0.9, cr=1.0, cp=1.0, th=0.7)), (2.0, dict(pp, ci=0.05, cm=0.9, cr=1.0, cp=1.0, th=0.7)),
@@ -549,8 +557,8 @@ def _s09(st):
     d = sink - eye2; st['yaw2'] = yaw_of(d); st['pitch2'] = pitch_of(d)
     Bm2 = body_at(eye2, st['yaw2'], 12)
     grab = S['towel_hang'].matrix_world.translation + Vector((0, 0, -0.02))
-    pg = solve_pose('R', Bm2, grab, [((0, 0, -1), Vector((1, 0, -0.3)), 1.0), ((0, 1, 0), Vector((0, 0, -1)), 0.5)], base=dict(wx=0.2, wy=0.35, wz=-0.4, **RELAX))
-    pd = solve_pose('R', Bm2, sink + Vector((0, 0, 0.05)), [((0, 0, -1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), d.normalized(), 0.5)], base=dict(wx=0.2, wy=0.45, wz=-0.3, **RELAX))
+    pg = solve_pose('R', Bm2, grab, [((0, 0, 1), Vector((1, 0, -0.3)), 1.0), ((0, 1, 0), Vector((0, 0, -1)), 0.5)], base=dict(wx=0.2, wy=0.35, wz=-0.4, **RELAX))
+    pd = solve_pose('R', Bm2, sink + Vector((0, 0, 0.05)), [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), d.normalized(), 0.5)], base=dict(wx=0.2, wy=0.45, wz=-0.3, **RELAX))
     pr = dict(pg); pr.update(wx=0.22, wy=0.15, wz=-0.45)
     st['arm'] = ArmTrack([(0.0, dict(pr, **RELAX)), (4.6, dict(pr, **RELAX)), (5.0, dict(pg, **RELAX)), (5.3, dict(pg, **PINCH)), (6.0, dict(pd, **PINCH)), (6.4, dict(pd, **RELAX)), (7.0, dict(pd, wz=pd['wz'] + 0.1, **RELAX))], 'R', tremor=1.2)
     st['eye2'] = eye2
@@ -606,7 +614,7 @@ def _s10(st):
 def _f10(sid, T, st):
     corridor_emerg(T); fisheye(False)
     eye = st['eye']
-    look = Look([(0.0, -88.0, -52.0), (2.6, -80.0, -60.0, 0.8)])
+    look = Look([(0.0, -88.0, -60.0), (2.6, -80.0, -66.0, 0.8)])
     Cm = cam_pose(T, eye, look(T), amp=0.8, lens=24.0)
     e = sit_bench()
     # wiggle toes / flex the right foot once the sock is pulled
@@ -615,15 +623,15 @@ def _f10(sid, T, st):
     Bm = body_at(eye, -88.0, 35)
     rig = C.CH['girl']['rig']; ank = rig.matrix_world @ rig.pose.bones['lowerleg01.R'].tail
     if 'arm' not in st:
-        pa = solve_pose('R', Bm, ank + Vector((0, 0, 0.06)), [((0, 0, -1), Vector((0, 0, -1)) + (ank - eye).normalized() * 0.2, 1.0), ((0, 1, 0), Vector((0, 0, -1)), 0.4)], base=dict(wx=0.15, wy=0.45, wz=-0.45, **PINCH))
+        pa = solve_pose('R', Bm, ank + Vector((0, 0, 0.06)), [((0, 0, 1), Vector((0, 0, -1)) + (ank - eye).normalized() * 0.2, 1.0), ((0, 1, 0), Vector((0, 0, -1)), 0.4)], base=dict(wx=0.15, wy=0.45, wz=-0.45, **PINCH))
         pk = dict(pa); pk.update(wz=pa['wz'] + 0.18, wy=pa['wy'] - 0.1)
         st['arm'] = ArmTrack([(0.0, dict(pa, **PINCH)), (0.6, dict(pa, wz=pa['wz'] + 0.03, **PINCH)), (1.4, dict(pa, wz=pa['wz'] + 0.06, **PINCH)), (2.0, dict(pk, **RELAX)), (5.0, dict(pk, **RELAX))], 'R', tremor=1.2)
     pose_arm('R', st['arm'](T), Bm); hide_arm('L')
     focus((ank - Cm.translation).length, 3.2)
     return {}
 def sit_bench():
-    return [('upperleg01.L', X, -88), ('upperleg01.R', X, -88), ('lowerleg01.L', X, 80), ('lowerleg01.R', X, 86), ('upperleg01.L', Z, 6), ('upperleg01.R', Z, -6),
-            ('spine03', X, 16), ('spine02', X, 12), ('spine01', X, 8)]
+    return [('upperleg01.L', X, -88), ('upperleg01.R', X, -88), ('lowerleg01.L', X, 66), ('lowerleg01.R', X, 72), ('upperleg01.L', Z, 6), ('upperleg01.R', Z, -6),
+            ('spine03', X, 4), ('spine02', X, 3)]
 
 @reg_setup('s11')
 def _s11(st):
@@ -649,14 +657,14 @@ def _s12(st):
 @reg_frame('s12')
 def _f12(sid, T, st):
     corridor_emerg(T); fisheye(False)
-    Cm = cam_pose(T, st['eye'], (st['yaw'], st['pitch'] + 14 * M.ss(1.6, 3.0, T)), amp=0.7, lens=24.0)
+    Cm = cam_pose(T, st['eye'], (st['yaw'], st['pitch'] + 16 * M.ss(2.2, 3.6, T)), amp=0.7, lens=24.0)
     Bm = body_at(st['eye'], st['yaw'], 4)
     # two braids hang over her shoulders; both hands take them up and tuck them behind the collar
     for k in list(st.get('braids', [])): bpy.data.objects.remove(k)
     st['braids'] = []
     fwd = look_dir(st['yaw'], 0); right = fwd.cross(Vector((0, 0, 1))).normalized()
     eye = Cm.translation
-    u = M.ss(0.9, 2.8, T)
+    u = M.ss(1.6, 3.4, T)
     for s, sg in (('R', 1), ('L', -1)):
         root = eye - fwd * 0.07 + right * sg * 0.08 - Vector((0, 0, 0.11))
         hang_mid = root + fwd * 0.16 + right * sg * 0.03 - Vector((0, 0, 0.2)); hang_tip = root + fwd * 0.2 + right * sg * 0.02 - Vector((0, 0, 0.44))
@@ -670,12 +678,12 @@ def _f12(sid, T, st):
         p = dict(DEF_P); p.update(PINCH)
         d = to_body(Bm, s, (hand_t - Bm.translation)) if False else None
         if 'k' + s not in st:
-            st['k' + s] = [solve_pose(s, Bm, hang_mid + fwd * 0.01, [((0, 0, -1), right * -sg, 1.0), ((0, 1, 0), Vector((0, 0, 1)), 0.4)], base=dict(wx=0.12, wy=0.25, wz=-0.25, **PINCH)),
-                           solve_pose(s, Bm, root - fwd * 0.04 + Vector((0, 0, 0.06)), [((0, 0, -1), -fwd, 1.0), ((0, 1, 0), -fwd + Vector((0, 0, 0.3)), 0.4)], base=dict(wx=0.12, wy=0.05, wz=0.05, **PINCH))]
+            st['k' + s] = [solve_pose(s, Bm, hang_mid + fwd * 0.01, [((0, 0, 1), right * -sg, 1.0), ((0, 1, 0), Vector((0, 0, 1)), 0.4)], base=dict(wx=0.12, wy=0.25, wz=-0.25, **PINCH)),
+                           solve_pose(s, Bm, root - fwd * 0.04 + Vector((0, 0, 0.06)), [((0, 0, 1), -fwd, 1.0), ((0, 1, 0), -fwd + Vector((0, 0, 0.3)), 0.4)], base=dict(wx=0.12, wy=0.05, wz=0.05, **PINCH))]
             a, b = st['k' + s]; r0 = dict(a); r0.update(wx=0.2, wy=0.18, wz=-0.42)
-            st['arm' + s] = ArmTrack([(0.0, dict(r0, **RELAX)), (0.5, dict(a, **RELAX)), (0.9, dict(a, **PINCH)), (2.8, dict(b, **PINCH)), (3.3, dict(b, **RELAX)), (4.0, dict(r0, **RELAX))], s, tremor=1.0)
+            st['arm' + s] = ArmTrack([(0.0, dict(r0, **RELAX)), (0.6, dict(a, **RELAX)), (1.0, dict(a, **PINCH)), (1.6, dict(a, **PINCH)), (3.4, dict(b, **PINCH)), (3.8, dict(b, **RELAX)), (4.0, dict(b, **RELAX))], s, tremor=1.0)
         pose_arm(s, st['arm' + s](T), Bm)
-        if T > 3.0: st['braids'][-1].hide_render = True
+        if T > 3.6: st['braids'][-1].hide_render = True
     focus(0.38, 2.6)
     return {}
 
@@ -686,7 +694,7 @@ def _s13(st):
     st['lever'] = lever
     d = lever - st['eye']; st['yaw'] = 0.0
     Bm = body_at(st['eye'], 0.0, 4)
-    pl = solve_pose('R', Bm, lever + Vector((0.0, -0.03, 0.012)), [((0, 0, -1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((-1, 0, 0)), 0.6)], base=dict(wx=0.12, wy=0.4, wz=-0.35, **GRIP))
+    pl = solve_pose('R', Bm, lever + Vector((0.0, -0.03, 0.012)), [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((-1, 0, 0)), 0.6)], base=dict(wx=0.12, wy=0.4, wz=-0.35, **GRIP))
     st['pl'] = pl
 @reg_frame('s13')
 def _f13(sid, T, st):
@@ -695,7 +703,7 @@ def _f13(sid, T, st):
     ang = -18 * M.ss(1.3, 2.2, T) - 20 * M.ss(3.8, 5.0, T)
     door.rotation_euler = (0, 0, math.radians(ang))
     eye = st['eye'] + Vector((0.05, 0.12, 0)) * M.ss(4.6, 5.8, T)
-    look = Look([(0.0, -4.0, -30.0), (1.3, -4.0, -14.0, 0.6), (4.8, -14.0, -8.0, 0.7)])
+    look = Look([(0.0, -4.0, -34.0), (2.4, -6.0, -24.0, 0.6), (4.8, -14.0, -10.0, 0.7)])
     Cm = cam_pose(T, eye, look(T), amp=0.8, hold=M.ss(2.2, 2.3, T) * (1 - M.ss(3.6, 3.7, T)), lens=24.0)
     Bm = body_at(eye, 0.0, 4)
     bpy.context.view_layer.update()
@@ -760,7 +768,7 @@ def _f15(sid, T, st):
     Bm = body_at(pos, 4.0, 8)
     rig = C.CH['Z2']['rig']; sh = rig.matrix_world @ rig.pose.bones['shoulder01.L'].head
     if 'pl' not in st:
-        st['pl'] = solve_pose('L', Bm, sh + Vector((0.02, 0, 0.11)), [((0, 0, -1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((-0.4, 1, 0)), 0.5)], base=dict(wx=0.25, wy=0.3, wz=-0.4, **FLAT))
+        st['pl'] = solve_pose('L', Bm, sh + Vector((0.02, 0, 0.11)), [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((-0.4, 1, 0)), 0.5)], base=dict(wx=0.25, wy=0.3, wz=-0.4, **FLAT))
         st['p0'] = dict(st['pl']); st['p0'].update(wx=0.2, wy=0.15, wz=-0.45)
     k = M.ss(1.3, 2.3, T) * (1 - M.ss(4.0, 5.0, T))
     p = {kk: st['p0'].get(kk, 0) * (1 - k) + st['pl'].get(kk, 0) * k for kk in st['pl']}
@@ -793,7 +801,7 @@ def _f16(sid, T, st):
     cv, rad = braid_curves(pts, width=0.024, seed=9)
     st['braids'] = [hair_obj('braidR', cv, rad)]
     if 'pc' not in st:
-        pc = solve_pose('R', Bm, near + (pos - near).normalized() * 0.015 + Vector((0, 0, 0.012)), [((0, 0, -1), (near - pos).normalized(), 1.0), ((0, 1, 0), right * -1, 0.5)], base=dict(wx=0.1, wy=0.45, wz=-0.35, **PINCH))
+        pc = solve_pose('R', Bm, near + (pos - near).normalized() * 0.015 + Vector((0, 0, 0.012)), [((0, 0, 1), (near - pos).normalized(), 1.0), ((0, 1, 0), right * -1, 0.5)], base=dict(wx=0.1, wy=0.45, wz=-0.35, **PINCH))
         r0 = dict(pc); r0.update(wx=0.22, wy=0.2, wz=-0.4)
         st['arm'] = ArmTrack([(0.0, dict(r0, **RELAX)), (1.55, dict(r0, **RELAX)), (2.0, dict(pc, **RELAX)), (2.12, dict(pc, **PINCH)), (3.6, dict(pc, **PINCH)), (4.8, dict(r0, wz=-0.1, wy=0.1, **PINCH)), (6.0, dict(r0, **RELAX))], 'R', tremor=2.2)
     pose_arm('R', st['arm'](T), Bm); hide_arm('L')
@@ -805,8 +813,8 @@ F5 = 3.0
 def _s17(st): pass
 @reg_frame('s17')
 def _f17(sid, T, st):
-    pos = Vector((0.72, 0.62, F5 + 1.57))
-    look = Look([(0.0, 4.0, 18.0), (1.6, -6.0, 26.0, 0.9), (3.2, 12.0, 12.0, 0.9), (4.4, 2.0, 16.0, 0.6)])
+    pos = Vector((0.85, 0.22, F5 + 1.5))
+    look = Look([(0.0, 4.0, 10.0), (1.6, -6.0, 18.0, 0.9), (3.2, 12.0, 6.0, 0.9), (4.4, 2.0, 10.0, 0.6)])
     Cm = cam_pose(T, pos, look(T), amp=0.9, lens=24.0)
     hide_arms()
     focus(1.8, 2.8)
@@ -818,14 +826,16 @@ def _s18(st):
 @reg_frame('s18')
 def _f18(sid, T, st):
     pos = Vector((0.7, 0.32, F5 + st['h']))
-    look = Look([(0.0, 6.0, -40.0), (0.25, 10.0, -62.0, 0.5)])
+    look = Look([(0.0, 6.0, -45.0), (0.25, 10.0, -70.0, 0.5)])
     Cm = cam_pose(T, pos, look(T), amp=0.9, lens=24.0)
-    step = M.ss(0.4, 1.5, T)
-    lift = math.sin(min(1.0, step) * math.pi)
-    e = [('upperleg01.R', X, -32 * lift + 4), ('lowerleg01.R', X, 45 * lift), ('upperleg01.L', X, 3), ('spine03', X, 10)]
-    rig = C.girl_pov_body(e, Cm, 6.0, fwd=0.06)
-    # plant the step forward: right foot lands on the photo frame
-    S['photo'].location = (0.8, 0.55, F5 + 0.002)
+    step = M.ss(0.4, 1.45, T); lift = math.sin(step * math.pi)
+    e = [('upperleg01.R', X, -26 * step - 22 * lift), ('lowerleg01.R', X, 22 * step + 38 * lift), ('foot.R', X, -6 * step), ('upperleg01.L', X, 6 * step), ('spine03', X, 4)]
+    rig = C.girl_pov_body(e, Cm, 6.0, fwd=0.0)
+    if 'photo_at' not in st:   # the frame lies exactly where this step lands
+        e2 = [('upperleg01.R', X, -26), ('lowerleg01.R', X, 22), ('foot.R', X, -6), ('upperleg01.L', X, 6), ('spine03', X, 4)]
+        C.girl_pov_body(e2, Cm, 6.0, fwd=0.0); ft = rig.matrix_world @ rig.pose.bones['foot.R'].tail
+        st['photo_at'] = (ft.x, ft.y - 0.02, F5 + 0.002); C.girl_pov_body(e, Cm, 6.0, fwd=0.0)
+    S['photo'].location = st['photo_at']
     crunch = T >= 1.5
     set_value('CRACK', 1.0 if crunch else 0.0)
     for sh in S['shards']: sh.hide_render = not crunch
@@ -889,7 +899,7 @@ def _f24(sid, T, st):
     # right hand slides on the rail just ahead of the shoulder
     rail = Vector((0.47, y + 0.5, (y + 0.5) / 4.2 * 2.7 + 0.9 + 0.025))
     if 'base' not in st:
-        st['base'] = solve_pose('R', Bm, rail, [((0, 0, -1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((0, 1, 0.6)), 0.6)], base=dict(wx=0.35, wy=0.35, wz=-0.3, **GRIP))
+        st['base'] = solve_pose('R', Bm, rail, [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((0, 1, 0.6)), 0.6)], base=dict(wx=0.35, wy=0.35, wz=-0.3, **GRIP))
         st['rail0'] = rail.copy(); st['B0'] = Bm.copy()
     p = dict(st['base']); p.update(GRIP)
     pose_arm('R', ArmTrack([(0.0, p)], 'R', tremor=1.6)(T), Bm); hide_arm('L')
@@ -912,7 +922,7 @@ def _s25(st):
     d = (S['HANDLE_L'] + S['HANDLE_R']) / 2 - V_EYE; st['yaw'] = yaw_of(d); st['pitch'] = pitch_of(d)
     Bm = body_at(V_EYE, st['yaw'], 6)
     tgt = (S['HANDLE_L'] + S['HANDLE_R']) / 2 + Vector((0, -0.05, -0.02))
-    pc = solve_pose('L', Bm, tgt, [((0, 0, -1), Vector((0, 1, 0)), 1.0), ((0, 1, 0), Vector((0, 0, 1)), 0.5)], base=dict(wx=0.1, wy=0.45, wz=-0.25, **RELAX))
+    pc = solve_pose('L', Bm, tgt, [((0, 0, 1), Vector((0, 1, 0)), 1.0), ((0, 1, 0), Vector((0, 0, 1)), 0.5)], base=dict(wx=0.1, wy=0.45, wz=-0.25, **RELAX))
     r0 = dict(pc); r0.update(wx=0.22, wy=0.18, wz=-0.42)
     st['arm'] = ArmTrack([(0.0, dict(r0, **RELAX)), (2.6, dict(r0, **RELAX)), (3.4, dict(pc, **RELAX)), (5.0, dict(pc, **dict(RELAX, ci=0.4, cm=0.45)))], 'L', tremor=1.8)
 @reg_frame('s25')
@@ -930,7 +940,7 @@ def _s26(st):
     _s25(st)
     Bm = body_at(V_EYE, st['yaw'], 6)
     tgt = S['HANDLE_R'] + Vector((-0.02, -0.06, -0.06))
-    pr = solve_pose('R', Bm, tgt, [((0, 0, -1), Vector((0.3, 1, 0)), 1.0), ((0, 1, 0), Vector((0, 0, 1)), 0.5)], base=dict(wx=0.1, wy=0.45, wz=-0.25, **GRIP))
+    pr = solve_pose('R', Bm, tgt, [((0, 0, 1), Vector((0.3, 1, 0)), 1.0), ((0, 1, 0), Vector((0, 0, 1)), 0.5)], base=dict(wx=0.1, wy=0.45, wz=-0.25, **GRIP))
     pout = dict(pr); pout.update(wx=pr['wx'] + 0.12, wy=pr['wy'] - 0.18, wz=pr['wz'] - 0.05)
     r0 = dict(pr); r0.update(wx=0.22, wy=0.18, wz=-0.42)
     st['armR'] = ArmTrack([(0.0, dict(r0, **RELAX)), (1.9, dict(r0, **RELAX)), (2.5, dict(pr, **GRIP)), (3.4, dict(pr, wz=pr['wz'] + 0.08, **GRIP)), (4.2, dict(pr, wz=pr['wz'] + 0.02, **GRIP)), (5.2, dict(pout, **GRIP)), (6.0, dict(pout, **GRIP))], 'R', tremor=2.0)
@@ -1010,7 +1020,7 @@ def _f28(sid, T, st):
     pose_arm('L', ArmTrack([(0.0, p2)], 'L', tremor=2.5)(T), Bm) if T > 1.5 else hide_arm('L')
     focus(30.0, 4.0)
     return {'rotor': 1.0, 'flash': float(math.exp(-((T - 3.35) / 0.25) ** 2))}
-KNEEL = [('upperleg01.L', X, -14), ('upperleg01.R', X, -18), ('lowerleg01.L', X, 112), ('lowerleg01.R', X, 110), ('foot.L', X, 40), ('foot.R', X, 40), ('spine03', X, 8)]
+KNEEL = [('upperleg01.L', X, -32), ('upperleg01.R', X, -36), ('lowerleg01.L', X, 120), ('lowerleg01.R', X, 118), ('foot.L', X, 40), ('foot.R', X, 40)]
 @reg_setup('s29')
 def _s29(st):
     C.load_char('girl', 'girl'); C.girl_materials('girl')
@@ -1023,7 +1033,7 @@ def _f29(sid, T, st):
     drop = M.ss(1.0, 1.6, T)
     pos = Vector((0.0, 5.5, st['hs'] + (st['hk'] - st['hs']) * drop))
     hp = S['heli'].location
-    look = Look([(0.0, yaw_of(hp - pos), pitch_of(hp - pos)), (1.65, 0.0, -66.0, 0.5), (3.6, yaw_of(hp - pos), pitch_of(hp - pos) - 4, 0.9)])
+    look = Look([(0.0, yaw_of(hp - pos), pitch_of(hp - pos)), (1.65, 0.0, -72.0, 0.5), (3.6, yaw_of(hp - pos), pitch_of(hp - pos) - 4, 0.9)])
     Cm = cam_pose(T, pos, look(T), amp=1.3, run=0.3 * math.exp(-((T - 1.6) / 0.12) ** 2), lens=24.0)
     e = KNEEL if drop > 0.5 else [('spine03', X, 4)]
     C.girl_pov_body(e, Cm, 0.0, fwd=0.0)
