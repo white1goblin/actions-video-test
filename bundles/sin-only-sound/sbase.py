@@ -527,7 +527,7 @@ def phone_screen_mat():
     ON = val(nt, 'SCREEN_ON', 0.0)
     tx = node(nt, 'ShaderNodeTexImage'); tx.name = 'SCREEN_IMG'; link(nt, texco(nt, 'UV'), tx.inputs[0])
     em = node(nt, 'ShaderNodeEmission'); link(nt, tx.outputs['Color'], em.inputs['Color']); link(nt, mth(nt, 'MULTIPLY', ON, 0.42), em.inputs['Strength'])
-    gl = node(nt, 'ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0.025; gl.inputs['Color'].default_value = (0.9, 0.9, 0.9, 1)
+    gl = node(nt, 'ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0.03; gl.inputs['Color'].default_value = (0.45, 0.45, 0.47, 1)
     df = node(nt, 'ShaderNodeBsdfDiffuse'); df.inputs['Color'].default_value = (0.004, 0.004, 0.005, 1)
     fr = node(nt, 'ShaderNodeFresnel'); fr.inputs['IOR'].default_value = 1.52
     f = mth(nt, 'ADD', mth(nt, 'MULTIPLY', fr.outputs[0], 0.85), 0.11, clamp=True)

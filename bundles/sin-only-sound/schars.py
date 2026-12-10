@@ -104,6 +104,11 @@ def place_seat(tag, x, y, face_dir, entries, seat_z):
     rig.location = (0, 0, 0); rig.rotation_euler = (0, 0, a); bpy.context.view_layer.update()
     pc = (rig.matrix_world @ rig.pose.bones['pelvis.L'].head + rig.matrix_world @ rig.pose.bones['pelvis.R'].head) / 2
     rig.location = (x - pc.x, y - pc.y, seat_z + 0.09 - pc.z); bpy.context.view_layer.update()
+    if not CH[tag].get('dbg'):
+        CH[tag]['dbg'] = 1; b = body(tag); dg = bpy.context.evaluated_depsgraph_get(); ev = b.evaluated_get(dg); me = ev.to_mesh()
+        V = np.array([(b.matrix_world @ v.co)[:] for v in me.vertices]); ev.to_mesh_clear()
+        print('SCENE ZSEAT', tag, b.name, 'rig', tuple(round(v, 2) for v in rig.location), 'n', len(V), 'bbox', np.round(V.min(0), 2).tolist() if len(V) else None, np.round(V.max(0), 2).tolist() if len(V) else None,
+              'hidden', [o.name for o in CH[tag]['objs'] if o.hide_render], flush=True)
 def sit_pose(k_knee=1.0, lean=8, spread=8):
     """seated (on a step / floor), knees bent; MPFB default rig, character faces -Y"""
     e = [('upperleg01.L', X, -84), ('upperleg01.R', X, -84), ('lowerleg01.L', X, 92 * k_knee), ('lowerleg01.R', X, 92 * k_knee),

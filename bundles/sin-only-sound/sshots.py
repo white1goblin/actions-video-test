@@ -274,7 +274,7 @@ def _s03(st):
 def _f03(sid, T, st):
     laundry_lights()
     buzz = 1.0 if (0.25 < T < 0.85 or 1.25 < T < 1.85 or 2.25 < T < 2.6) else 0.0
-    look = Look([(0.0, -8.0, 0.0), (0.55, -18.0, -58.0, 0.6)])
+    look = Look([(0.0, -8.0, 0.0), (0.55, -10.0, -50.0, 0.6)])
     Cm = cam_pose(T, L_EYE, look(T), amp=0.7, hold=0.6, lens=20.0)
     Bm = body_at(L_EYE, -6.0, 8)
     pose_arm('R', st['arm'](T), Bm); hide_arm('L')
@@ -465,7 +465,7 @@ def _s05(st):
     col = bpy.data.collections.new('rx_face')
     for o in C.CH['girlR']['objs'] + braids:
         if o.type in ('MESH', 'CURVES'): col.objects.link(o)
-    L = light('facefill', 'AREA', (0.55, 0.65, 0.95), 1.6, loc=tuple(Cm @ Vector((0.25, 0.3, 0.15)))); L.data.size = 0.6
+    L = light('facefill', 'AREA', (0.55, 0.65, 0.95), 0.35, loc=tuple(Cm @ Vector((0.25, 0.3, 0.15)))); L.data.size = 0.6
     aim_at(L, Cm.translation); L.light_linking.receiver_collection = col; st['facefill'] = L
 @reg_frame('s05')
 def _f05(sid, T, st):
@@ -476,7 +476,7 @@ def _f05(sid, T, st):
     phone_follow('R', st['p_phone_off'])
     off = M.ss(5.7, 5.95, T)
     phone_on(1.0 - off); phone_light(0.55 * (1 - off))
-    st['facefill'].data.energy = 1.6 + 0.6 * off
+    st['facefill'].data.energy = 0.35 + 0.25 * off
     focus((SB.PHONE.matrix_world.translation - Cm.translation).length if T < 5.95 else (SB.PHONE.matrix_world.translation - Cm.translation).length * 2.0, 2.4)
     return {}
 
@@ -653,11 +653,11 @@ def _f11(sid, T, st):
 
 @reg_setup('s12')
 def _s12(st):
-    st['eye'] = Vector((0.1, -0.9, 1.57)); st['yaw'] = 175.0; st['pitch'] = -48.0
+    st['eye'] = Vector((0.1, -0.9, 1.57)); st['yaw'] = 175.0; st['pitch'] = -62.0
 @reg_frame('s12')
 def _f12(sid, T, st):
     corridor_emerg(T); fisheye(False)
-    Cm = cam_pose(T, st['eye'], (st['yaw'], st['pitch'] + 16 * M.ss(2.2, 3.6, T)), amp=0.7, lens=24.0)
+    Cm = cam_pose(T, st['eye'], (st['yaw'], st['pitch'] + 30 * M.ss(2.2, 3.6, T)), amp=0.7, lens=24.0)
     Bm = body_at(st['eye'], st['yaw'], 4)
     # two braids hang over her shoulders; both hands take them up and tuck them behind the collar
     for k in list(st.get('braids', [])): bpy.data.objects.remove(k)
@@ -667,7 +667,7 @@ def _f12(sid, T, st):
     u = M.ss(1.6, 3.4, T)
     for s, sg in (('R', 1), ('L', -1)):
         root = eye - fwd * 0.07 + right * sg * 0.08 - Vector((0, 0, 0.11))
-        hang_mid = root + fwd * 0.16 + right * sg * 0.03 - Vector((0, 0, 0.2)); hang_tip = root + fwd * 0.2 + right * sg * 0.02 - Vector((0, 0, 0.44))
+        hang_mid = root + fwd * 0.21 + right * sg * 0.02 - Vector((0, 0, 0.2)); hang_tip = root + fwd * 0.24 + right * sg * 0.01 - Vector((0, 0, 0.44))
         grab = M.ss(0.4, 0.9, T)
         hand_t = hang_mid + (Vector(root) - fwd * 0.06 + Vector((0, 0, 0.05)) - hang_mid) * u
         tip = hang_tip + (root - fwd * 0.12 - Vector((0, 0, 0.12)) - hang_tip) * u
@@ -689,7 +689,7 @@ def _f12(sid, T, st):
 
 @reg_setup('s13')
 def _s13(st):
-    st['eye'] = Vector((0.22, -0.68, 1.58))
+    st['eye'] = Vector((0.24, -0.36, 1.58))
     lever = Vector((0.37, -0.0, 1.02))
     st['lever'] = lever
     d = lever - st['eye']; st['yaw'] = 0.0
@@ -826,7 +826,8 @@ def _s18(st):
 @reg_frame('s18')
 def _f18(sid, T, st):
     pos = Vector((0.7, 0.32, F5 + st['h']))
-    look = Look([(0.0, 6.0, -45.0), (0.25, 10.0, -70.0, 0.5)])
+    tp = Vector(st.get('photo_at', (0.8, 0.55, F5))) - pos
+    look = Look([(0.0, 6.0, -45.0), (0.25, yaw_of(tp), pitch_of(tp) + 8, 0.5)])
     Cm = cam_pose(T, pos, look(T), amp=0.9, lens=24.0)
     step = M.ss(0.4, 1.45, T); lift = math.sin(step * math.pi)
     e = [('upperleg01.R', X, -26 * step - 22 * lift), ('lowerleg01.R', X, 22 * step + 38 * lift), ('foot.R', X, -6 * step), ('upperleg01.L', X, 6 * step), ('spine03', X, 4)]
@@ -894,10 +895,10 @@ def _f24(sid, T, st):
     bb = bob('zB_walk', T, 0.5, 0.7)
     bb = (bb[0], bb[1], bb[2] - limp, bb[3] - 3.0 * limp / 0.035 * 0.4, bb[4] + 3.5 * limp / 0.035)
     pos = Vector((0.16, y, z))
-    Cm = cam_pose(T, pos, (-4.0, 14.0 - 4 * u), amp=1.1, bob=bb, lens=24.0)
+    Cm = cam_pose(T, pos, (-6.0, -12.0 + 6 * M.ss(3.5, 5.0, T)), amp=1.1, bob=bb, lens=24.0)
     Bm = body_at(pos, 0.0, 12)
     # right hand slides on the rail just ahead of the shoulder
-    rail = Vector((0.47, y + 0.5, (y + 0.5) / 4.2 * 2.7 + 0.9 + 0.025))
+    rail = Vector((0.47, y + 0.45, (y + 0.45) / 4.2 * 2.7 + 0.9 + 0.025))
     if 'base' not in st:
         st['base'] = solve_pose('R', Bm, rail, [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((0, 1, 0.6)), 0.6)], base=dict(wx=0.35, wy=0.35, wz=-0.3, **GRIP))
         st['rail0'] = rail.copy(); st['B0'] = Bm.copy()
@@ -1055,8 +1056,8 @@ def _f30(sid, T, st):
     look = Look([(0.0, 160.0, 2.0), (1.8, 175.0, 0.0, 1.2), (3.2, yaw_of(d), pitch_of(d), 0.9)])
     Cm = cam_pose(T, pos, look(T), amp=0.8, hold=M.ss(3.0, 3.5, T), lens=24.0)
     glow = M.ss(1.0, 6.0, T)
-    S['L_inside'].data.energy = 18.0 * glow * (0.85 + 0.15 * math.sin(T * 9.0))
-    S['L_inside'].location = (0.1 * math.sin(T * 1.3), -1.6 + 0.9 * glow, 0.4 + 0.8 * glow)
+    k = glow * (0.85 + 0.15 * math.sin(T * 9.0))
+    S['L_inside'].data.energy = 1.5 * k; set_value('DOORGLOW', 1.2 * k)
     hide_arms()
     focus(d.length, 2.8)
     return {'ring_far': glow}
@@ -1069,7 +1070,7 @@ def _f31(sid, T, st):
     pos = Vector((0.15, 2.6 - 0.12 * M.ss(0.0, 4.0, T), 0.95))
     door = Vector((0.0, 0.05, 1.25)); d = door - pos
     Cm = cam_pose(T, pos, (yaw_of(d), pitch_of(d)), amp=0.5, hold=1.0, lens=24.0 + 6 * M.ss(0.0, 4.0, T))
-    S['L_inside'].data.energy = 22.0 * (0.9 + 0.1 * math.sin(T * 9.0)); S['L_inside'].location = (0.05, -0.55, 1.25)
+    k = 1.0 * (0.9 + 0.1 * math.sin(T * 9.0)); S['L_inside'].data.energy = 1.5 * k; set_value('DOORGLOW', 1.2 * k)
     hide_arms()
     focus(d.length, 2.8)
     return {'ring_near': 1.0, 'fadeout': float(M.ss(3.5, 4.0, T))}

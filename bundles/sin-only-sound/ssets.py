@@ -404,7 +404,7 @@ def barricade(z):
     d = box('bar_dresser', 0.1, 1.2, 1.5, 2.0, z + 3 * STEP_R, z + 3 * STEP_R + 0.95, wd, 0.01); d.rotation_euler = (math.radians(-12), 0, math.radians(6))
     for k in range(3):
         box('bar_drw%d' % k, 0.15, 1.15, 1.49, 1.5, z + 3 * STEP_R + 0.1 + k * 0.28, z + 3 * STEP_R + 0.33 + k * 0.28, wd, 0.004).parent = d
-    mt = box('bar_mattress', 0.1, 1.2, 2.1, 2.3, z + 0.8, z + 2.55, pbr('mattress', base_fn=grime(lin('#cfc9bd'), lin('#a8a092'), 4, 0.3, 0.8), rough=0.95, sheen=0.5), 0.05)
+    mt = box('bar_mattress', 0.15, 1.15, 2.55, 2.75, z + 1.2, z + 2.6, pbr('mattress', base_fn=grime(lin('#cfc9bd'), lin('#a8a092'), 4, 0.3, 0.8), rough=0.95, sheen=0.5), 0.05)
     mt.rotation_euler = (math.radians(18), 0, 0); displace(mt, 0.02, 0.3, 2)
     for k, (x, y, zz, r) in enumerate(((0.5, 2.6, z + 1.5, 30), (0.9, 1.3, z + 2.3, -50))):
         c = bpy.data.objects.new('bar_chair%d' % k, None); sc.collection.objects.link(c); c.location = (x, y, zz); c.rotation_euler = (math.radians(70 + 20 * k), math.radians(r), 0)
@@ -529,8 +529,16 @@ def build_roof():
     build_wiredglass()
     S['rdoorL'] = door_leaf('r_doorL', 0.5, 2.06, 0.05, MAT['doorpaint'], 'pull', 1, window=(0.12, 0.38, 1.3, 1.8)); S['rdoorL'].location = (-0.5, 0.03, 0.0)
     S['rdoorR'] = door_leaf('r_doorR', 0.5, 2.06, 0.05, MAT['doorpaint'], 'pull', -1, window=(0.12, 0.38, 1.3, 1.8)); S['rdoorR'].location = (0.5, 0.03, 0.0)
-    box('r_doorhole', -0.5, 0.5, -0.4, -0.05, 0.0, 2.06, pbr('dark', base=(0.005, 0.005, 0.005), rough=0.9), 0)
-    S['L_inside'] = light('r_inside', 'POINT', (0.6, 0.75, 1.0), 0.0, 0.03, loc=(0.1, -0.8, 1.0))   # phone glow behind the door (hook)
+    # phone glow behind the door (hook): emissive backing behind the wired-glass windows + light spill through the gaps
+    gm = bpy.data.materials.new('doorglow'); gm.use_nodes = True; nt = gm.node_tree; nt.nodes.clear()
+    DG = val(nt, 'DOORGLOW', 0.0); em = node(nt, 'ShaderNodeEmission'); em.inputs['Color'].default_value = (0.55, 0.68, 1.0, 1)
+    gr = node(nt, 'ShaderNodeTexGradient'); gr.gradient_type = 'SPHERICAL'; mp = node(nt, 'ShaderNodeMapping'); mp.inputs['Location'].default_value = (0.5, 0.0, 0.5)
+    mp.inputs['Scale'].default_value = (1.6, 1.6, 1.6); link(nt, texco(nt, 'Generated'), mp.inputs['Vector']); link(nt, mp.outputs['Vector'], gr.inputs['Vector'])
+    link(nt, mth(nt, 'MULTIPLY', DG, mth(nt, 'ADD', 0.2, gr.outputs['Fac'])), em.inputs['Strength'])
+    o_ = node(nt, 'ShaderNodeOutputMaterial'); link(nt, em.outputs[0], o_.inputs['Surface'])
+    box('r_doorhole', -0.5, 0.5, -0.06, -0.05, 0.0, 2.06, gm, 0)
+    box('r_doorgap', -0.5, 0.5, 0.0, 0.06, 0.0, 0.008, gm, 0)
+    S['L_inside'] = light('r_inside', 'AREA', (0.6, 0.75, 1.0), 0.0, loc=(0.0, 0.25, 1.5)); S['L_inside'].data.size = 0.6; aim(S['L_inside'], (0, 1, -0.4))
     # HVAC units, vents, pipes, water tank, antenna
     for k, (x, y, w, d, h) in enumerate(((5.0, 4.0, 2.2, 1.4, 1.3), (-6.0, 6.5, 1.6, 1.6, 1.0), (7.5, -5.0, 1.2, 2.4, 1.1))):
         box('r_hvac%d' % k, x - w / 2, x + w / 2, y - d / 2, y + d / 2, 0, h, MAT['steel_dirty'], 0.02)
