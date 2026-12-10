@@ -1,5 +1,7 @@
 # ssets.py — the sets of "Only Sound". Each shot process builds only the set it needs (all sets live near the origin).
-import bpy, math
+import bpy
+from mathutils import Euler
+import math
 import numpy as np
 from mathutils import Vector, Matrix
 from sbase import *
@@ -405,18 +407,22 @@ def barricade(z):
     """dresser + chairs + mattress jammed into flight A of level z (the way up to floor 6)"""
     mats()
     wd = pbr('dresser', base_fn=wood(lin('#5a3f2c'), lin('#46301f'), 2.0), rough=0.55, spec=0.4)
-    d = box('bar_dresser', 0.12, 1.18, 1.25, 1.75, z + 2 * STEP_R, z + 2 * STEP_R + 1.05, wd, 0.01); d.rotation_euler = (math.radians(-4), 0, math.radians(3))
+    def tilt_in_place(o, eul_deg):   # box() geometry sits in world coords with the origin at 0: rotate about the box's own centre
+        c = sum((Vector(v) for v in o.bound_box), Vector()) / 8.0
+        R = Euler(tuple(math.radians(x) for x in eul_deg)).to_matrix().to_4x4()
+        o.matrix_world = Matrix.Translation(c) @ R @ Matrix.Translation(-c)
+    d = box('bar_dresser', 0.12, 1.18, 1.25, 1.75, z + 2 * STEP_R, z + 2 * STEP_R + 1.05, wd, 0.01); tilt_in_place(d, (-4, 0, 3))
     for k in range(3):
         box('bar_drw%d' % k, 0.15, 1.15, 1.49, 1.5, z + 3 * STEP_R + 0.1 + k * 0.28, z + 3 * STEP_R + 0.33 + k * 0.28, wd, 0.004).parent = d
     mt = box('bar_mattress', 0.15, 1.15, 1.95, 2.12, z + 0.6, z + 2.4, pbr('mattress', base_fn=grime(lin('#cfc9bd'), lin('#a8a092'), 4, 0.3, 0.8), rough=0.95, sheen=0.5), 0.05)
-    mt.rotation_euler = (math.radians(-24), 0, math.radians(4)); displace(mt, 0.02, 0.3, 2)
+    tilt_in_place(mt, (-24, 0, 4)); displace(mt, 0.02, 0.3, 2)
     for k, (x, y, zz, r) in enumerate(((0.45, 1.6, z + 1.42, 30), (0.95, 1.65, z + 1.38, -50))):
         c = bpy.data.objects.new('bar_chair%d' % k, None); sc.collection.objects.link(c); c.location = (x, y, zz); c.rotation_euler = (math.radians(70 + 20 * k), math.radians(r), 0)
         box('bar_seat%d' % k, -0.22, 0.22, -0.22, 0.22, 0.42, 0.46, wd, 0.004).parent = c
         box('bar_back%d' % k, -0.22, 0.22, 0.19, 0.22, 0.46, 0.92, wd, 0.004).parent = c
         for sx in (-0.19, 0.19):
             for sy in (-0.19, 0.19): box('bar_l%d%.2f%.2f' % (k, sx, sy), sx - 0.018, sx + 0.018, sy - 0.018, sy + 0.018, 0, 0.42, wd, 0.002).parent = c
-    bx = box('bar_box', 0.2, 0.7, 1.0, 1.45, z + STEP_R, z + STEP_R + 0.35, MAT['cardboard'], 0.01); bx.rotation_euler = (0, 0, math.radians(14))
+    bx = box('bar_box', 0.2, 0.7, 1.0, 1.45, z + STEP_R, z + STEP_R + 0.35, MAT['cardboard'], 0.01); tilt_in_place(bx, (0, 0, 14))
 def photo_frame(pos, rot_deg=20):
     mats()
     piv = bpy.data.objects.new('photo_piv', None); sc.collection.objects.link(piv); piv.location = pos; piv.rotation_euler = (0, 0, math.radians(rot_deg))

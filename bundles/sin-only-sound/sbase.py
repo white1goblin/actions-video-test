@@ -359,7 +359,7 @@ def hand_skin():
     base = mixc(nt, mth(nt, 'GREATER_THAN', nail, 0.45), base, lin('#e8bcb2'))
     pb = node(nt, 'ShaderNodeBsdfPrincipled')
     link(nt, base, pb.inputs['Base Color'])
-    pb.inputs['Subsurface Weight'].default_value = 0.32; pb.inputs['Subsurface Radius'].default_value = (1.0, 0.36, 0.2); pb.inputs['Subsurface Scale'].default_value = 0.0045
+    link(nt, mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', 1.0, mth(nt, 'GREATER_THAN', nail, 0.3)), 0.32), pb.inputs['Subsurface Weight']); pb.inputs['Subsurface Radius'].default_value = (1.0, 0.36, 0.2); pb.inputs['Subsurface Scale'].default_value = 0.0045
     try: pb.subsurface_method = 'RANDOM_WALK_SKIN'
     except Exception: pass
     rr = node(nt, 'ShaderNodeMapRange'); link(nt, noise(nt, rc, 2.5, 4), rr.inputs[0]); rr.inputs[3].default_value = 0.42; rr.inputs[4].default_value = 0.6

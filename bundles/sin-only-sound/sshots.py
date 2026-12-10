@@ -120,7 +120,7 @@ FIST = dict(ci=0.95, cm=1.0, cr=1.0, cp=1.0, th=0.9, tha=0.25, sp=0.0)
 RELAX = dict(ci=0.28, cm=0.32, cr=0.38, cp=0.45, th=0.25, tha=0.45, sp=0.15)
 FLAT = dict(ci=0.04, cm=0.05, cr=0.07, cp=0.1, th=0.05, tha=0.6, sp=0.25)
 GRIP = dict(ci=0.55, cm=0.62, cr=0.66, cp=0.7, th=0.55, tha=0.5, sp=0.05)
-HOLDPH = dict(ci=0.42, cm=0.46, cr=0.5, cp=0.55, th=0.25, tha=0.7, sp=0.0)
+HOLDPH = dict(ci=0.30, cm=0.34, cr=0.38, cp=0.43, th=0.25, tha=0.7, sp=0.0)   # fingertips stay behind the phone (curled tips facing the eye glowed)
 PINCH = dict(ci=0.6, cm=0.75, cr=0.85, cp=0.9, th=0.6, tha=0.3, sp=0.0)
 def cam_space(Cm, x, y, z):
     """point in camera space (x right, y up, z = distance forward)"""
@@ -705,7 +705,7 @@ def _f13(sid, T, st):
     ang = -14 * M.ss(1.3, 2.2, T) - 16 * M.ss(3.8, 5.0, T)
     door.rotation_euler = (0, 0, math.radians(ang))
     eye = st['eye'] + Vector((0.08, 0.06, 0)) * M.ss(4.6, 5.8, T)
-    look = Look([(0.0, -4.0, -34.0), (2.4, -6.0, -31.0, 0.6), (4.8, -14.0, -10.0, 0.7)])
+    look = Look([(0.0, -4.0, -38.0), (2.4, -6.0, -38.0, 0.6), (4.8, -14.0, -10.0, 0.7)])
     Cm = cam_pose(T, eye, look(T), amp=0.8, hold=M.ss(2.2, 2.3, T) * (1 - M.ss(3.6, 3.7, T)), lens=24.0)
     Bm = body_at(eye, -8.0, 4)
     bpy.context.view_layer.update()
