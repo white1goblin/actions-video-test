@@ -14,7 +14,7 @@ def load_char(name):
     with open(path, 'wb') as fo:
         for p in parts: fo.write(open(os.path.join(HERE, 'chars', p), 'rb').read())
     with bpy.data.libraries.load(path) as (src, dst):
-        print('DISC', name, 'collections', list(src.collections), 'objects', len(src.objects), 'images', list(src.images)[:40], flush=True)
+        print('SCENE DISC', name, 'collections', list(src.collections), 'objects', len(src.objects), 'images', list(src.images)[:40], flush=True)
         dst.collections = [name]
     col = bpy.data.collections[name]; sc.collection.children.link(col)
     return col
@@ -32,7 +32,7 @@ for n in ('girl', 'zA', 'zB', 'zC', 'boy'):
             # foot check: verts below 0.1 m
             info['nfoot'] = sum(1 for v in V if v.z < 0.08)
         if o.type == 'ARMATURE': info['bones'] = [b.name for b in o.data.bones]
-        print('DISC', n, json.dumps(info), flush=True)
+        print('SCENE DISC', n, json.dumps(info), flush=True)
     rig = bpy.data.objects[n + '_Rig']; rig.location.x = xs[n]
     # material node dump for clothes
     for o in col.objects:
@@ -40,7 +40,7 @@ for n in ('girl', 'zA', 'zB', 'zC', 'boy'):
             for s in o.material_slots:
                 m = s.material
                 if m and m.node_tree:
-                    print('DISCMAT', n, o.name, m.name, [(nd.type, getattr(getattr(nd, 'image', None), 'name', '')) for nd in m.node_tree.nodes], flush=True)
+                    print('SCENE DISCMAT', n, o.name, m.name, [(nd.type, getattr(getattr(nd, 'image', None), 'name', '')) for nd in m.node_tree.nodes], flush=True)
 cam_d = bpy.data.cameras.new('c'); cam = bpy.data.objects.new('c', cam_d); sc.collection.objects.link(cam); sc.camera = cam
 L = bpy.data.lights.new('k', 'AREA'); L.energy = 600; L.size = 3; lo = bpy.data.objects.new('k', L); sc.collection.objects.link(lo); lo.location = (0, -4, 3)
 lo.rotation_euler = (math.radians(55), 0, 0)
