@@ -1,0 +1,97 @@
+name: assemble
+run-name: "assemble ${{ inputs.bundle }} ${{ inputs.tag }}"
+# Collect the frames-* artifacts of finished pov-hands runs (later runs override earlier ones), verify them,
+# build the soundtrack (bundles/<bundle>/sound.py) and mux the final H.264/AAC MP4. Manual dispatch only.
+on:
+  workflow_dispatch:
+    inputs:
+      bundle: { description: "bundle dir under bundles/", required: true, default: "sin-only-sound" }
+      runs:   { description: "pov-hands run ids, comma separated, oldest first", required: true }
+      total:  { description: "expected frame count", required: true, default: "4320" }
+      heli:   { description: "helicopter recording url", required: false, default: "https://cdn.freesound.org/previews/826/826127_12262933-hq.mp3" }
+      tag:    { description: "label", required: false, default: "" }
+permissions:
+  contents: read
+  actions: read
+jobs:
+  assemble:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: bundles/${{ inputs.bundle }}
+      - name: tools
+        run: |
+          for i in 1 2 3 4 5; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && break; sleep $(( 10 + i * 10 )); done
+          python3 -m pip install -q numpy scipy pillow
+      - name: download frames
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p all
+          for r in $(echo "${{ inputs.runs }}" | tr ',' ' '); do
+            gh run download "$r" -R "${{ github.repository }}" -p 'frames-*' -D "dl/$r"
+            find "dl/$r" -maxdepth 2 -name '[0-9][0-9][0-9][0-9].png' -exec cp -f {} all/ \;
+            echo "run $r: $(find dl/$r -maxdepth 2 -name '[0-9][0-9][0-9][0-9].png' | wc -l) frames"
+            rm -rf "dl/$r"
+          done
+          ls all | wc -l
+      - name: verify
+        run: |
+          mkdir -p out
+          python3 - <<'PY'
+          import os, sys, numpy as np
+          from PIL import Image, ImageDraw
+          sys.path.insert(0, 'bundles/${{ inputs.bundle }}'); import stable as ST
+          N = int('${{ inputs.total }}')
+          have = sorted(int(f[:-4]) for f in os.listdir('all') if f.endswith('.png'))
+          miss = sorted(set(range(N)) - set(have))
+          dark, bad = [], []
+          for f in range(N):
+              p = 'all/%04d.png' % f
+              if not os.path.exists(p): continue
+              try:
+                  im = Image.open(p); im.load()
+                  if im.size != (1280, 720): bad.append((f, im.size))
+                  m = np.asarray(im.convert('L').resize((160, 90))).mean()
+              except Exception as e:
+                  bad.append((f, str(e))); continue
+              if m < 1.5: dark.append((f, ST.shot_of(f), round(float(m), 2)))
+          rep = ['frames %d of %d' % (len(have), N), 'missing %d: %s' % (len(miss), miss[:400]), 'bad %s' % bad[:50],
+                 'dark (<1.5/255 mean) %d: %s' % (len(dark), dark)]
+          open('out/verify.txt', 'w').write('\n'.join(rep) + '\n'); print('\n'.join(rep))
+          # contact sheets: every 12th frame, one sheet per 500 frames
+          for s0 in range(0, N, 500):
+              fr = [f for f in range(s0, min(N, s0 + 500), 12)]
+              cols = 6; w, h = 320, 180; rows = (len(fr) + cols - 1) // cols
+              S = Image.new('RGB', (cols * w, rows * h), (60, 0, 60)); d = ImageDraw.Draw(S)
+              for i, f in enumerate(fr):
+                  p = 'all/%04d.png' % f
+                  if os.path.exists(p): S.paste(Image.open(p).convert('RGB').resize((w, h)), ((i % cols) * w, (i // cols) * h))
+                  d.text(((i % cols) * w + 4, (i // cols) * h + 3), '%d %s' % (f, ST.shot_of(f)), fill=(255, 255, 0))
+              S.save('out/sheet_%04d.jpg' % s0, quality=80)
+          open('missing.txt', 'w').write(','.join(map(str, miss)))
+          PY
+      - name: sound
+        run: |
+          for i in 1 2 3 4 5; do curl -sSfL -o heli.mp3 "${{ inputs.heli }}" && break; sleep 10; done
+          ls -la heli.mp3
+          python3 bundles/${{ inputs.bundle }}/sound.py heli.mp3 out/soundtrack_raw.wav
+          ffmpeg -v error -y -i out/soundtrack_raw.wav -af "loudnorm=I=-20:TP=-1.5:LRA=20" -ar 48000 out/soundtrack.wav
+          ffmpeg -i out/soundtrack.wav -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume"
+      - name: mux
+        run: |
+          test -s missing.txt && echo "WARNING missing frames: $(cat missing.txt)" || true
+          ffmpeg -v error -y -framerate 24 -start_number 0 -i all/%04d.png -i out/soundtrack.wav \
+            -map 0:v -map 1:a -c:v libx264 -preset slow -crf 18 -pix_fmt yuv420p -r 24 \
+            -c:a aac -b:a 192k -ar 48000 -movflags +faststart -shortest out/final.mp4
+          ffprobe -v error -show_entries format=duration,size:stream=codec_name,width,height,r_frame_rate,pix_fmt out/final.mp4 | tee out/probe.txt
+          cp bundles/${{ inputs.bundle }}/CREDITS.txt out/ 2>/dev/null || true
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with: { name: "final-mp4", path: "out/final.mp4", retention-days: 7, compression-level: 0 }
+      - uses: actions/upload-artifact@v4
+        with: { name: "assemble-report", path: "out/*.txt\nout/*.jpg", retention-days: 7 }
+      - uses: actions/upload-artifact@v4
+        with: { name: "soundtrack", path: "out/soundtrack.wav", retention-days: 7 }

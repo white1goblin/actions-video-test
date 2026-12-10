@@ -1,0 +1,14 @@
+"Only Sound" (Sin / @sinshere) — Part 1 — credits
+
+PICTURE
+- All scenes, characters and animation rendered with Blender 4.3 Cycles from this bundle (bundles/sin-only-sound).
+
+SOUND
+- Helicopter (scenes 8 and 9): "Helicopter Circling and Flyby (stereo)" by RealSquink
+  https://freesound.org/people/RealSquink/sounds/826127/  — licence: Creative Commons 0 (CC0 1.0, public domain).
+  Used: HQ preview (mp3), ~250-284 s of the recording; normalised; low-passed "through the roof door" in scene 8,
+  open/full in scene 9, faded out as it leaves.
+- Every other sound (room tone, wind, dripping tap, footsteps in socks, bare-foot steps, zombie breathing, groans and
+  sniffs, her breathing, heartbeat, phone vibration, the ringtone melody, light-switch clicks, door creaks, chain and
+  padlock, glass crunch, impacts, card hits) is synthesised procedurally by sound.py in this bundle (numpy/scipy,
+  fixed seeds). No third-party samples. Released by the author under CC0.
