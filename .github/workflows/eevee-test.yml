@@ -1,0 +1,121 @@
+name: eevee-test
+run-name: "eevee-test ${{ inputs.frames }} ${{ inputs.tag }}"
+# Test: Blender 4.3 EEVEE (Next) on a GPU-less GitHub runner (Mesa llvmpipe). Renders bundles/zombie-3am frames
+# via a runtime-patched copy of pov_render.py (engine switched right before each render). Does not change the bundle.
+on:
+  workflow_dispatch:
+    inputs:
+      frames: { description: "render ids (10000+film frame)", required: true, default: "10072-10081" }
+      rx:     { description: "width", required: false, default: "1280" }
+      ry:     { description: "height", required: false, default: "720" }
+      taa:    { description: "EEVEE TAA render samples", required: false, default: "64" }
+      tag:    { description: "label", required: false, default: "" }
+permissions:
+  contents: read
+jobs:
+  eevee:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: bundles/zombie-3am
+      - name: Install deps + Blender 4.3
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 libgl1-mesa-dri mesa-utils xvfb > /dev/null
+          F=blender-4.3.2-linux-x64.tar.xz
+          for i in 1 2 3 4 5; do
+            for U in https://download.blender.org/release/Blender4.3/$F https://mirrors.ocf.berkeley.edu/blender/release/Blender4.3/$F https://ftp.halifax.rwth-aachen.de/blender/release/Blender4.3/$F; do
+              wget -q -O $F "$U" && tar -tf $F > /dev/null 2>&1 && break 2
+              echo "failed $U"; sleep 5
+            done
+          done
+          tar -xf $F
+          nproc; free -g | head -2; lsb_release -a 2>/dev/null || true
+      - name: GL info
+        run: |
+          mkdir -p out
+          (echo "== eglinfo (no DISPLAY)"; eglinfo -B 2>&1 || eglinfo 2>&1 | head -60 || echo "no eglinfo") > out/glinfo.txt
+          (echo "== glxinfo -B under xvfb"; xvfb-run -a -s "-screen 0 1280x720x24" glxinfo -B 2>&1) >> out/glinfo.txt
+          cat out/glinfo.txt
+      - name: Prepare patched driver
+        run: |
+          B=bundles/zombie-3am
+          cat > $B/_eevee_set.py <<'EOF'
+          import bpy, os
+          _sc = bpy.context.scene
+          _ids = [i.identifier for i in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items]
+          _eng = 'BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in _ids else 'BLENDER_EEVEE'
+          _sc.render.engine = _eng
+          _ee = _sc.eevee
+          _ee.taa_render_samples = int(os.environ.get('TAA', '64'))
+          for _k, _v in (('use_raytracing', True), ('ray_tracing_method', 'SCREEN'), ('use_shadows', True),
+                         ('use_gtao', True), ('use_bloom', False), ('use_ssr', True), ('use_ssr_refraction', True),
+                         ('use_soft_shadows', True), ('use_volumetric_shadows', True)):
+              try: setattr(_ee, _k, _v)
+              except Exception as _e: pass
+          try: _ee.ray_tracing_options.resolution_scale = '1'
+          except Exception: pass
+          if not os.environ.get('_EEVEE_PRINTED'):
+              os.environ['_EEVEE_PRINTED'] = '1'
+              print('EEVEE_ENGINE', bpy.app.version_string, _eng, 'engines=', _ids, 'taa=', _ee.taa_render_samples,
+                    'raytracing=', getattr(_ee, 'use_raytracing', None), 'res=', _sc.render.resolution_x, _sc.render.resolution_y, flush=True)
+          EOF
+          cp $B/pov_render.py $B/pov_render_eevee.py
+          python3 - <<'EOF'
+          p = 'bundles/zombie-3am/pov_render_eevee.py'; s = open(p).read()
+          old = "    bpy.ops.render.render(write_still=True)\n"
+          assert s.count(old) == 1, s.count(old)
+          new = ("    exec(open(os.path.join(HERE, '_eevee_set.py')).read())\n"
+                 "    _tr = time.time(); bpy.ops.render.render(write_still=True); print('RENDER_ONLY', f, '%.2fs' % (time.time() - _tr), flush=True)\n"
+                 "    if f == FR[0]:\n"
+                 "        try:\n"
+                 "            import gpu; print('GPU_RENDERER', gpu.platform.renderer_get(), '|', gpu.platform.vendor_get(), '|', gpu.platform.version_get(), '|', gpu.platform.backend_type_get(), flush=True)\n"
+                 "        except Exception as _e: print('GPU_RENDERER n/a', _e, flush=True)\n")
+          open(p, 'w').write(s.replace(old, new)); print('patched')
+          EOF
+      - name: Render EEVEE headless (no DISPLAY, -b)
+        id: egl
+        continue-on-error: true
+        timeout-minutes: 25
+        env:
+          SAMP: "64"
+          TAA: ${{ inputs.taa }}
+          RX: ${{ inputs.rx }}
+          RY: ${{ inputs.ry }}
+        run: |
+          unset DISPLAY WAYLAND_DISPLAY
+          B=bundles/zombie-3am
+          FRAMES=${{ inputs.frames }} OUTDIR=$PWD/raw ./blender-4.3.2-linux-x64/blender -b -noaudio -P $B/pov_render_eevee.py > out/blender-egl.log 2>&1 || echo "blender exit $?"
+          grep -E "EEVEE_ENGINE|GPU_RENDERER|RENDER_ONLY|FRAME|Error|rror|Traceback|EGL|GLX|display|DONE" out/blender-egl.log | tail -n 80
+          n=$(ls raw/*.png 2>/dev/null | wc -l); echo "pngs=$n"
+          test "$n" -gt 0
+      - name: Render EEVEE under xvfb-run (fallback)
+        id: xvfb
+        if: steps.egl.outcome != 'success'
+        timeout-minutes: 30
+        env:
+          SAMP: "64"
+          TAA: ${{ inputs.taa }}
+          RX: ${{ inputs.rx }}
+          RY: ${{ inputs.ry }}
+        run: |
+          rm -rf raw
+          B=bundles/zombie-3am
+          FRAMES=${{ inputs.frames }} OUTDIR=$PWD/raw xvfb-run -a -s "-screen 0 1280x720x24" ./blender-4.3.2-linux-x64/blender -b -noaudio -P $B/pov_render_eevee.py > out/blender-xvfb.log 2>&1 || echo "blender exit $?"
+          grep -E "EEVEE_ENGINE|GPU_RENDERER|RENDER_ONLY|FRAME|Error|rror|Traceback|EGL|GLX|display|DONE" out/blender-xvfb.log | tail -n 80
+          n=$(ls raw/*.png 2>/dev/null | wc -l); echo "pngs=$n"
+          test "$n" -gt 0
+      - name: Post + collect
+        if: always()
+        run: |
+          echo "egl=${{ steps.egl.outcome }} xvfb=${{ steps.xvfb.outcome }}" | tee out/path.txt
+          python3 -m pip install -q numpy scipy pillow || true
+          mkdir -p out/raw out/post
+          cp raw/*.png raw/*.json out/raw/ 2>/dev/null || true
+          python3 bundles/zombie-3am/pov_post.py raw out/post | tail -n 2 || true
+          grep -hE "EEVEE_ENGINE|GPU_RENDERER|RENDER_ONLY|FRAME" out/blender-*.log > out/times.txt 2>/dev/null || true
+          cat out/times.txt || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "eevee", path: out/, retention-days: 3 }
