@@ -11,6 +11,22 @@ def shoot(f, OUT, meta):
     ty, tp = CAM_D.type, CAM_D.dof.use_dof; lens = CAM_D.lens; cs = CAM_D.clip_start
     CAM_D.type = 'PERSP'; CAM_D.dof.use_dof = False; CAM_D.lens = 18; CAM_D.clip_start = 0.25
     sideview = meta.get('shot') in os.environ.get('DEBUGSIDE', '').split(',')
+    if meta.get('shot') in os.environ.get('DEBUGHAND', '').split(','):
+        import sbase as SB
+        for s in 'RL':
+            if SB.HMESH[s].hide_render: continue
+            Mh = SB.hand_m(s)
+            for nm, off, col in (('p', 0.035, (1, 0, 0)), ('n', -0.035, (0, 0.3, 1))):
+                o = bpy.data.objects.get('dbg_%s%s' % (s, nm)) or cyl('dbg_%s%s' % (s, nm), 0.008, 0.008, emit_mat('dbgc' + nm, col, 30.0), 10, (0, 0, 0))
+                o.location = Mh @ Vector((0, 0.06, off))
+            hp = Mh @ Vector((0, 0.06, 0))
+            pos = hp + (eye - hp).normalized() * 0.45 + Vector((0, 0, 0.12))
+            d = hp - pos; CAM_D.type = 'PERSP'; CAM_D.dof.use_dof = False; CAM_D.lens = 35; CAM_D.clip_start = 0.02
+            CAM.matrix_world = yaw_pitch_matrix(pos, yaw_of(d), pitch_of(d))
+            sc.render.filepath = os.path.join(OUT, '%04d.png' % (f + 20000)); bpy.ops.render.render(write_still=True)
+            json.dump({'shot': meta.get('shot')}, open(os.path.join(OUT, '%04d.json' % (f + 20000)), 'w'))
+            print('FRAME', f + 20000, 'debughand', s, flush=True)
+            break
     hidden = []
     if sideview:
         pre = ('l_', 'b_', 'e_', 'c_', 's_', 'v_', 'r_', 'k5_', 'city', 'rc', 'bar_', 'ph_', 'heli')
