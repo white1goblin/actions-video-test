@@ -283,7 +283,7 @@ def build_entry():
     cyl('e_taph', 0.02, 0.05, MAT['steel'], 14, (2.36, -1.36, 0.95))
     drop = bpy.data.objects.new('e_drop_piv', None); sc.collection.objects.link(drop)
     d0 = cyl('e_drop', 0.0035, 0.009, pbr('water', base=(0.8, 0.85, 0.9), rough=0.0, spec=0.5, trans=1.0, ior=1.33), 12, (0, 0, 0)); d0.parent = drop; reg('drop', drop)
-    box('e_kwin', 2.42, 2.43, -2.2, -1.6, 1.15, 1.9, emit_mat('kwin', (0.16, 0.2, 0.3), 0.35), 0)
+    box('e_kwin', 2.42, 2.43, -2.2, -1.6, 1.15, 1.9, emit_mat('kwin', (0.16, 0.2, 0.3), 0.05), 0)
     for k, (a, b_, c, d) in enumerate(((-2.2, -1.6, 1.5, 1.54), (-1.92, -1.88, 1.15, 1.9), (-2.24, -1.56, 1.11, 1.15), (-2.24, -1.56, 1.9, 1.94), (-2.24, -2.2, 1.11, 1.94), (-1.6, -1.56, 1.11, 1.94))):
         box('e_kmul%d' % k, 2.395, 2.42, a, b_, c, d, MAT['whiteenamel'], 0.002)
     S['L_kmoon'] = light('e_kmoon', 'AREA', (0.45, 0.55, 0.8), 40.0, loc=(2.3, -1.9, 1.55)); S['L_kmoon'].data.size = 0.6; aim(S['L_kmoon'], (-1, 0.3, -0.4))
@@ -361,7 +361,9 @@ def build_stairs(floors=(-3, 0, 3), corridor_at=3.0):
         if fl:
             text('s_num%.0f' % z, fl, 0.42, pbr('numpaint' + fl, base=lin('#c9c2b0'), rough=0.8), (X1 - 0.005, 0.5, z + 1.55), rot=(90, 0, 90))
             text('s_lbl%.0f' % z, 'FLOOR', 0.09, MAT['numpaint' + fl], (X1 - 0.005, 0.5, z + 1.25), rot=(90, 0, 90))
-        # emergency battery lamp on the mid landing wall
+        # emergency battery lamp above each floor door + on the mid landing wall
+        box('s_emf%.0f' % z, X0, X0 + 0.08, 0.3, 0.6, z + 2.35, z + 2.45, MAT['whiteenamel'], 0.005)
+        Lf = light('s_emLf%.0f' % z, 'SPOT', (1.0, 0.8, 0.58), 60.0, 0.05, loc=(X0 + 0.12, 0.45, z + 2.32), spot=(120, 0.7)); aim(Lf, (0.7, 0.3, -1)); S['s_emLf%.0f' % z] = Lf
         ul = box('s_em%.0f' % z, 1.2, 1.5, Y1 - 0.08, Y1, z + 1.5 + 2.0, z + 1.5 + 2.1, MAT['whiteenamel'], 0.005)
         L = light('s_emL%.0f' % z, 'SPOT', (1.0, 0.8, 0.58), 70.0, 0.05, loc=(1.35, Y1 - 0.12, z + 1.5 + 1.98), spot=(120, 0.7)); aim(L, (0, -0.6, -1)); S['s_emL%.0f' % z] = L
         if z <= floors[-1]:
@@ -383,7 +385,7 @@ def build_stairs(floors=(-3, 0, 3), corridor_at=3.0):
                     cyl('s_post%s%.0f%d' % (fl_, z, k), 0.012, 0.9, MAT['steel_dirty'], 10, (xr, yy, zz0 + 0.45))
             tube('s_wallrail%.0f' % z, [(0.09, 0.95, z + 0.9), (0.09, 3.45, z + 2.4)], 0.02, MAT['steel_dirty'], 12)
     sc.world.node_tree.nodes['Background'].inputs[0].default_value = (0.002, 0.0025, 0.0035, 1)
-    S['L_shaft'] = light('s_shaft', 'AREA', (0.6, 0.68, 0.85), 30.0, loc=(1.35, 2.2, floors[-1] + 5.6)); S['L_shaft'].data.size = 1.5; aim(S['L_shaft'], (0, 0, -1))
+    S['L_shaft'] = light('s_shaft', 'AREA', (0.6, 0.68, 0.85), 60.0, loc=(1.35, 2.2, floors[-1] + 5.6)); S['L_shaft'].data.size = 1.5; aim(S['L_shaft'], (0, 0, -1))
     # corridor on floor 5 through the open doorway (for the run in shot 19)
     if corridor_at is not None:
         piv = bpy.data.objects.new('s_corr_piv', None); sc.collection.objects.link(piv)
@@ -423,8 +425,8 @@ def photo_frame(pos, rot_deg=20):
     # glass: intact / cracked (shader value CRACK)
     gm = bpy.data.materials.new('photoglass'); gm.use_nodes = True; nt = gm.node_tree; nt.nodes.clear()
     CR = val(nt, 'CRACK', 0.0)
-    vo = node(nt, 'ShaderNodeTexVoronoi'); vo.feature = 'DISTANCE_TO_EDGE'; vo.inputs['Scale'].default_value = 28.0; link(nt, texco(nt, 'Object'), vo.inputs['Vector'])
-    cr = mth(nt, 'MULTIPLY', mth(nt, 'LESS_THAN', vo.outputs['Distance'], 0.03), CR)
+    vo = node(nt, 'ShaderNodeTexVoronoi'); vo.feature = 'DISTANCE_TO_EDGE'; vo.inputs['Scale'].default_value = 9.0; link(nt, texco(nt, 'Object'), vo.inputs['Vector'])
+    cr = mth(nt, 'MULTIPLY', mth(nt, 'LESS_THAN', vo.outputs['Distance'], 0.012), CR)
     gb = node(nt, 'ShaderNodeBsdfGlossy'); gb.inputs['Roughness'].default_value = 0.02
     tr = node(nt, 'ShaderNodeBsdfTransparent')
     fr_ = node(nt, 'ShaderNodeFresnel'); fr_.inputs['IOR'].default_value = 1.5

@@ -3,6 +3,7 @@ import bpy, os, math
 import numpy as np
 from mathutils import Vector, Matrix, Quaternion
 from sbase import *
+from sbase import _in
 import zpose as P
 from zpose import X, Y, Z
 import zmocap as ZM
@@ -58,6 +59,12 @@ def vnoise(V, seed, s):
     for k in range(6):
         d = r.normal(size=3); d /= np.linalg.norm(d); acc += np.sin(V @ d * s * (1 + k * 0.7) + r.uniform(0, 6.28)) / (1 + k * 0.5)
     return acc / 2.5
+def restco(nt, o):
+    """undeformed (rest pose) coordinates in metres: Generated coords mapped back to the mesh bbox (no texture swimming when characters move)"""
+    V = rest_V(o); mn = V.min(0); mx = V.max(0)
+    mp = node(nt, 'ShaderNodeMapping'); mp.vector_type = 'POINT'
+    mp.inputs['Scale'].default_value = tuple((mx - mn).tolist()); mp.inputs['Location'].default_value = tuple(mn.tolist())
+    link(nt, texco(nt, 'Generated'), mp.inputs['Vector']); return mp.outputs['Vector']
 def attr(nt, name):
     return node(nt, 'ShaderNodeAttribute', attribute_name=name).outputs['Fac']
 def first_bsdf(nt):
@@ -90,6 +97,13 @@ def place(tag, x, y, face_dir, entries=(), z=0.0, plant=True):
     rig.location = (0, 0, 0); rig.rotation_euler = (0, 0, a); bpy.context.view_layer.update()
     dz = P.foot_drop(rig) if plant else 0.0
     rig.location = (x, y, z - dz + 0.015); bpy.context.view_layer.update()
+def place_seat(tag, x, y, face_dir, entries, seat_z):
+    """seated: pelvis centre lands on (x, y, seat_z + 0.09)"""
+    rig = CH[tag]['rig']; P.reset(rig); P.apply(rig, list(entries))
+    a = math.atan2(face_dir[0], -face_dir[1])
+    rig.location = (0, 0, 0); rig.rotation_euler = (0, 0, a); bpy.context.view_layer.update()
+    pc = (rig.matrix_world @ rig.pose.bones['pelvis.L'].head + rig.matrix_world @ rig.pose.bones['pelvis.R'].head) / 2
+    rig.location = (x - pc.x, y - pc.y, seat_z + 0.09 - pc.z); bpy.context.view_layer.update()
 def sit_pose(k_knee=1.0, lean=8, spread=8):
     """seated (on a step / floor), knees bent; MPFB default rig, character faces -Y"""
     e = [('upperleg01.L', X, -84), ('upperleg01.R', X, -84), ('lowerleg01.L', X, 92 * k_knee), ('lowerleg01.R', X, 92 * k_knee),
@@ -124,11 +138,11 @@ def girl_materials(tag='girl', blood_sock=False):
     infoot = np.zeros(len(V), bool)
     for v in b.data.vertices:
         if any(g.group in footg and g.weight > 0.2 for g in v.groups) or V[v.index, 2] < 0.11: infoot[v.index] = True
-    sock = pbr('sock_' + tag, base_fn=grime(lin('#1f1f22'), lin('#2a2a2e'), 40.0, 0.3, 0.8), rough=0.95, spec=0.15, sheen=0.6,
-               bump_fn=knit_flat_bump(900), bump=0.3, bump_dist=0.0008)
+    sock = pbr('sock_' + tag, base_fn=grime(lin('#1f1f22'), lin('#2a2a2e'), 70.0, 0.3, 0.8, kind='UV'), rough=0.95, spec=0.15, sheen=0.3,
+               bump_fn=knit_flat_bump(1600, kind='UV'), bump=0.3, bump_dist=0.0008)
     if blood_sock:   # dark blood soaked into the sole / toe of the right sock (shot 20 on)
         nt = sock.node_tree; pb = first_bsdf(nt); src = pb.inputs['Base Color'].links[0].from_socket
-        bm = attr(nt, 'sockblood'); n2 = noise(nt, texco(nt), 90.0, 6)
+        bm = attr(nt, 'sockblood'); n2 = noise(nt, texco(nt, 'UV'), 160.0, 6)
         k = mth(nt, 'MULTIPLY', bm, ramp_scalar(nt, n2, 0.35, 0.6), clamp=True)
         link(nt, mixc(nt, k, src, lin('#2a0504')), pb.inputs['Base Color'])
         rr = node(nt, 'ShaderNodeMapRange'); link(nt, k, rr.inputs[0]); rr.inputs[3].default_value = 0.95; rr.inputs[4].default_value = 0.45
@@ -151,13 +165,15 @@ def girl_materials(tag='girl', blood_sock=False):
         set_vcol(o, 'top', top)
         m = o.material_slots[0].material; nt = m.node_tree; nt.nodes.clear()
         pb = node(nt, 'ShaderNodeBsdfPrincipled'); out = node(nt, 'ShaderNodeOutputMaterial'); link(nt, pb.outputs[0], out.inputs[0])
-        tpm = attr(nt, 'top')
-        sweater = grime(lin('#2f2f32'), lin('#28282b'), 6.0, 0.3, 0.8)(nt)
-        trou = grime(lin('#121214'), lin('#1b1b1e'), 4.0, 0.3, 0.8)(nt)
+        tpm = attr(nt, 'top'); rco = restco(nt, o)
+        sweater = ramp(nt, noise(nt, rco, 6.0, 6), [(0.3, lin('#2f2f32')), (0.8, lin('#28282b'))])
+        trou = ramp(nt, noise(nt, rco, 4.0, 6), [(0.3, lin('#121214')), (0.8, lin('#1b1b1e'))])
         link(nt, mixc(nt, tpm, trou, sweater), pb.inputs['Base Color'])
         link(nt, mixc(nt, tpm, (0.55, 0.55, 0.55), (0.93, 0.93, 0.93)), pb.inputs['Roughness'])
         pb.inputs['Sheen Weight'].default_value = 0.2; pb.inputs['Specular IOR Level'].default_value = 0.2
-        kb = knit_flat_bump(420)(nt); wb = noise(nt, texco(nt), 400.0, 2)
+        sp_ = node(nt, 'ShaderNodeSeparateXYZ'); link(nt, rco, sp_.inputs[0])
+        vs = mth(nt, 'ADD', mth(nt, 'MULTIPLY', sp_.outputs['Z'], 300.0), mth(nt, 'ABSOLUTE', mth(nt, 'SUBTRACT', mth(nt, 'FRACT', mth(nt, 'MULTIPLY', sp_.outputs['X'], 420.0)), 0.5)))
+        kb = mth(nt, 'ABSOLUTE', mth(nt, 'SINE', mth(nt, 'MULTIPLY', vs, 6.283))); wb = noise(nt, rco, 400.0, 2)
         bp = node(nt, 'ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.35; bp.inputs['Distance'].default_value = 0.0015
         link(nt, mixc(nt, tpm, (0.5, 0.5, 0.5), (1, 1, 1)), bp.inputs['Strength']) if False else None
         link(nt, node_sep_r(nt, mixc(nt, tpm, wb, kb)), bp.inputs['Height']); link(nt, bp.outputs['Normal'], pb.inputs['Normal'])
@@ -170,7 +186,7 @@ def girl_skin(m, img, moles=None):
     hs = node(nt, 'ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = 0.8; hs.inputs['Value'].default_value = 1.08
     link(nt, tx.outputs['Color'], hs.inputs['Color'])
     col = mixc(nt, 1.0, hs.outputs[0], lin('#fde9e2'), 'MULTIPLY')
-    blot = noise(nt, texco(nt, 'Object'), 28.0, 6)
+    blot = noise(nt, uv, 40.0, 6)
     col = mixc(nt, mth(nt, 'MULTIPLY', ramp_scalar(nt, blot, 0.45, 0.8), 0.25), col, lin('#d99b8e'))
     if moles:
         g = texco(nt, 'Generated'); acc = None
@@ -183,7 +199,7 @@ def girl_skin(m, img, moles=None):
     bs.inputs['Subsurface Weight'].default_value = 0.3; bs.inputs['Subsurface Radius'].default_value = (1.0, 0.36, 0.2); bs.inputs['Subsurface Scale'].default_value = 0.0045
     try: bs.subsurface_method = 'RANDOM_WALK_SKIN'
     except Exception: pass
-    rr = node(nt, 'ShaderNodeMapRange'); link(nt, noise(nt, texco(nt, 'Object'), 60.0, 3), rr.inputs[0]); rr.inputs[3].default_value = 0.4; rr.inputs[4].default_value = 0.56
+    rr = node(nt, 'ShaderNodeMapRange'); link(nt, noise(nt, uv, 90.0, 3), rr.inputs[0]); rr.inputs[3].default_value = 0.4; rr.inputs[4].default_value = 0.56
     link(nt, rr.outputs[0], bs.inputs['Roughness']); bs.inputs['Specular IOR Level'].default_value = 0.42
     pz = noise(nt, uv, 2600.0, 2); bp = node(nt, 'ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.05; bp.inputs['Distance'].default_value = 0.0005
     link(nt, pz, bp.inputs['Height']); link(nt, bp.outputs['Normal'], bs.inputs['Normal'])
@@ -209,6 +225,8 @@ def girl_pov_body(entries, cam_m, yaw, tag='girl', fwd=0.03):
         V = np.array([(b.matrix_world @ v.co)[:] for v in me.vertices]); ev.to_mesh_clear()
         print('SCENE GIRLPOV rig', tuple(round(x, 2) for x in rig.location), 'eye', tuple(round(x, 2) for x in target), 'nverts', len(V),
               'bbox', np.round(V.min(0), 2).tolist() if len(V) else None, np.round(V.max(0), 2).tolist() if len(V) else None, 'hidden', b.hide_render, flush=True)
+        for bn in ('pelvis.R', 'lowerleg01.R', 'foot.R'):
+            print('SCENE GIRLBONE', bn, tuple(round(x, 2) for x in (rig.matrix_world @ rig.pose.bones[bn].head)), 'fwd', tuple(round(x, 2) for x in fdir), flush=True)
         d['dbg'] = 1
     return rig
 def pov_eye_height(tag, entries, seat=0.0):
@@ -301,31 +319,33 @@ ZV = {
     'Z4': dict(base='zC', skin=(0.58, 0.62, 0.55), top='keep', top_c=None, bot='keep', bot_c=None, split=1.0, bite=[(0.2, 0.0, 1.42)], age=0),
     'Z5': dict(base='zA', skin=(0.66, 0.64, 0.56), top='plaid', top_c=('#4a1218', '#161518', '#6d5f4c'), bot='plaid', bot_c=('#4a1218', '#161518', '#6d5f4c'), split=0.95, bite=[(-0.17, -0.02, 1.25), (0.06, -0.04, 1.5)], age=1),
 }
-def pattern(nt, kind, cols, scale=1.0):
-    v = texco(nt, 'Object')
+def pattern(nt, kind, cols, rc):
+    sp = node(nt, 'ShaderNodeSeparateXYZ'); link(nt, rc, sp.inputs[0])
+    arm = mth(nt, 'GREATER_THAN', mth(nt, 'ABSOLUTE', sp.outputs['X']), 0.21)           # sleeves (arms are out to the sides in rest pose)
     if kind == 'stripes':
-        sp = node(nt, 'ShaderNodeSeparateXYZ'); link(nt, v, sp.inputs[0])
-        a = mth(nt, 'ARCTAN2', sp.outputs['Y'], sp.outputs['X'])
-        s = mth(nt, 'GREATER_THAN', mth(nt, 'SINE', mth(nt, 'MULTIPLY', a, 34.0 * scale)), 0.35)
+        s1 = mth(nt, 'SINE', mth(nt, 'MULTIPLY', sp.outputs['X'], 125.0)); s2 = mth(nt, 'SINE', mth(nt, 'MULTIPLY', mth(nt, 'ADD', sp.outputs['Z'], sp.outputs['Y']), 125.0))
+        s = mth(nt, 'GREATER_THAN', mixs(nt, arm, s1, s2), 0.35)
         return mixc(nt, s, lin(cols[0]), lin(cols[1]))
     if kind == 'plaid':
-        sp = node(nt, 'ShaderNodeSeparateXYZ'); link(nt, v, sp.inputs[0])
-        a = mth(nt, 'ARCTAN2', sp.outputs['Y'], sp.outputs['X'])
-        u = mth(nt, 'SINE', mth(nt, 'MULTIPLY', a, 16.0)); w = mth(nt, 'SINE', mth(nt, 'MULTIPLY', sp.outputs['Z'], 48.0))
+        u = mth(nt, 'SINE', mth(nt, 'MULTIPLY', sp.outputs['X'], 70.0)); w = mth(nt, 'SINE', mth(nt, 'MULTIPLY', sp.outputs['Z'], 70.0))
+        u2 = mth(nt, 'SINE', mth(nt, 'MULTIPLY', sp.outputs['Y'], 70.0))
+        u = mixs(nt, arm, u, u2)
         b1 = mth(nt, 'GREATER_THAN', u, 0.3); b2 = mth(nt, 'GREATER_THAN', w, 0.3)
-        thin = mth(nt, 'MULTIPLY', mth(nt, 'GREATER_THAN', mth(nt, 'SINE', mth(nt, 'MULTIPLY', a, 64.0)), 0.92), 1.0)
-        c = mixc(nt, mth(nt, 'MULTIPLY', mth(nt, 'ADD', b1, b2), 0.5), lin(cols[0]), lin(cols[1]))
-        return mixc(nt, mth(nt, 'MULTIPLY', thin, 0.6), c, lin(cols[2]))
+        thin = mth(nt, 'GREATER_THAN', mth(nt, 'SINE', mth(nt, 'MULTIPLY', sp.outputs['X'], 280.0)), 0.93)
+        cc = mixc(nt, mth(nt, 'MULTIPLY', mth(nt, 'ADD', b1, b2), 0.5), lin(cols[0]), lin(cols[1]))
+        return mixc(nt, mth(nt, 'MULTIPLY', thin, 0.6), cc, lin(cols[2]))
     if kind == 'tee' or kind == 'solid':
-        return grime(lin(cols[0]), lin(cols[1]), 5.0, 0.3, 0.8)(nt)
+        return ramp(nt, noise(nt, rc, 6.0, 6), [(0.3, lin(cols[0])), (0.8, lin(cols[1]))])
     return None
+def mixs(nt, fac, a, b):
+    n = nt.nodes.new('ShaderNodeMix'); n.data_type = 'FLOAT'; _in(nt, n, 0, fac); _in(nt, n, 2, a); _in(nt, n, 3, b); return n.outputs[0]
 def zombify(vid, tag=None):
     cfg = ZV[vid]; tag = tag or vid
     d = load_char(cfg['base'], tag); b = body(tag)
     V = rest_V(b); eyes = obj(tag, 'Eyes'); ec = rest_V(eyes).mean(0)
     mouth = np.array((ec[0], ec[1] - 0.012, ec[2] - 0.072))
-    dm = V - mouth; dz = np.where(dm[:, 2] > 0, dm[:, 2] / 0.022, dm[:, 2] / 0.12)
-    bl = np.exp(-((dm[:, 0] / 0.032) ** 2 + dz ** 2)) * (V[:, 1] < ec[1] + 0.04)
+    dm = V - mouth; dz = np.where(dm[:, 2] > 0, dm[:, 2] / 0.025, dm[:, 2] / 0.2)
+    bl = np.exp(-((dm[:, 0] / (0.036 + 0.02 * np.clip(-dm[:, 2] / 0.2, 0, 1))) ** 2 + dz ** 2)) * (V[:, 1] < ec[1] + 0.06)
     bl = np.clip(bl * (0.75 + 0.5 * vnoise(V, 3, 60)), 0, 1)
     bl = np.maximum(bl, np.clip(vnoise(V, 9 + len(tag), 14) - 0.5, 0, 1) * 1.6 * (V[:, 2] < 1.05))   # smears on hands / forearms
     wound = np.zeros(len(V))
@@ -339,19 +359,19 @@ def zombify(vid, tag=None):
         m = sl.material; nt = m.node_tree
         img = find_img(nt, 'diffuse'); nt.nodes.clear()
         out = node(nt, 'ShaderNodeOutputMaterial'); bs = node(nt, 'ShaderNodeBsdfPrincipled'); link(nt, bs.outputs[0], out.inputs[0])
-        uv = texco(nt, 'UV'); ob = texco(nt, 'Object')
+        uv = texco(nt, 'UV'); ob = restco(nt, b)
         if img:
             tx = node(nt, 'ShaderNodeTexImage'); tx.image = img; link(nt, uv, tx.inputs[0]); src = tx.outputs['Color']; link(nt, tx.outputs['Alpha'], bs.inputs['Alpha'])
         else: src = (0.7, 0.6, 0.55, 1)
-        hs = node(nt, 'ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = 0.25; hs.inputs['Value'].default_value = 0.92
+        hs = node(nt, 'ShaderNodeHueSaturation'); hs.inputs['Saturation'].default_value = 0.2; hs.inputs['Value'].default_value = 0.78
         link(nt, src, hs.inputs['Color'])
         c = mixc(nt, 1.0, hs.outputs[0], cfg['skin'], 'MULTIPLY')
         mot = noise(nt, ob, 14.0, 8, 0.65)
-        c = mixc(nt, mth(nt, 'MULTIPLY', ramp_scalar(nt, mot, 0.45, 0.75), 0.55), c, lin('#6d6a73'))          # grey-violet mottling
+        c = mixc(nt, mth(nt, 'MULTIPLY', ramp_scalar(nt, mot, 0.4, 0.75), 0.7), c, lin('#5d5a63'))          # grey-violet mottling
         c = mixc(nt, mth(nt, 'MULTIPLY', ramp_scalar(nt, noise(nt, ob, 5.0, 4), 0.55, 0.8), 0.35), c, lin('#7f7a52'))   # sallow patches
         vo = node(nt, 'ShaderNodeTexVoronoi'); vo.feature = 'DISTANCE_TO_EDGE'; vo.inputs['Scale'].default_value = 9.0
         vd = node(nt, 'ShaderNodeVectorMath'); vd.operation = 'ADD'; link(nt, ob, vd.inputs[0]); link(nt, noise(nt, ob, 6.0, 3, out='Color'), vd.inputs[1]); link(nt, vd.outputs[0], vo.inputs['Vector'])
-        vein = mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', 1.0, mth(nt, 'MULTIPLY', vo.outputs['Distance'], 40.0), clamp=True), 0.5)
+        vein = mth(nt, 'MULTIPLY', mth(nt, 'SUBTRACT', 1.0, mth(nt, 'MULTIPLY', vo.outputs['Distance'], 32.0), clamp=True), 0.7)
         c = mixc(nt, vein, c, lin('#3e3a52'))
         # dark sunken eye sockets
         dv = node(nt, 'ShaderNodeVectorMath'); dv.operation = 'DISTANCE'; link(nt, ob, dv.inputs[0]); dv.inputs[1].default_value = tuple(ec)
@@ -397,8 +417,9 @@ def zombify(vid, tag=None):
             nt = sl.material.node_tree; pb = first_bsdf(nt)
             if not pb: continue
             src = pb.inputs['Base Color'].links[0].from_socket if pb.inputs['Base Color'].is_linked else None
-            ct = pattern(nt, cfg['top'], cfg['top_c']) if cfg['top'] != 'keep' else None
-            cb = pattern(nt, cfg['bot'], cfg['bot_c']) if cfg['bot'] != 'keep' else None
+            rco = restco(nt, o)
+            ct = pattern(nt, cfg['top'], cfg['top_c'], rco) if cfg['top'] != 'keep' else None
+            cb = pattern(nt, cfg['bot'], cfg['bot_c'], rco) if cfg['bot'] != 'keep' else None
             if ct is None: ct = src
             if cb is None: cb = src
             if cfg['top'] != 'keep' and src is not None:   # keep the garment's own folds / shading from its texture
@@ -408,7 +429,7 @@ def zombify(vid, tag=None):
                 c = mixc(nt, 1.0, cc, mixc(nt, sh, (0.55, 0.55, 0.55), (1.0, 1.0, 1.0)), 'MULTIPLY')
             else: c = src
             c = mixc(nt, mth(nt, 'MULTIPLY', attr(nt, 'dirt'), 0.7), c, mixc(nt, 1.0, c, (0.35, 0.29, 0.21), 'MULTIPLY'))
-            c = mixc(nt, mth(nt, 'MULTIPLY', attr(nt, 'cblood'), ramp_scalar(nt, noise(nt, texco(nt), 25.0, 6), 0.3, 0.55)), c, lin('#3b0706'))
+            c = mixc(nt, mth(nt, 'MULTIPLY', attr(nt, 'cblood'), ramp_scalar(nt, noise(nt, rco, 25.0, 6), 0.25, 0.5)), c, lin('#3b0706'))
             c = mixc(nt, attr(nt, 'tear'), c, (0.012, 0.010, 0.009))
             link(nt, c, pb.inputs['Base Color'])
             if 'Sheen Weight' in pb.inputs: pb.inputs['Sheen Weight'].default_value = 0.3

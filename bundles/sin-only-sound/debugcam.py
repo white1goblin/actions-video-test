@@ -10,12 +10,21 @@ def shoot(f, OUT, meta):
     mk.location = eye
     ty, tp = CAM_D.type, CAM_D.dof.use_dof; lens = CAM_D.lens; cs = CAM_D.clip_start
     CAM_D.type = 'PERSP'; CAM_D.dof.use_dof = False; CAM_D.lens = 18; CAM_D.clip_start = 0.25
-    pos = eye - fh * 1.1 + side * 0.9 + Vector((0, 0, 0.45))
-    tgt = eye + fh * 0.35 - Vector((0, 0, 0.45))
+    sideview = meta.get('shot') in os.environ.get('DEBUGSIDE', '').split(',')
+    hidden = []
+    if sideview:
+        pre = ('l_', 'b_', 'e_', 'c_', 's_', 'v_', 'r_', 'k5_', 'city', 'rc', 'bar_', 'ph_', 'heli')
+        for o in bpy.data.objects:
+            if o.name.startswith(pre) and not o.hide_render and o.type != 'LIGHT': o.hide_render = True; hidden.append(o)
+        pos = eye + side * 2.2 - Vector((0, 0, 0.35)); tgt = eye - Vector((0, 0, 0.45)) + fh * 0.2
+    else:
+        pos = eye - fh * 1.1 + side * 0.9 + Vector((0, 0, 0.45))
+        tgt = eye + fh * 0.35 - Vector((0, 0, 0.45))
     d = tgt - pos; CAM.matrix_world = yaw_pitch_matrix(pos, yaw_of(d), pitch_of(d))
     ex = sc.view_settings.exposure; sc.view_settings.exposure = ex + 2.0
     sc.render.filepath = os.path.join(OUT, '%04d.png' % (f + 10000)); bpy.ops.render.render(write_still=True)
     m = dict(meta); m.pop('peep', None); json.dump(m, open(os.path.join(OUT, '%04d.json' % (f + 10000)), 'w'))
     sc.view_settings.exposure = ex; CAM.matrix_world = Cm; CAM_D.type = ty; CAM_D.dof.use_dof = tp; CAM_D.lens = lens; CAM_D.clip_start = cs
     mk.location = (0, 0, -100)
+    for o in hidden: o.hide_render = False
     print('FRAME', f + 10000, 'debugcam', flush=True)
