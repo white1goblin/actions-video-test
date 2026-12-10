@@ -1,0 +1,53 @@
+name: friend-render
+run-name: "friend-render ${{ inputs.runner }} ${{ inputs.bundle }} ${{ inputs.tag }}"
+# Renders a frame list on ONE self-hosted runner (a friend's own PC). Manual dispatch only.
+on:
+  workflow_dispatch:
+    inputs:
+      runner: { description: "runner label, e.g. friend1", required: true, default: "friend1" }
+      bundle: { description: "bundle dir under bundles/", required: true, default: "zombie-3am" }
+      frames: { description: "frame list", required: true, default: "10072-10075" }
+      samp:   { description: "Cycles samples", required: false, default: "64" }
+      rx:     { description: "width", required: false, default: "1280" }
+      ry:     { description: "height", required: false, default: "720" }
+      device: { description: "CPU, CUDA, OPTIX or HIP", required: false, default: "CPU" }
+      envs:   { description: "extra env", required: false, default: "X=1" }
+      tag:    { description: "label", required: false, default: "" }
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: [self-hosted, "${{ inputs.runner }}"]
+    timeout-minutes: 600
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: "bundles/${{ inputs.bundle }}" }
+      - name: Blender 4.3 (cached in ~/blender-4.3.2)
+        run: |
+          BD=$HOME/blender-4.3.2-linux-x64
+          if [ ! -x $BD/blender ]; then
+            cd $HOME; F=blender-4.3.2-linux-x64.tar.xz
+            curl -L -o $F https://download.blender.org/release/Blender4.3/$F && tar -xf $F && rm $F
+          fi
+          $BD/blender --version | head -1
+      - name: Render
+        env: { SAMP: "${{ inputs.samp }}", RX: "${{ inputs.rx }}", RY: "${{ inputs.ry }}", CYCLES_DEVICE: "${{ inputs.device }}" }
+        run: |
+          nproc; (nvidia-smi -L || true)
+          B=bundles/${{ inputs.bundle }}
+          cat > /tmp/gpu.py <<'PY'
+          import bpy, os
+          d = os.environ.get('CYCLES_DEVICE', 'CPU')
+          if d != 'CPU':
+              p = bpy.context.preferences.addons['cycles'].preferences
+              p.compute_device_type = d; p.get_devices()
+              for x in p.devices: x.use = True
+              print('GPU', d, [x.name for x in p.devices])
+          PY
+          env ${{ inputs.envs }} FRAMES=${{ inputs.frames }} OUTDIR=$PWD/raw $HOME/blender-4.3.2-linux-x64/blender -b -noaudio -P /tmp/gpu.py -P $B/pov_render.py 2>&1 | tee blender.log | grep -E "Error|Traceback|FRAME|DONE|GPU" | tail -n 200
+          python3 -m pip install -q --user numpy scipy pillow || true
+          python3 $B/pov_post.py raw frames | tail -n 2
+          mkdir -p frames/meta; grep FRAME blender.log > frames/meta/times-${{ inputs.runner }}.txt || true
+          test "$(ls frames/*.png | wc -l)" -gt 0
+      - uses: actions/upload-artifact@v4
+        with: { name: "frames-${{ inputs.runner }}", path: frames/, retention-days: 3 }
