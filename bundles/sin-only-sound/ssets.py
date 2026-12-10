@@ -525,7 +525,9 @@ def build_roof():
         box('r_par%d' % k, a, b_, c, d, 0, 1.1, MAT['concrete'], 0.01)
         box('r_cap%d' % k, a - 0.03, b_ + 0.03, c - 0.03, d + 0.03, 1.1, 1.16, MAT['steel_dirty'], 0.004)
     # stair bulkhead + door
-    box('r_bulk', -1.3, 1.3, -2.8, 0.0, 0.0, 2.9, MAT['concrete'], 0.01); box('r_bulk_cap', -1.35, 1.35, -2.85, 0.05, 2.9, 3.0, MAT['steel_dirty'], 0.004)
+    box('r_bulk', -1.3, 1.3, -2.8, -0.12, 0.0, 2.9, MAT['concrete'], 0.01)
+    box('r_bulkF1', -1.3, -0.52, -0.12, 0.0, 0.0, 2.9, MAT['concrete'], 0.005); box('r_bulkF2', 0.52, 1.3, -0.12, 0.0, 0.0, 2.9, MAT['concrete'], 0.005)
+    box('r_bulkF3', -0.52, 0.52, -0.12, 0.0, 2.1, 2.9, MAT['concrete'], 0.005); box('r_bulk_cap', -1.35, 1.35, -2.85, 0.05, 2.9, 3.0, MAT['steel_dirty'], 0.004)
     build_wiredglass()
     S['rdoorL'] = door_leaf('r_doorL', 0.5, 2.06, 0.05, MAT['doorpaint'], 'pull', 1, window=(0.12, 0.38, 1.3, 1.8)); S['rdoorL'].location = (-0.5, 0.03, 0.0)
     S['rdoorR'] = door_leaf('r_doorR', 0.5, 2.06, 0.05, MAT['doorpaint'], 'pull', -1, window=(0.12, 0.38, 1.3, 1.8)); S['rdoorR'].location = (0.5, 0.03, 0.0)
@@ -536,7 +538,7 @@ def build_roof():
     mp.inputs['Scale'].default_value = (1.6, 1.6, 1.6); link(nt, texco(nt, 'Generated'), mp.inputs['Vector']); link(nt, mp.outputs['Vector'], gr.inputs['Vector'])
     link(nt, mth(nt, 'MULTIPLY', DG, mth(nt, 'ADD', 0.2, gr.outputs['Fac'])), em.inputs['Strength'])
     o_ = node(nt, 'ShaderNodeOutputMaterial'); link(nt, em.outputs[0], o_.inputs['Surface'])
-    box('r_doorhole', -0.5, 0.5, -0.06, -0.05, 0.0, 2.06, gm, 0)
+    box('r_doorhole', -0.52, 0.52, -0.11, -0.1, 0.0, 2.1, gm, 0)
     box('r_doorgap', -0.5, 0.5, 0.0, 0.06, 0.0, 0.008, gm, 0)
     S['L_inside'] = light('r_inside', 'AREA', (0.6, 0.75, 1.0), 0.0, loc=(0.0, 0.25, 1.5)); S['L_inside'].data.size = 0.6; aim(S['L_inside'], (0, 1, -0.4))
     # HVAC units, vents, pipes, water tank, antenna

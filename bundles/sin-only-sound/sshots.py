@@ -274,7 +274,7 @@ def _s03(st):
 def _f03(sid, T, st):
     laundry_lights()
     buzz = 1.0 if (0.25 < T < 0.85 or 1.25 < T < 1.85 or 2.25 < T < 2.6) else 0.0
-    look = Look([(0.0, -8.0, 0.0), (0.55, -10.0, -50.0, 0.6)])
+    look = Look([(0.0, -8.0, 0.0), (0.55, -10.0, -68.0, 0.6)])
     Cm = cam_pose(T, L_EYE, look(T), amp=0.7, hold=0.6, lens=20.0)
     Bm = body_at(L_EYE, -6.0, 8)
     pose_arm('R', st['arm'](T), Bm); hide_arm('L')
@@ -689,11 +689,11 @@ def _f12(sid, T, st):
 
 @reg_setup('s13')
 def _s13(st):
-    st['eye'] = Vector((0.24, -0.36, 1.58))
+    st['eye'] = Vector((0.62, -0.4, 1.58))
     lever = Vector((0.37, -0.0, 1.02))
     st['lever'] = lever
-    d = lever - st['eye']; st['yaw'] = 0.0
-    Bm = body_at(st['eye'], 0.0, 4)
+    d = lever - st['eye']; st['yaw'] = 22.0
+    Bm = body_at(st['eye'], 22.0, 4)
     pl = solve_pose('R', Bm, lever + Vector((0.0, -0.03, 0.012)), [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((-1, 0, 0)), 0.6)], base=dict(wx=0.12, wy=0.4, wz=-0.35, **GRIP))
     st['pl'] = pl
 @reg_frame('s13')
@@ -702,10 +702,10 @@ def _f13(sid, T, st):
     door = S['door']
     ang = -18 * M.ss(1.3, 2.2, T) - 20 * M.ss(3.8, 5.0, T)
     door.rotation_euler = (0, 0, math.radians(ang))
-    eye = st['eye'] + Vector((0.05, 0.12, 0)) * M.ss(4.6, 5.8, T)
+    eye = st['eye'] + Vector((-0.06, 0.1, 0)) * M.ss(4.6, 5.8, T)
     look = Look([(0.0, -4.0, -34.0), (2.4, -6.0, -24.0, 0.6), (4.8, -14.0, -10.0, 0.7)])
     Cm = cam_pose(T, eye, look(T), amp=0.8, hold=M.ss(2.2, 2.3, T) * (1 - M.ss(3.6, 3.7, T)), lens=24.0)
-    Bm = body_at(eye, 0.0, 4)
+    Bm = body_at(eye, 22.0, 4)
     bpy.context.view_layer.update()
     # the hand rides the lever as the door swings
     lev = door.matrix_world @ Vector((0.82, -0.06, 1.02))
@@ -728,10 +728,10 @@ SEAT = {   # zombie, (x, y, z_seat, face_dir)
     'Z3': (0.42, 4.0, 1.5, (0.5, -1)),       # mid landing corner, back to the wall
     'Z5': (2.38, 2.45, 2.17, (-0.15, 1)),    # flight B, wall side
 }
-def seat_zombie(tag, T, seed, jerk=None, rise=0.0, look_at=None):
+def seat_zombie(tag, T, seed, jerk=None, rise=0.0, look_at=None, extra=()):
     x, y, zs, fd = SEAT[tag]
     e = [(b, a, d * (1 - rise)) for (b, a, d) in sit_pose_step()] + P.hunch(0.7 + 0.3 * rise) + C.ztremor(T, seed, 1.0, jerk=jerk)
-    C.place_seat(tag, x, y, fd, e, zs + 0.45 * rise)
+    C.place_seat(tag, x, y, fd, e + list(extra), zs + 0.45 * rise)
 def sit_pose_step():
     return [('upperleg01.L', X, -78), ('upperleg01.R', X, -84), ('lowerleg01.L', X, 70), ('lowerleg01.R', X, 82),
             ('upperleg01.L', Z, 9), ('upperleg01.R', Z, -7), ('spine03', X, 14), ('spine02', X, 10),
@@ -746,7 +746,7 @@ def _f14(sid, T, st):
     u = M.ss(3.2, 6.0, T)
     pos = Vector((0.75, 0.45 + 0.5 * u, 1.58 + 0.15 * u))
     bb = bob('zB_walk', T, 0.35 * M.ss(3.0, 3.6, T), 0.6)
-    look = Look([(0.0, 8.0, 14.0), (1.2, 2.0, 9.0, 0.9), (2.4, -18.0, 22.0, 0.9), (3.6, 4.0, 12.0, 0.9)])
+    look = Look([(0.0, 20.0, -4.0), (1.4, 12.0, 10.0, 0.9), (2.6, -6.0, 22.0, 0.9), (3.8, 14.0, 4.0, 0.9)])
     Cm = cam_pose(T, pos, look(T), amp=0.7, hold=1.0 - u * 0.6, bob=bb, lens=24.0)
     hide_arms()
     focus((C.head_pos('Z2') - Cm.translation).length, 2.8)
@@ -780,9 +780,9 @@ def _f15(sid, T, st):
 def _s16(st): stairs_setup(st)
 @reg_frame('s16')
 def _f16(sid, T, st):
-    seat_zombie('Z2', T + 13, 11); seat_zombie('Z3', T + 13, 31); seat_zombie('Z5', T + 13, 51)
+    seat_zombie('Z2', T + 13, 11); seat_zombie('Z3', T + 13, 31, extra=[('neck01', X, 14), ('head', X, 34), ('head', Z, 12)]); seat_zombie('Z5', T + 13, 51)
     # she is on the mid landing, stepping past Z3 sitting in the corner; the right braid slips out and swings down
-    pos = Vector((0.95, 3.75, 1.5 + 1.56))
+    pos = Vector((1.1, 3.62, 1.5 + 1.5))
     hz = C.head_pos('Z3'); fz = C.eye_center('Z3')
     d = fz - pos
     look = Look([(0.0, yaw_of(d) - 10, pitch_of(d) + 12), (1.0, yaw_of(d), pitch_of(d), 0.5)])
@@ -894,11 +894,11 @@ def _f24(sid, T, st):
     limp = 0.035 * max(0.0, math.sin(ph * 2 * math.pi)) ** 3      # heavy dip on the hurt (right) foot
     bb = bob('zB_walk', T, 0.5, 0.7)
     bb = (bb[0], bb[1], bb[2] - limp, bb[3] - 3.0 * limp / 0.035 * 0.4, bb[4] + 3.5 * limp / 0.035)
-    pos = Vector((0.16, y, z))
-    Cm = cam_pose(T, pos, (-6.0, -12.0 + 6 * M.ss(3.5, 5.0, T)), amp=1.1, bob=bb, lens=24.0)
+    pos = Vector((0.24, y, z))
+    Cm = cam_pose(T, pos, (-10.0, -16.0 + 6 * M.ss(3.5, 5.0, T)), amp=1.1, bob=bb, lens=24.0)
     Bm = body_at(pos, 0.0, 12)
     # right hand slides on the rail just ahead of the shoulder
-    rail = Vector((0.47, y + 0.45, (y + 0.45) / 4.2 * 2.7 + 0.9 + 0.025))
+    rail = Vector((0.47, y + 0.4, (y + 0.4) / 4.2 * 2.7 + 0.9 + 0.025))
     if 'base' not in st:
         st['base'] = solve_pose('R', Bm, rail, [((0, 0, 1), Vector((0, 0, -1)), 1.0), ((0, 1, 0), Vector((0, 1, 0.6)), 0.6)], base=dict(wx=0.35, wy=0.35, wz=-0.3, **GRIP))
         st['rail0'] = rail.copy(); st['B0'] = Bm.copy()

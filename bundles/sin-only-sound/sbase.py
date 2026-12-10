@@ -441,6 +441,8 @@ def sleeve_mesh(name, n=28, m=10):
     s_ = o.modifiers.new('sub', 'SUBSURF'); s_.levels = 0; s_.render_levels = 1
     return o
 SLV = {s: (sleeve_mesh('slv_up' + s), sleeve_mesh('slv_fa' + s)) for s in 'RL'}
+for _s in 'RL':   # the upper arm is (almost) never in her field of view: keep its shadow, hide it from the eye
+    vis(SLV[_s][0], camera=False)
 def place_cyl(o, a, b, r0, r1=None):
     a = Vector(a); b = Vector(b); d = b - a; L = d.length; z = d.normalized()
     x = z.cross(Vector((0, 0, 1)) if abs(z.z) < 0.9 else Vector((1, 0, 0))).normalized(); y = z.cross(x)
@@ -574,7 +576,7 @@ def hair_material(melanin=0.97):
     h.inputs['Random Color'].default_value = 0.08; h.inputs['Random Roughness'].default_value = 0.1
     o = node(nt, 'ShaderNodeOutputMaterial'); link(nt, h.outputs[0], o.inputs['Surface'])
     HAIRMAT = m; MAT['blackhair'] = m; return m
-def braid_curves(path, width=0.026, nlobe=3, strands=70, twists_per_m=15.0, seed=1, taper_end=0.18, loose=0.0):
+def braid_curves(path, width=0.026, nlobe=3, strands=150, twists_per_m=15.0, seed=1, taper_end=0.18, loose=0.0):
     """path: (N,3) centreline (root->tip). returns array (S, P, 3) of strand points and radius array (P,)"""
     path = np.asarray(path, float); N = len(path)
     seg = np.linalg.norm(np.diff(path, axis=0), axis=1); s = np.r_[0, np.cumsum(seg)]; L = s[-1]
@@ -592,14 +594,14 @@ def braid_curves(path, width=0.026, nlobe=3, strands=70, twists_per_m=15.0, seed
         # 3-strand plait: each lobe moves on a figure path (side-to-side + over/under)
         side = np.sin(ang); depth = 0.5 * np.sin(2 * ang)
         lobe_r = 0.38 * w
-        rr = np.sqrt(rng.uniform(0, 1)) * 0.55 * w; th = rng.uniform(0, 2 * np.pi) + 0.3 * np.sin(u * 40 + k)
+        rr = np.sqrt(rng.uniform(0, 1)) * 0.3 * w; th = rng.uniform(0, 2 * np.pi) + 0.15 * np.sin(u * 40 + k)
         off = (side * 0.62 * w + rr * np.cos(th))[:, None] * Nn + (depth * 0.45 * w + rr * np.sin(th))[:, None] * Bn
-        fz = rng.normal(0, 0.0006, (P, 3)) * (1 + 3 * loose)
+        fz = rng.normal(0, 0.00015, (P, 3)) * (1 + 3 * loose)
         X = C + off + fz
         # loose tuft past the tie
         X[end_tuft] += (rng.normal(0, 1, 3) * 0.006)[None, :] * ((u[end_tuft] / L - 0.94) / 0.06)[:, None]
         out.append(X)
-    rad = np.full(P, 0.00035)
+    rad = np.full(P, 0.00022)
     return np.array(out, np.float32), rad
 def hair_obj(name, curves, rad, coll=None, mat=None):
     S, P, _ = curves.shape
