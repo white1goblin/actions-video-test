@@ -244,7 +244,7 @@ def heli(path):
     y = muff * (1 - door_open[:, None]) + (muff2 * (1 - np.clip(door_open * 2.5 - 1.5, 0, 1))[:, None] + x * np.clip(door_open * 2.5 - 1.5, 0, 1)[:, None]) * door_open[:, None]
     g = np.ones(n)
     s8 = ta < t0('s27')
-    g[s8] = db(-12)                                  # muffled level in the stairwell
+    g[s8] = db(-8)                                  # muffled level in the stairwell
     pk = np.exp(-((ta - t0('s26', 2.6)) / 1.0) ** 2)   # beam/rotor pass in s26
     g *= 1 + 0.8 * pk * s8
     g *= np.clip((ta - A) / 2.0, 0, 1)                # fades in under s24
@@ -269,7 +269,7 @@ def build(heli_path):
     for a, b in ((0.25, 0.85), (1.25, 1.85), (2.25, 2.6)): buzz(t0('s03', a), t0('s03', b), -22, 0.15, 'pocket')
     groan(t0('s03', 1.0), 1.4, -26, pan=0.5, seed=5)
     # card 1 "15 minutes earlier"
-    card_hit(t0('card1', 0.25), -12)
+    card_hit(t0('card1', 0.25), -19)
     # SCENE 2: bedroom; phone vibrates on the nightstand (alert), she reads it, power is out (switch does nothing)
     buzz(t0('s04', 0.35), t0('s04', 1.4), -20, 0.3, 'wood')
     her_breath(t0('s04'), t0('s07'), -42, rate=0.26, seed=41, shaky=0.2)
@@ -304,8 +304,8 @@ def build(heli_path):
     her_breath(t0('s14'), t0('s17'), -44, seed=71, hold=[(t0('s16', 1.4), t0('s16', 4.6))], shaky=0.5)
     heartbeat(t0('s16', 0.5), t0('s17', 0.5), 112, -26)
     fabric(t0('s16', 1.15), 0.6, -30, 0.3)                         # braid slides off the jacket
-    fabric(t0('s16', 2.0), 0.15, -28, 0.3)                         # caught
-    sniff(t0('s16', 2.4), -28, -0.4); groan(t0('s16', 3.0), 0.7, -34, -0.4, seed=15, f=70)
+    fabric(t0('s16', 1.65), 0.3, -34, 0.35)                        # the tip brushes the rail
+    sniff(t0('s16', 2.4), -30, 0.35); groan(t0('s16', 3.0), 0.7, -36, 0.35, seed=15, f=70)
     for k in range(3): sock_step(t0('s16', 4.8 + 0.45 * k), -36)
     # SCENE 6: floor 5 corridor; she steps on a photo frame, glass crunches, they rise, she runs
     for k in range(5): sock_step(t0('s17', 0.4 + 0.6 * k), -36)
@@ -355,7 +355,7 @@ def build(heli_path):
     for k in range(5): bare_slap(t0('s30', 3.6 + 0.55 * k), -40 + 2.5 * k, pan=0.5)
     heartbeat(t0('s30', 2.0), t0('s31', 3.75), 120, -24)
     # card 2
-    card_hit(t0('card2', 0.4), -10); card_hit(t0('card2', 2.4), -16)
+    card_hit(t0('card2', 0.4), -17); card_hit(t0('card2', 2.4), -23)
     heli(heli_path)
 
 if __name__ == '__main__':
