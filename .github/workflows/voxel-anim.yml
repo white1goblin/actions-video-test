@@ -8,6 +8,9 @@ on:
       vstep: { required: false, default: "4" }
       total: { required: false, default: "720" }
       tag: { required: false, default: "clip30" }
+      script: { required: false, default: "vx_scene.py" }
+      sound: { required: false, default: "vx_sound.py" }
+      outname: { required: false, default: "voxel_clip.mp4" }
 permissions:
   contents: read
   actions: read
@@ -45,7 +48,7 @@ jobs:
             M=$(for f in $(seq $A $B); do [ -s out/$(printf %04d $f).png ] || printf "%d," $f; done | sed 's/,$//')
             [ -z "$M" ] && break
             echo "attempt $attempt frames $M"
-            FRAMES=$M ./blender-4.3.2-linux-x64/blender -b -P bundles/voxel/vx_scene.py -- $PWD/out 2>&1 | grep -E "RENDER_SECONDS|Error|Traceback" || true
+            FRAMES=$M ./blender-4.3.2-linux-x64/blender -b -P bundles/voxel/${{ inputs.script }} -- $PWD/out 2>&1 | grep -E "RENDER_SECONDS|Error|Traceback" || true
           done
           ls out | wc -l
       - uses: actions/upload-artifact@v4
@@ -70,9 +73,9 @@ jobs:
         run: |
           T=${{ inputs.total }}; echo "frames: $(ls all | wc -l) of $T"
           for f in $(seq 1 $T); do p=all/$(printf %04d $f).png; if [ ! -s $p ]; then echo "missing $f"; [ $f -gt 1 ] && cp all/$(printf %04d $((f-1))).png $p; fi; done
-          python3 bundles/voxel/vx_sound.py sound.wav
+          python3 bundles/voxel/${{ inputs.sound }} sound.wav
           mkdir -p final
-          ffmpeg -y -loglevel error -framerate 24 -start_number 1 -i all/%04d.png -i sound.wav -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart final/voxel_clip.mp4
+          ffmpeg -y -loglevel error -framerate 24 -start_number 1 -i all/%04d.png -i sound.wav -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart final/${{ inputs.outname }}
           ls -lh final
       - uses: actions/upload-artifact@v4
         with:
