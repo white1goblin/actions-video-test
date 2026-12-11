@@ -20,8 +20,8 @@ cam.constraints.clear()
 tgtA = tgt
 c = cam.constraints.new("TRACK_TO"); c.target = tgtA; c.track_axis = "TRACK_NEGATIVE_Z"; c.up_axis = "UP_Y"
 CAMK = [(1, (0.55, 2.3, 1.0), (-0.55, -6.0, 1.5), 26), (240, (0.40, 1.55, 1.08), (-0.6, -6.0, 1.45), 26),
-        (241, (-0.18, -0.80, 1.62), (-0.85, -2.0, 1.72), 42), (480, (-0.36, -1.12, 1.66), (-0.85, -2.0, 1.72), 46),
-        (481, (1.45, -10.2, 1.95), (-0.55, -1.7, 1.1), 30), (720, (1.15, -9.0, 1.8), (-0.55, -1.6, 1.15), 34)]
+        (241, (0.55, -0.20, 1.70), (-0.85, -2.1, 1.62), 34), (480, (0.40, -0.55, 1.70), (-0.85, -2.1, 1.62), 38),
+        (481, (-1.0, -11.0, 2.7), (-0.4, -1.6, 1.0), 30), (720, (-0.9, -10.2, 2.55), (-0.45, -1.6, 1.1), 34)]
 for f, cl, tl, lens in CAMK:
     K(cam, "location", f, cl); K(tgtA, "location", f, tl)
     cd.lens = lens; cd.keyframe_insert("lens", frame=f)
@@ -91,9 +91,9 @@ lamps = [o for o in sc.objects if o.name.startswith("lamp")]
 lb = M["lantern"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
 for lo in lamps:
     e0 = lo.data.energy
-    for f, k in ((1, 1), (650, 1), (662, 0.3), (668, 1), (680, 0.15), (686, 0.8), (696, 0.05), (700, 0.0), (720, 0.0)):
+    for f, k in ((1, 1), (650, 1), (662, 0.3), (668, 1), (680, 0.15), (686, 0.8), (696, 0.08), (700, 0.06), (720, 0.06)):
         lo.data.energy = e0 * k; lo.data.keyframe_insert("energy", frame=f)
-for f, k in ((1, 0.9), (650, 0.9), (662, 0.3), (668, 0.9), (680, 0.1), (686, 0.7), (696, 0.05), (700, 0.0), (720, 0.0)):
+for f, k in ((1, 0.9), (650, 0.9), (662, 0.3), (668, 0.9), (680, 0.1), (686, 0.7), (696, 0.08), (700, 0.06), (720, 0.06)):
     lb.default_value = k; lb.keyframe_insert("default_value", frame=f)
 pb = M["phone"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
 for f, k in ((1, 0.35), (300, 0.35), (304, 0.1), (308, 0.35), (318, 0.12), (322, 0.35), (720, 0.35)):
