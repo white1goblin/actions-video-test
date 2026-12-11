@@ -32,8 +32,10 @@ for ch, col in ((girl, (0.93, 0.80, 0.71)), (boy, (0.88, 0.68, 0.52))):
 for o in [bottle] + list(bottle.children): HK(o, 239, False); HK(o, 262, True)
 pose(boy, 236, armL=(0, 0, 0)); pose(boy, 241, armL=(140, 0, -45)); pose(boy, 256, armL=(140, 0, -45))
 potE = M["potion"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
-for f, e in ((1, 2.0), (237, 2.0), (238, 0.25), (262, 0.25), (263, 2.0)):
+potC = M["potion"].node_tree.nodes["Principled BSDF"].inputs["Base Color"]
+for f, e, c in ((1, 2.0, (1.0, 0.45, 0.10)), (237, 2.0, (1.0, 0.45, 0.10)), (238, 0.0, (0.75, 0.08, 0.01)), (262, 0.0, (0.75, 0.08, 0.01)), (263, 2.0, (1.0, 0.45, 0.10))):
     potE.default_value = e; potE.keyframe_insert("default_value", frame=f)
+    potC.default_value = (*c, 1); potC.keyframe_insert("default_value", frame=f)
 SK(bottle, 238, 1.8); SK(bottle, 262, 1.8); SK(bottle, 263, 1.0); pose(boy, 261, armL=(0, 0, 0))
 
 # ---------- 3. the girl thinks the real creeper is another prank ----------
