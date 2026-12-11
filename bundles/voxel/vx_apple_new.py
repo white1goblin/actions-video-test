@@ -151,6 +151,9 @@ pose(boy, 1850, head=(20, 0, 0)); pose(boy, 1854, head=(-10, 0, 0)); pose(boy, 1
 shot(1741, 1860, (-10.06, -11.24, 1.6), (-12.5, -13.45, 1.5), (-9.8, -11.0, 1.65), (-12.6, -13.3, 1.5), 30, 30)
 
 # ==================== D: prank 4, the hidden hole (1861-2220) ====================
+dL = bpy.data.lights.new("dfill", "POINT"); dLo = bpy.data.objects.new("dfill", dL); sc.collection.objects.link(dLo)
+dLo.location = (-17.0, -1.5, 3.2); dL.color = (0.75, 0.8, 1.0); dL.shadow_soft_size = 2.0
+for f, e in ((1860, 0), (1861, 140), (2220, 140), (2221, 0)): dL.energy = e; dL.keyframe_insert("energy", frame=f)
 HO = (-19.0, 2.0)
 stand(boy, 1861, (-19.0, 2.9, 0), 180); face(boy, 1861, "hap")
 pose(boy, 1865, armL=(70, 0, -8), armR=(70, 0, 8))
@@ -251,13 +254,13 @@ shot(3021, 3090, lambda f: (32.6, yF(f) + 0.3, 1.6), lambda f: (30.0, yF(f) + 0.
 pose(boy, 3098, rz=0); pose(boy, 3106, rz=180, armL=(40, 0, -20), armR=(40, 0, 20))
 pose(girl, 3098, head=(0, 0, 0), armL=(40, 0, -20), armR=(40, 0, 20))
 face(girl, 3176, "sho"); face(boy, 3177, "sho"); emote(girl, "exc", 3176, 3198); emote(boy, "exc", 3178, 3198)
-shot(3091, 3214, lambda f: (35.0, yF(f) - 4.5, 2.0), lambda f: (30.0, yF(f) - 0.5, 0.8), lens0=24)
+shot(3091, 3214, lambda f: (34.0, yF(f) - 3.5, 1.8), lambda f: (30.0, yF(f) - 0.5, 0.8), lens0=28)
 # the jump
 for ch in (girl, boy):
     pose(ch, 3222, armL=(40, 0, -20), armR=(40, 0, 20)); pose(ch, 3228, armL=(170, 0, -25), armR=(170, 0, 25))
     pose(ch, 3268, armL=(170, 0, -25), armR=(170, 0, 25)); pose(ch, 3276, armL=(40, 0, -20), armR=(40, 0, 20))
 face(girl, 3246, "hap"); face(boy, 3246, "lau")
-shot(3215, 3300, (34.6, -23.5, 0.5), (30.0, -23.5, 1.6), (34.6, -24.0, 0.5), (30.0, -24.5, 1.4), 24, 24, shake=(3270, 3290, 0.12))
+shot(3215, 3300, (35.2, -23.0, 3.4), (30.0, -23.5, 0.3), (35.2, -23.6, 3.3), (30.0, -24.5, 0.3), 22, 22, shake=(3270, 3290, 0.12))
 for o in SPARK: o.location = (30, -26.6, 0.2)
 burst(SPARK, 3271, (30, -26.6, 0.2), vel=(1.0, 3.0), up=(1.0, 3.0), dur=16, floor=0.05)
 # relief, crane out into the dark
@@ -351,6 +354,6 @@ face(girl, 4280, "hap"); face(boy, 4280, "lau")
 emote(girl, "laugh", 4282, 4318); emote(boy, "laugh", 4283, 4318)
 for k, f in enumerate(range(4284, 4320, 4)):
     pose(girl, f, hip=(8 + 12 * (k % 2), 0, 0)); pose(boy, f, hip=(-6 + 14 * ((k + 1) % 2), 0, 0))
-shot(4231, 4320, (14.6, -40.6, 1.6), (11.6, -37.6, 0.9), (14.4, -40.4, 1.55), (11.6, -37.6, 0.9), 30, 32)
+shot(4231, 4320, (15.8, -39.6, 1.6), (11.6, -37.6, 0.9), (15.6, -39.4, 1.55), (11.6, -37.6, 0.9), 30, 32)
 sc.view_settings.exposure = 0.3; sc.keyframe_insert("view_settings.exposure", frame=4296)
 sc.view_settings.exposure = -9.0; sc.keyframe_insert("view_settings.exposure", frame=4320)
