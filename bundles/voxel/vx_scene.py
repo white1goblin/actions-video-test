@@ -32,8 +32,10 @@ def noisy(base, amt):
         return (base[0] + n, base[1] + n, base[2] + n)
     return f
 
+PLV = [random.uniform(-0.05, 0.05) for _ in range(4)]
 def planks(x, y):
-    base = (0.40, 0.29, 0.17)
+    v = PLV[y // 4]
+    base = (0.31 + v, 0.23 + v * 0.8, 0.15 + v * 0.6)
     n = (random.random() - 0.5) * 0.06
     if y % 4 == 3: return (0.22, 0.15, 0.08)
     if (y // 4) % 2 == 0 and x == 11: return (0.26, 0.18, 0.10)
@@ -68,29 +70,31 @@ T["deep"] = make_img("deep", 16, 16, bricks(True))
 T["knit"] = make_img("knit", 16, 16, knit)
 T["pants"] = make_img("pants", 16, 16, noisy((0.05, 0.05, 0.055), 0.03))
 T["skin"] = make_img("skin", 16, 16, noisy((0.93, 0.80, 0.71), 0.02))
-T["hair"] = make_img("hair", 16, 16, lambda x, y: (0.035, 0.03, 0.035) if (x + y) % 3 else (0.07, 0.06, 0.07))
+T["hair"] = make_img("hair", 16, 16, lambda x, y: (0.03, 0.025, 0.03) if (x + 2 * y) % 5 else (0.10, 0.09, 0.10))
+T["braidk"] = make_img("braidk", 16, 16, lambda x, y: (0.13, 0.11, 0.12) if (x + y) % 2 else (0.06, 0.05, 0.06))
 T["door"] = make_img("door", 16, 16, door)
 T["zskin"] = make_img("zskin", 16, 16, noisy((0.32, 0.52, 0.26), 0.08))
 T["zshirt"] = make_img("zshirt", 16, 16, noisy((0.0, 0.62, 0.64), 0.07))
 T["zpants"] = make_img("zpants", 16, 16, noisy((0.28, 0.23, 0.60), 0.07))
-T["lantern"] = make_img("lantern", 16, 16, lambda x, y: (0.15, 0.15, 0.17) if (x in (0, 15) or y in (0, 15)) else (1.0, 0.72 + 0.1 * random.random(), 0.30))
+T["lantern"] = make_img("lantern", 16, 16, lambda x, y: (0.15, 0.15, 0.17) if (x in (0, 15) or y in (0, 15)) else (1.0, 0.45 + 0.12 * random.random(), 0.08))
 
 # 8x8 faces, rows top->bottom
 def face_img(name, rows, pal):
     def f(x, y): return pal[rows[y][x]]
     return make_img(name, 8, 8, f)
 
-GIRL_FACE = ["HHHssHHH",
-             "HHssssHH",
-             "HsddsddH",
-             "swbsswbs",
-             "swbsswbs",
-             "sssssssm",
-             "smssmmss",
-             "sssmmsss"]
+GIRL_FACE = ["HHHHHHHH",
+             "HHHssHHH",
+             "Hsssssss",
+             "HwbssbwH",
+             "swbssbws",
+             "sossssss",
+             "sssddsos",
+             "ssssssss"]
 GPAL = {"H": (0.035, 0.03, 0.035), "s": (0.93, 0.80, 0.71), "d": (0.25, 0.15, 0.10),
         "w": (0.95, 0.95, 0.95), "b": (0.42, 0.24, 0.12), "m": (0.45, 0.25, 0.22)}
-GPAL["m"] = (0.40, 0.22, 0.20)
+GPAL["o"] = (0.55, 0.38, 0.30)
+GPAL["d"] = (0.28, 0.12, 0.12)
 ZOMB_FACE = ["gggggggg",
              "gGgggGgg",
              "gggggggg",
@@ -134,11 +138,14 @@ def mat_flat(name, col, emit=0.0, glass=False):
     return m
 
 M = {k: mat_box(k, T[k]) for k in ["planks", "bricks", "deep", "knit", "pants", "skin", "hair", "door", "zskin", "zshirt", "zpants"]}
-M["lantern"] = mat_box("lantern", T["lantern"], emit=1.6)
+M["lantern"] = mat_box("lantern", T["lantern"], emit=0.9)
+M["braidk"] = mat_box("braidk", T["braidk"], rough=0.6)
 M["gface"] = mat_uv("gface", T["gface"]); M["zface"] = mat_uv("zface", T["zface"])
-M["phone"] = mat_flat("phone", (0.6, 0.8, 1.0), emit=4.0)
+M["phone"] = mat_flat("phone", (0.35, 0.55, 0.95), emit=1.3)
 M["phonecase"] = mat_flat("phonecase", (0.02, 0.02, 0.02))
-M["glass"] = mat_flat("glass", (0.75, 0.9, 0.95), glass=True)
+M["glass"] = mat_flat("glass", (0.85, 0.95, 1.0))
+_g = M["glass"].node_tree.nodes["Principled BSDF"]
+_g.inputs["Metallic"].default_value = 1.0; _g.inputs["Roughness"].default_value = 0.04
 M["chain"] = mat_flat("chain", (0.08, 0.08, 0.1))
 M["dust"] = mat_flat("dust", (1.0, 0.75, 0.45), emit=0.8)
 
@@ -161,7 +168,7 @@ def face_plane(name, w, loc, mat, parent):
     h = w / 2
     me.from_pydata([(-h, 0, -h), (h, 0, -h), (h, 0, h), (-h, 0, h)], [], [(0, 1, 2, 3)])
     uv = me.uv_layers.new()
-    for i, c in enumerate([(0, 0), (1, 0), (1, 1), (0, 1)]): uv.data[i].uv = c
+    for i, c in enumerate([(1, 0), (0, 0), (0, 1), (1, 1)]): uv.data[i].uv = c
     me.update()
     ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob)
     ob.data.materials.append(mat); ob.parent = parent; ob.location = loc
@@ -202,11 +209,12 @@ def humanoid(name, kind, loc, rotz, pose):
         for sx in (4.4, -4.4):
             box(name + "_hairSide", (1 * P, 8.0 * P, 10 * P), (sx * P, -0.3 * P, 4 * P), H, head)
         # two thick braids hanging over the shoulders, in front
-        for sx in (3.2, -3.2):
-            box(name + "_braid", (2.2 * P, 2.2 * P, 15 * P), (sx * P, 3.0 * P, 22.5 * P - 7.5 * P), H, root)
-            for k in range(4):
-                box(name + "_braidKnot", (2.8 * P, 2.8 * P, 1.2 * P), (sx * P, 3.0 * P, (21 - k * 3.6) * P), H, root)
-            box(name + "_braidTip", (1.6 * P, 1.6 * P, 2 * P), (sx * P, 3.0 * P, 7.5 * P), H, root)
+        for sx in (3.6, -3.6):
+            box(name + "_braid", (1.5 * P, 1.5 * P, 14 * P), (sx * P, 2.9 * P, 16 * P), H, root)
+            for k in range(5):
+                box(name + "_braidKnot", (2.1 * P, 2.1 * P, 1.4 * P), (sx * P, 2.9 * P, (21.5 - k * 2.8) * P), M["braidk"], root)
+            box(name + "_braidTie", (1.9 * P, 1.9 * P, 0.8 * P), (sx * P, 2.9 * P, 9.2 * P), M["phonecase"], root)
+            box(name + "_braidTip", (2.2 * P, 2.2 * P, 1.6 * P), (sx * P, 2.9 * P, 8.0 * P), M["braidk"], root)
         # phone in right hand
         if pose.get("phone"):
             arm = parts["armR"]
@@ -236,8 +244,8 @@ def lantern(loc, power):
     box("lanternCap", (4 * P, 4 * P, 2 * P), (x, y, z + 4.5 * P), M["chain"])
     ld = bpy.data.lights.new("lamp", "POINT"); ld.energy = power; ld.color = (1.0, 0.68, 0.35); ld.shadow_soft_size = 0.1
     lo = bpy.data.objects.new("lamp", ld); sc.collection.objects.link(lo); lo.location = (x, y, z - 0.3)
-lantern((0.2, -2.6, 3.1), 90)
-lantern((0.0, -7.6, 3.1), 45)
+lantern((0.2, -2.6, 3.1), 70)
+lantern((0.0, -9.5, 3.1), 14)
 
 # dust motes near the near lantern
 for i in range(14):
@@ -245,28 +253,36 @@ for i in range(14):
         (random.uniform(-0.9, 1.3), random.uniform(-4.0, -1.0), random.uniform(1.6, 3.4)), M["dust"])
 
 # glass shards on the floor
-for i in range(7):
-    s = random.uniform(0.6, 1.6)
-    box("shard", (0.10 * s, 0.05 * s, 0.012), (random.uniform(-0.6, 0.6), random.uniform(-3.4, -2.6), 0.006),
-        M["glass"], rot=(0, 0, R(random.uniform(0, 180))))
+for i in range(11):
+    s = random.uniform(0.8, 1.8)
+    box("shard", (0.11 * s, 0.05 * s, 0.01), (random.uniform(-0.75, 0.05), random.uniform(-1.55, -0.85), 0.006),
+        M["glass"], rot=(R(random.uniform(-6, 6)), R(random.uniform(-6, 6)), R(random.uniform(0, 180))))
 
 # ---------- characters ----------
 girl, gp = humanoid("girl", "girl", (-0.85, -2.0, 0), R(-30),
                     {"legL": 28, "legR": -22, "armR": (62, 0, 12), "armL": (-18, 0, -8),
                      "head": (8, 0, -20), "phone": True})
-zpose = {"armL": (90, 0, 0), "armR": (90, 0, 0)}
-for i, (x, tilt) in enumerate(((-1.3, 16), (0.0, -6), (1.3, -18))):
-    zp = dict(zpose); zp["head"] = (0, tilt, 0)
-    humanoid("zombie%d" % i, "zomb", (x, -7.2 - (i % 2) * 0.5, 0), 0, zp)
+ZS = [((-1.45, -7.4), 12, {"armL": (85, 0, 4), "armR": (70, 0, -6), "head": (6, 22, 10), "legL": 4, "legR": -3}),
+      ((0.35, -9.1), -8, {"armL": (95, 0, 0), "armR": (88, 0, 0), "head": (-4, -14, -6)}),
+      ((1.25, -8.0), -35, {"armL": (8, 0, 3), "armR": (60, 0, -5), "head": (10, -26, 18), "legL": -3, "legR": 5}),
+      ((-0.4, -12.2), 15, {"armL": (90, 0, 0), "armR": (90, 0, 0), "head": (0, 10, 0)})]
+for i, ((x, y), rz, zp) in enumerate(ZS):
+    humanoid("zombie%d" % i, "zomb", (x, y, 0), R(rz), zp)
 
 
 # key: warm low light from camera-left, and phone glow on the face
-key = bpy.data.lights.new("key", "AREA"); key.energy = 35; key.color = (1.0, 0.75, 0.5); key.size = 1.2
+key = bpy.data.lights.new("key", "AREA"); key.energy = 7; key.color = (1.0, 0.75, 0.5); key.size = 1.2
 ko = bpy.data.objects.new("key", key); sc.collection.objects.link(ko); ko.location = (-0.2, 0.6, 2.2)
 kc = ko.constraints.new("TRACK_TO"); kc.target = bpy.data.objects["girl_head"]; kc.track_axis = "TRACK_NEGATIVE_Z"; kc.up_axis = "UP_Y"
-pg = bpy.data.lights.new("phoneglow", "POINT"); pg.energy = 4; pg.color = (0.6, 0.8, 1.0); pg.shadow_soft_size = 0.05
-po = bpy.data.objects.new("phoneglow", pg); sc.collection.objects.link(po); po.parent = bpy.data.objects["girl_screen"]; po.location = (0, 0.15, 0)
+pg = bpy.data.lights.new("phoneglow", "POINT"); pg.energy = 9; pg.color = (0.6, 0.8, 1.0); pg.shadow_soft_size = 0.05
+po = bpy.data.objects.new("phoneglow", pg); sc.collection.objects.link(po); po.parent = bpy.data.objects["girl_screen"]; po.location = (0, 0.12, 0)
 
+fogm = bpy.data.materials.new("fog"); fogm.use_nodes = True
+_n = fogm.node_tree.nodes; _n.remove(_n["Principled BSDF"])
+_v = _n.new("ShaderNodeVolumePrincipled"); _v.inputs["Density"].default_value = 0.035
+_v.inputs["Color"].default_value = (0.7, 0.75, 0.85, 1)
+fogm.node_tree.links.new(_v.outputs[0], _n["Material Output"].inputs["Volume"])
+box("fog", (W - 0.02, LEN - 1, HGT - 0.02), (0, -LEN / 2 + 3.5, HGT / 2), fogm)
 # ---------- world, camera, render ----------
 wd = bpy.data.worlds.new("w"); sc.world = wd; wd.use_nodes = True
 wd.node_tree.nodes["Background"].inputs["Color"].default_value = (0.004, 0.005, 0.009, 1)
@@ -276,8 +292,8 @@ fo = bpy.data.objects.new("fill", fill); sc.collection.objects.link(fo); fo.loca
 
 cd = bpy.data.cameras.new("cam"); cd.lens = 26
 cam = bpy.data.objects.new("cam", cd); sc.collection.objects.link(cam); sc.camera = cam
-cam.location = (1.0, 2.4, 1.15)
-tgt = empty("tgt", (-0.2, -6.0, 1.45))
+cam.location = (0.55, 2.3, 1.0)
+tgt = empty("tgt", (-0.55, -6.0, 1.5))
 c = cam.constraints.new("TRACK_TO"); c.target = tgt; c.track_axis = "TRACK_NEGATIVE_Z"; c.up_axis = "UP_Y"
 
 sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = SAMP
@@ -287,7 +303,7 @@ except Exception: pass
 sc.cycles.max_bounces = 6
 sc.render.resolution_x = RX; sc.render.resolution_y = RY; sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
-sc.view_settings.exposure = 0.9
+sc.view_settings.exposure = 0.75
 sc.render.filepath = OUT; sc.render.image_settings.file_format = "PNG"
 t0 = time.time()
 bpy.ops.render.render(write_still=True)
