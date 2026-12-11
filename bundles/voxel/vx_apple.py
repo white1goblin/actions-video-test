@@ -70,7 +70,7 @@ T["planks"] = make_img("planks", 16, 16, planks)
 T["cobble"] = make_img("cobble", 16, 16, cobble)
 T["bark"] = make_img("bark", 16, 16, bark)
 T["leaves"] = make_img("leaves", 16, 16, speck((0.16, 0.38, 0.10), (0.08, 0.22, 0.05), 0.35, 0.05))
-T["lava"] = make_img("lava", 16, 16, speck((1.0, 0.42, 0.04), (1.0, 0.85, 0.25), 0.3, 0.1))
+T["lava"] = make_img("lava", 16, 16, speck((0.95, 0.28, 0.02), (1.0, 0.62, 0.08), 0.3, 0.08))
 T["tnt"] = make_img("tnt", 16, 16, tnt)
 T["stripe"] = make_img("stripe", 16, 16, wool_stripe)
 T["knit"] = make_img("knit", 16, 16, lambda x, y: (0.30 + (0.04 if x % 2 == 0 else 0),) * 3)
@@ -88,6 +88,7 @@ T["hay"] = make_img("hay", 16, 16, lambda x, y: (0.80, 0.62, 0.15) if (x + y // 
 T["paint"] = make_img("paint", 16, 16, speck((0.35, 0.70, 0.25), (0.82, 0.50, 0.10), 0.18, 0.08))
 T["pumpkin"] = make_img("pumpkin", 16, 16, lambda x, y: (0.90, 0.48, 0.06) if x % 4 else (0.70, 0.34, 0.04))
 T["pig"] = make_img("pig", 16, 16, noisy((0.95, 0.62, 0.62), 0.04))
+T["sand"] = make_img("sand", 16, 16, speck((0.86, 0.80, 0.58), (0.75, 0.68, 0.46), 0.3, 0.05))
 T["iron"] = make_img("iron", 16, 16, noisy((0.55, 0.56, 0.58), 0.06))
 T["ghast"] = make_img("ghast", 16, 16, noisy((0.93, 0.93, 0.92), 0.04))
 T["window"] = make_img("window", 16, 16, lambda x, y: (0.15, 0.10, 0.05) if x in (0, 7, 8, 15) or y in (0, 7, 8, 15) else (1.0, 0.78, 0.35))
@@ -129,6 +130,7 @@ GLYPH = {
  "broken": ["........", ".rr..rr.", "rrrwrrrr", "rrrrwrrr", ".rrwrrr.", "..rrwr..", "...rr...", "........"],
  "anger": [".rr..rr.", "rr....rr", "r......r", "........", "........", "r......r", "rr....rr", ".rr..rr."],
  "laugh": ["..yyyy..", ".yyyyyy.", "yykyykyy", "yyyyyyyy", "ykyyyyky", "yykkkkyy", ".yyyyyy.", "..yyyy.."],
+ "dizzy": ["..y..y..", ".yyy.yyy", "..y..y..", "........", "...kk...", "..k..k..", "..k.kk..", "...k...."],
  "note": ["....kkk.", "....k.kk", "....k...", "....k...", "..kkk...", ".kkkk...", ".kkk....", "........"],
 }
 GC = {"r": (0.92, 0.12, 0.10, 1), "b": (0.15, 0.35, 0.95, 1), "y": (1.0, 0.82, 0.10, 1), "k": (0.05, 0.05, 0.05, 1), "w": (0.97, 0.97, 0.97, 1)}
@@ -178,12 +180,12 @@ def mat_flat(name, col, emit=0.0, rough=0.6, metal=0.0):
 
 M = {k: mat_box(k, T[k]) for k in ["grass", "dirt", "planks", "cobble", "bark", "leaves", "tnt", "stripe", "knit", "pants",
                                    "skin", "hair", "bskin", "bhair", "hood", "jeans", "cap", "creep", "hay", "paint",
-                                   "pumpkin", "pig", "iron", "ghast"]}
+                                   "pumpkin", "pig", "iron", "ghast", "sand"]}
 M["braidk"] = mat_box("braidk", T["braidk"], rough=0.6)
-M["lava"] = mat_box("lava", T["lava"], emit=4.0)
+M["lava"] = mat_box("lava", T["lava"], emit=1.3)
 M["window"] = mat_box("window", T["window"], emit=0.0)
-M["gold"] = mat_flat("gold", (1.0, 0.72, 0.12), emit=0.9, rough=0.25, metal=0.8)
-M["goldin"] = mat_flat("goldin", (1.0, 0.92, 0.55), emit=0.6)
+M["gold"] = mat_flat("gold", (1.0, 0.66, 0.08), emit=0.18, rough=0.3, metal=0.7)
+M["goldin"] = mat_flat("goldin", (1.0, 0.85, 0.45), emit=0.15)
 M["stem"] = mat_flat("stem", (0.30, 0.18, 0.06))
 M["leaf"] = mat_flat("leafg", (0.15, 0.6, 0.12))
 M["black"] = mat_flat("black", (0.03, 0.03, 0.03))
@@ -196,7 +198,8 @@ M["smoke"] = mat_flat("smoke", (0.25, 0.25, 0.27), rough=1.0)
 M["tear"] = mat_flat("tear", (0.45, 0.75, 1.0), emit=1.5)
 M["torch"] = mat_flat("torchhead", (1.0, 0.75, 0.3), emit=0.0)
 M["potion"] = mat_flat("potion", (1.0, 0.45, 0.10), emit=2.0)
-M["blast"] = mat_flat("blast", (1.0, 0.95, 0.8), emit=25.0)
+M["blast"] = mat_flat("blast", (1.0, 0.62, 0.18), emit=9.0)
+M["blastc"] = mat_flat("blastc", (1.0, 0.92, 0.6), emit=14.0)
 M["scorch"] = mat_flat("scorch", (0.02, 0.02, 0.02), rough=1.0)
 M["rail"] = mat_flat("rail", (0.45, 0.45, 0.48), rough=0.4, metal=0.8)
 M["flowerR"] = mat_flat("flowerR", (0.9, 0.1, 0.1)); M["flowerY"] = mat_flat("flowerY", (1.0, 0.85, 0.1))
@@ -312,12 +315,30 @@ def pig(name, loc, rotz):
     return pt
 
 # ---------------- world ----------------
-# ground with a 3x3 lava pit at x 2..5, y -1.5..1.5
-def ground(x0, x1, y0, y1):
-    box("ground", (x1 - x0, y1 - y0, 1.0), ((x0 + x1) / 2, (y0 + y1) / 2, -0.5), M["grass"])
-ground(-40, 2, -95, 40); ground(5, 40, -95, 40); ground(2, 5, 1.5, 40); ground(2, 5, -95, -1.5)
+# ground with holes: lava pit, prank-4 hole, ravine
+HOLES = [(2, 5, -1.5, 1.5), (-19.4, -18.6, 1.6, 2.4), (26, 34, -26.5, -20.5)]
+GX0, GX1, GY0, GY1 = -40, 40, -95, 40
+xs = sorted(set([GX0, GX1] + [h[0] for h in HOLES] + [h[1] for h in HOLES]))
+for i in range(len(xs) - 1):
+    xa, xb = xs[i], xs[i + 1]
+    hs = sorted([h for h in HOLES if h[0] <= xa and h[1] >= xb], key=lambda h: h[2])
+    ya = GY0
+    for h in hs:
+        if h[2] > ya: box("ground", (xb - xa, h[2] - ya, 1.0), ((xa + xb) / 2, (ya + h[2]) / 2, -0.5), M["grass"])
+        ya = h[3]
+    box("ground", (xb - xa, GY1 - ya, 1.0), ((xa + xb) / 2, (ya + GY1) / 2, -0.5), M["grass"])
 box("pitN", (3, 0.02, 1.0), (3.5, 1.49, -0.5), M["dirt"]); box("pitS", (3, 0.02, 1.0), (3.5, -1.49, -0.5), M["dirt"])
 box("pitW", (0.02, 3, 1.0), (2.01, 0, -0.5), M["dirt"]); box("pitE", (0.02, 3, 1.0), (4.99, 0, -0.5), M["dirt"])
+# prank-4 hole (0.8 x 0.8, 1.7 deep) and its fake grass cover
+for (sx, sy, w, d) in ((-19.0, 2.39, 0.8, 0.02), (-19.0, 1.61, 0.8, 0.02), (-19.39, 2.0, 0.02, 0.8), (-18.61, 2.0, 0.02, 0.8)):
+    box("holew", (w, d, 1.8), (sx, sy, -0.9), M["dirt"])
+box("holeb", (0.8, 0.8, 0.1), (-19.0, 2.0, -1.8), M["dirt"])
+hcover = box("hcover", (0.8, 0.8, 0.05), (-19.0, 2.0, -0.02), M["grass"])
+# ravine with lava far below
+for (sx, sy, w, d) in ((30, -20.51, 8, 0.02), (30, -26.49, 8, 0.02), (26.01, -23.5, 0.02, 6), (33.99, -23.5, 0.02, 6)):
+    box("ravw", (w, d, 5.0), (sx, sy, -2.5), M["cobble"])
+box("ravlava", (8, 6, 0.5), (30, -23.5, -4.6), M["lava"])
+ravL = light("ravL", "POINT", (30, -23.5, -3.0), 900, (1.0, 0.45, 0.1), 2.0)
 lava = box("lava", (3, 3, 1.0), (3.5, 0, -1.05), M["lava"])
 lavaL = light("lavaL", "POINT", (3.5, 0, 0.2), 120, (1.0, 0.45, 0.1), 1.2)
 
@@ -370,7 +391,7 @@ for i in range(14):
 
 # torches (light on at dusk)
 TORCH_LIGHTS = []
-for (x, y) in [(-1.8, 0.8), (1.7, 2.6), (0.5, 8.0), (6.2, 6.0), (-3.2, -3.0), (-8, 3.2), (9.8, -2.0), (-3.5, 4.0)]:
+for (x, y) in [(-1.8, 0.8), (1.7, 2.6), (0.5, 8.0), (6.2, 6.0), (-3.2, -3.0), (-8, 3.2), (9.8, -2.0), (-3.5, 4.0), (-9.8, -15.8), (-13.8, -15.8), (-17.3, 3.4), (-20.6, 0.4)]:
     box("tpost", (0.12, 0.12, 1.5), (x, y, 0.75), M["bark"]); box("thead", (0.16, 0.16, 0.2), (x, y, 1.6), M["torch"])
     TORCH_LIGHTS.append(light("torchL", "POINT", (x, y, 1.9), 0, (1.0, 0.6, 0.25), 0.15))
 
@@ -390,6 +411,33 @@ for sx in (-0.5, 0.5):
     for sy in (-0.45, 0.45): box("wheel", (0.05, 0.22, 0.22), (sx, sy, 0.05), M["black"], cart)
 tntO = box("tnt", (0.55, 0.55, 0.55), (0, -0.35, 0.45), M["tnt"], cart)
 tntM = M["tnt"].node_tree.nodes["Principled BSDF"].inputs["Emission Strength"]
+
+# hurdle hay bale for the race
+box("hurdle", (0.8, 0.8, 0.8), (-7.0, 0.6, 0.4), M["hay"])
+# prank-3 sand trap at (-12,-14): plate, scaffold, 16 sand blocks
+box("plate", (0.7, 0.7, 0.05), (-12, -14, 0.025), M["cobble"])
+for sx in (-0.75, 0.75):
+    for sy in (-0.75, 0.75): box("scaf", (0.12, 0.12, 3.0), (-12 + sx, -14 + sy, 1.5), M["bark"])
+platf = box("platf", (1.7, 1.7, 0.12), (-12, -14, 3.0), M["planks"])
+SAND = []
+for lay in range(2):
+    for ox in (-0.75, 0, 0.75):
+        for oy in (-0.75, 0, 0.75):
+            if ox == 0 and oy == 0: continue
+            b = box("sand", (0.75, 0.75, 0.75), (-12 + ox, -14 + oy, 3.45 + lay * 0.75), M["sand"])
+            SAND.append((b, ox, oy, lay))
+box("hideb", (1.0, 1.0, 1.0), (-15.0, -15.4, 0.5), M["hay"])
+# second rail line at x=30 (ravine chase), gap over the ravine
+for k in range(0, 112):
+    y = 40 - k * 1.0
+    if -26.6 < y < -20.4: continue
+    box("tie2", (1.0, 0.18, 0.06), (30, y, 0.03), M["planks"])
+for (ya, yb) in ((40, -20.5), (-26.5, -72)):
+    for sx in (29.75, 30.25): box("rail2", (0.06, ya - yb, 0.06), (sx, (ya + yb) / 2, 0.09), M["rail"])
+for (x, y) in [(28.4, 10), (31.6, -5), (28.4, -19.5), (31.6, -27.5), (28.4, -40)]:
+    box("tpost", (0.12, 0.12, 1.5), (x, y, 0.75), M["bark"]); box("thead", (0.16, 0.16, 0.2), (x, y, 1.6), M["torch"])
+    TORCH_LIGHTS.append(light("torchL", "POINT", (x, y, 1.9), 0, (1.0, 0.6, 0.25), 0.15))
+SPARK = [box("spark", (0.05, 0.05, 0.05), (0, 0, -30), M["spark"]) for _ in range(14)]
 
 # characters
 girl = human("girl", "girl", (-7, 0.6, 0), R(-90))
@@ -419,7 +467,12 @@ smoke = [box("smoke", (0.25, 0.25, 0.25), (3, 0, -0.5), M["smoke"]) for _ in ran
 tears = [box("tear", (0.035, 0.02, 0.05), (0, 0, 0), M["tear"], girl["head"]) for _ in range(6)]
 aura = [box("aura", (0.06, 0.06, 0.06), (0, 0, 0), M["potion"], boy["hip"]) for _ in range(8)]
 debris = [box("debris", (0.3, 0.3, 0.3), (0, 0, 0), M["dirt"] if i % 2 else M["grass"]) for i in range(18)]
-blast = box("blast", (1, 1, 1), (0, 0, -20), M["blast"])
+blast = empty("blast", (0, 0, -20))
+for i in range(9):
+    s_ = random.uniform(0.35, 0.6)
+    box("blastp", (s_, s_, s_), (random.uniform(-0.3, 0.3), random.uniform(-0.3, 0.3), random.uniform(-0.25, 0.3)),
+        M["blastc"] if i < 2 else M["blast"], blast, rot=(R(random.uniform(0, 90)), R(random.uniform(0, 90)), 0))
+cartL = light("cartL", "POINT", (0, 0, 2.6), 0, (1.0, 0.85, 0.7), 1.0); cartL.parent = cart
 blastL = light("blastL", "POINT", (0, 0, -20), 0, (1.0, 0.85, 0.6), 1.0)
 scorch = box("scorch", (2.6, 2.6, 0.01), (-1.6, 3.4, 0.005), M["scorch"])
 

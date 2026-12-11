@@ -1,15 +1,17 @@
 # Animation for "The Last Golden Apple" (2160 frames @ 24 fps). exec'd inside vx_apple.py.
 from mathutils import Vector
-sc.render.fps = 24; sc.frame_start = 1; sc.frame_end = 2160
+sc.render.fps = 24; sc.frame_start = 1; sc.frame_end = 4320
+OFF = 0
+def T(f): return f + OFF
 rnd = random.Random(5)
 
 def K(ob, path, f, val):
-    setattr(ob, path, val); ob.keyframe_insert(data_path=path, frame=f)
+    setattr(ob, path, val); ob.keyframe_insert(data_path=path, frame=T(f))
 def LK(ob, f, x, y, z): K(ob, "location", f, Vector((x, y, z)))
 def RK(ob, f, x, y, z): K(ob, "rotation_euler", f, (R(x), R(y), R(z)))
 def SK(ob, f, s): K(ob, "scale", f, (s, s, s))
 def HK(ob, f, h):
-    ob.hide_render = h; ob.keyframe_insert("hide_render", frame=f)
+    ob.hide_render = h; ob.keyframe_insert("hide_render", frame=T(f))
 
 def lerp(a, b, t): return a + (b - a) * t
 def smooth(t): t = max(0.0, min(1.0, t)); return t * t * (3 - 2 * t)
@@ -89,7 +91,7 @@ def shot(f0, f1, c0, t0, c1=None, t1=None, lens0=28, lens1=None, shake=None):
             k = shake[2] * (1 - (f - shake[0]) / max(1, shake[1] - shake[0]))
             cp = [cp[i] + rnd.uniform(-k, k) for i in range(3)]
         LK(cam, f, *cp); LK(tgt, f, *tp)
-        cd.lens = lerp(lens0, lens1, t); cd.keyframe_insert("lens", frame=f)
+        cd.lens = lerp(lens0, lens1, t); cd.keyframe_insert("lens", frame=T(f))
 
 # ---------- time of day ----------
 DAY = ((0.42, 0.62, 1.0), 1.0, 3.5, (1.0, 0.95, 0.85), (40, 15, 30), 0, 0)
@@ -101,24 +103,23 @@ win_bsdf = M["window"].node_tree.nodes["Principled BSDF"].inputs["Emission Stren
 fillN = light("fillN", "POINT", (-3.5, -3.0, 6.5), 0, (0.6, 0.7, 1.0), 1.5)
 def tod(f, st):
     col, s, se, sc_, sr, te, we = st
-    BG.inputs["Color"].default_value = (*col, 1); BG.inputs["Color"].keyframe_insert("default_value", frame=f)
-    BG.inputs["Strength"].default_value = s; BG.inputs["Strength"].keyframe_insert("default_value", frame=f)
-    sun.data.energy = se; sun.data.keyframe_insert("energy", frame=f)
-    sun.data.color = sc_; sun.data.keyframe_insert("color", frame=f)
+    BG.inputs["Color"].default_value = (*col, 1); BG.inputs["Color"].keyframe_insert("default_value", frame=T(f))
+    BG.inputs["Strength"].default_value = s; BG.inputs["Strength"].keyframe_insert("default_value", frame=T(f))
+    sun.data.energy = se; sun.data.keyframe_insert("energy", frame=T(f))
+    sun.data.color = sc_; sun.data.keyframe_insert("color", frame=T(f))
     RK(sun, f, *sr)
-    for tl in TORCH_LIGHTS: tl.data.energy = te; tl.data.keyframe_insert("energy", frame=f)
-    torch_bsdf.default_value = te / 6.0; torch_bsdf.keyframe_insert("default_value", frame=f)
-    win_bsdf.default_value = we; win_bsdf.keyframe_insert("default_value", frame=f)
-    fillN.data.energy = 60 if st is NIGHT else 0; fillN.data.keyframe_insert("energy", frame=f)
-tod(1, DAY); tod(700, DAY); tod(735, DUSK); tod(760, NIGHT); tod(1860, NIGHT); tod(1861, DAWN); tod(2160, DAWN)
-for f, e in ((760, 0), (1080, 0), (1081, 60), (1140, 60), (1141, 0), (1860, 0)):
+    for tl in TORCH_LIGHTS: tl.data.energy = te; tl.data.keyframe_insert("energy", frame=T(f))
+    torch_bsdf.default_value = te / 6.0; torch_bsdf.keyframe_insert("default_value", frame=T(f))
+    win_bsdf.default_value = we; win_bsdf.keyframe_insert("default_value", frame=T(f))
+    fillN.data.energy = 60 if st is NIGHT else 0; fillN.data.keyframe_insert("energy", frame=T(f))
+tod(1, DAY); tod(1060, DAY); tod(1095, DUSK); tod(1120, NIGHT); tod(3420, NIGHT); tod(3421, DAWN); tod(4320, DAWN)
+for f, e in ((1120, 0), (1440, 0), (1441, 60), (1500, 60), (1501, 0), (3420, 0)):
     fillN.data.energy = e; fillN.data.keyframe_insert("energy", frame=f)
-
-# lava flow
 lmap = M["lava"].node_tree.nodes["MAP"]
 lmap.inputs["Location"].default_value = (0, 0, 0); lmap.inputs["Location"].keyframe_insert("default_value", frame=1)
-lmap.inputs["Location"].default_value = (1.5, 0.8, 0); lmap.inputs["Location"].keyframe_insert("default_value", frame=2160)
+lmap.inputs["Location"].default_value = (3.0, 1.6, 0); lmap.inputs["Location"].keyframe_insert("default_value", frame=4320)
 
+OFF = 360
 # ---------- props hidden until needed ----------
 HID = -30.0
 LK(lcap, 1, 3.3, 0.2, HID)
@@ -128,8 +129,7 @@ for o in tears + aura: HK(o, 1, True)
 for o in [bottle] + list(bottle.children): HK(o, 1, True)
 HK(rod, 1, True)
 LK(scorch, 1, 0, 0, HID); LK(blast, 1, 0, 0, HID)
-blastL.data.energy = 0; blastL.data.keyframe_insert("energy", frame=1)
-face(girl, 1, "n"); face(boy, 1, "n")
+blastL.data.energy = 0; blastL.data.keyframe_insert("energy", frame=T(1))
 
 def burst(objs, f0, origin, vel=(2.0, 4.0), up=(3.0, 6.0), dur=26, g=9.8, floor=0.0, spin=True):
     for o in objs:
@@ -149,24 +149,8 @@ def puffs(objs, f0, f1, origin, spread=0.4):
         x, y = origin[0] + rnd.uniform(-spread, spread), origin[1] + rnd.uniform(-spread, spread)
         LK(o, s0 - 1, x, y, HID)
         LK(o, s0, x, y, origin[2]); SK(o, s0, 0.4)
-        LK(o, min(f1, s0 + 40), x + rnd.uniform(-0.3, 0.3), y, origin[2] + 1.8); SK(o, min(f1, s0 + 40), 1.6)
+        LK(o, min(f1, s0 + 40), x + rnd.uniform(-0.3, 0.3), y, origin[2] + 1.8); SK(o, min(f1, s0 + 40), 1.0)
         LK(o, min(f1, s0 + 40) + 1, 0, 0, HID)
-
-# ==================== S1: arrival (1-150) ====================
-shot(1, 90, (1.0, -9.0, 5.0), (0, 0.8, 1.2), (0.6, -6.5, 3.0), (0, 0.9, 1.3), 24, 26)
-shot(91, 150, (0.0, -3.3, 1.75), (0, 1.0, 1.5), (0.0, -2.9, 1.7), (0, 1.0, 1.5), 30, 32)
-for f in range(1, 151, 10):
-    LK(apple, f, 0, 1.55, 1.18 + 0.03 * math.sin(f / 8.0)); RK(apple, f, 0, 0, f * 3)
-walk(girl, 1, 94, (-7, 0.6), (-0.6, 0.6))
-walk(boy, 12, 98, (5.5, 5.0), (0.6, 0.6))
-emote(boy, "note", 20, 78)
-pose(girl, 100, rz=0, head=(0, 0, 0)); pose(boy, 104, rz=0, head=(0, 0, 0))
-pose(girl, 106, armL=(0, 0, 0)); pose(boy, 106, armR=(0, 0, 0))
-pose(girl, 113, armL=(92, 0, -18), head=(-8, 0, 0)); pose(boy, 113, armR=(92, 0, 18), head=(-8, 0, 0))
-pose(girl, 117, head=(-4, 0, -55)); pose(boy, 117, head=(-4, 0, 55))
-face(girl, 118, "sho"); face(boy, 118, "sho"); emote(girl, "exc", 118, 136); emote(boy, "exc", 119, 136)
-face(girl, 134, "ang"); face(boy, 135, "ang"); emote(girl, "anger", 138, 175); emote(boy, "anger", 140, 175)
-pose(girl, 150, head=(-4, 0, -55), armL=(92, 0, -18)); pose(boy, 150, head=(-4, 0, 55), armR=(92, 0, 18))
 
 # ==================== S2: tug of war, the fall (151-330) ====================
 shot(151, 330, (1.4, -4.5, 1.6), (1.4, 0.6, 1.0), (1.7, -4.1, 1.5), (1.6, 0.6, 0.9), 26, 27, shake=(266, 300, 0.05))
@@ -204,7 +188,7 @@ shot(331, 420, (2.1, -1.8, 0.95), (3.3, 0.2, -0.45), (2.3, -1.4, 0.8), (3.3, 0.2
 for f in range(331, 421, 6):
     LK(lcap, f, 3.3 + 0.03 * math.sin(f / 9.0), 0.2, -0.47 - 0.12 * smooth((f - 380) / 40.0) + 0.015 * math.sin(f / 5.0))
     RK(lcap, f, 8 + 3 * math.sin(f / 7.0), -6, 30 + (f - 331) * 0.3)
-puffs(smoke, 333, 420, (3.3, 0.2, -0.35), spread=0.15)
+puffs(smoke[:4], 333, 420, (3.3, 0.2, -0.2), spread=0.35)
 
 # ==================== S4: she cries at the edge (421-570) ====================
 shot(421, 570, (3.45, 0.6, 1.25), (1.55, 0.3, 1.0), (3.2, 0.5, 1.15), (1.55, 0.3, 1.05), 35, 40)
@@ -222,7 +206,8 @@ for i, t in enumerate(tears):
         LK(t, s0, sx * P, 4.1 * P, 3.5 * P); LK(t, s0 + 14, sx * P, 4.6 * P, -1.5 * P); LK(t, s0 + 15, sx * P, 4.1 * P, 3.5 * P)
 
 # ==================== S5: he is alive (571-700) ====================
-shot(571, 700, (3.65, -0.95, 1.6), (1.1, 0.3, 1.25), (3.5, -0.65, 1.55), (1.25, 0.3, 1.3), 30, 31)
+shot(571, 632, (3.65, -0.95, 1.6), (1.1, 0.3, 1.25), (3.55, -0.8, 1.58), (1.2, 0.3, 1.28), 30, 31)
+shot(633, 700, (1.25, -2.7, 1.5), (1.25, 0.28, 1.25), (1.25, -2.5, 1.48), (1.25, 0.28, 1.25), 28, 29)
 hide_char(boy, 571, False, keep=[boy["cap"], rod] + list(boy["cap"].children) + list(bottle.children))
 face(boy, 571, "lau")
 walk(boy, 571, 596, (0.3, 0.25), (0.92, 0.25))
@@ -288,7 +273,7 @@ pose(boy, 961, loc=(-6.0, -6.0, 3.0), rz=0, hip=(0, 0, 0), legL=0, legR=0, armL=
 rod.rotation_euler = (R(180), 0, 0)
 HK(rod, 960, True); HK(rod, 961, False); HK(rod, 1141, True)
 face(boy, 961, "lau")
-sc.frame_set(1000)
+sc.frame_set(T(1000))
 tip = rod.matrix_world @ Vector((0, 0, 2.2))
 TX, TY, TZ = tip.x, tip.y, tip.z
 def ghast_at(f, z):
@@ -319,12 +304,13 @@ pose(girl, 1112, loc=(GX + 0.3, TY, -0.625)); pose(girl, 1124, loc=(GX + 0.3, TY
                                                 armL=(10, 0, -25), armR=(10, 0, 25), head=(-25, 0, 0))
 pose(girl, 1140, rz=90, head=(-25, 0, 0))
 
+OFF = 1080
 # ==================== S9: the real creeper (1141-1380) ====================
 creepM = M["creep"].copy(); creepM.name = "creepReal"
 for o in tree_objs(realc):
     if o.data.materials and o.data.materials[0] == M["creep"]: o.data.materials[0] = creepM
 cflash = creepM.node_tree.nodes["Principled BSDF"]
-cflash.inputs["Emission Strength"].default_value = 0; cflash.inputs["Emission Strength"].keyframe_insert("default_value", frame=1)
+cflash.inputs["Emission Strength"].default_value = 0; cflash.inputs["Emission Strength"].keyframe_insert("default_value", frame=T(1))
 pose(boy, 1141, loc=(5.6, 6.6, 0), rz=heading((5.6, 6.6), (-1.0, 1.6)), hip=(0, 0, 0), armR=(0, 0, 0), armL=(0, 0, 0), head=(0, 0, 0))
 face(boy, 1141, "n")
 face(girl, 1141, "ang")
@@ -347,7 +333,7 @@ shot(1301, 1380, (1.9, 2.3, 1.6), (-1.15, 2.25, 1.3), (2.1, 2.2, 1.7), (-1.1, 2.
 for f in range(1300, 1384, 3):
     on = (f // 3) % 2 if f > 1330 else (f // 6) % 2
     cflash.inputs["Emission Strength"].default_value = 3.0 * on
-    cflash.inputs["Emission Strength"].keyframe_insert("default_value", frame=f)
+    cflash.inputs["Emission Strength"].keyframe_insert("default_value", frame=T(f))
 SK(realc["root"], 1338, 1.0); SK(realc["root"], 1384, 1.2)
 face(girl, 1318, "sho"); emote(girl, "exc", 1318, 1344); pose(girl, 1318, armL=(0, 0, 0), armR=(0, 0, 0), hip=(-12, 0, 0))
 pose(girl, 1342, rz=heading((-0.95, 1.5), (2.0, 4.2)))
@@ -361,7 +347,7 @@ LK(blast, 1385, CX, CY, HID); LK(blast, 1386, CX, CY, 0.8); SK(blast, 1386, 0.3)
 LK(blast, 1402, CX, CY, 0.8); LK(blast, 1403, CX, CY, HID)
 LK(blastL, 1386, CX, CY, 1.5)
 for f, e in ((1385, 0), (1386, 25000), (1394, 9000), (1406, 0)):
-    blastL.data.energy = e; blastL.data.keyframe_insert("energy", frame=f)
+    blastL.data.energy = e; blastL.data.keyframe_insert("energy", frame=T(f))
 LK(scorch, 1385, CX, CY, HID); LK(scorch, 1386, CX, CY, 0.005); LK(scorch, 1860, CX, CY, 0.005); LK(scorch, 1861, CX, CY, HID)
 for i, d in enumerate(debris): d.location = (CX, CY, 0.3)
 burst(debris, 1387, (CX, CY, 0.4), vel=(2.5, 6.0), up=(4.0, 8.0), dur=40, floor=0.15)
@@ -377,7 +363,8 @@ face(boy, 1388, "sho")
 pose(boy, 1426, rz=heading((4.5, 5.6), (3.7, 5.1)), armL=(70, 0, 0), armR=(70, 0, 0))
 
 # ==================== S11: the army (1471-1560) ====================
-shot(1471, 1560, (6.3, 2.5, 1.45), (-2.0, 13.0, 1.6), (6.5, 2.3, 1.5), (-2.0, 12.5, 1.5), 28, 30)
+shot(1471, 1515, (6.8, 3.2, 2.6), (-1.0, 13.0, 1.2), (6.9, 3.0, 2.5), (-1.0, 12.5, 1.1), 26, 27)
+shot(1516, 1560, (2.6, 7.0, 1.6), (4.1, 5.2, 1.3), (2.5, 7.2, 1.6), (4.1, 5.2, 1.3), 28, 30)
 pose(girl, 1471, loc=(3.6, 5.0, 0), rx=0, rz=30, hip=(0, 0, 0), legL=0, legR=0, armL=(0, 0, 0), armR=(0, 0, 0), head=(0, 0, 0))
 pose(boy, 1471, loc=(4.5, 5.4, 0), rz=30, armL=(0, 0, 0), armR=(0, 0, 0), head=(0, 0, 0), hip=(0, 0, 0))
 face(girl, 1471, "sho"); face(boy, 1471, "sho")
@@ -400,7 +387,6 @@ def cart_y(f):
     return y
 for f in range(1561, 1861, 2): LK(cart, f, 12, cart_y(f), 0.12)
 LK(cart, 1860, 12, cart_y(1860), 0.12)
-LK(cart, 1861, 12, -61.3, 0.12); LK(cart, 2160, 12, -61.3, 0.12)
 SEAT = 0.28 - 0.625 + 0.12 - 0.12
 for f in range(1561, 1861, 2):
     cy = cart_y(f); jig = 0.015 * math.sin(f * 1.9)
@@ -430,16 +416,16 @@ LK(tntO, 1702, 12.0, TNTY, 0.33); LK(tntO, 1774, 12.0, TNTY, 0.33); LK(tntO, 177
 pose(boy, 1700, armL=(110, 0, -10), armR=(110, 0, 10)); pose(boy, 1706, armL=(40, 0, -20), armR=(40, 0, 20))
 face(boy, 1704, "lau"); emote(boy, "laugh", 1706, 1736)
 face(girl, 1706, "hap"); pose(girl, 1708, rz=180, head=(0, 0, 130))
-tntM.default_value = 0; tntM.keyframe_insert("default_value", frame=1690)
+tntM.default_value = 0; tntM.keyframe_insert("default_value", frame=T(1690))
 for f in range(1692, 1776, 4):
-    tntM.default_value = 4.0 * ((f // 4) % 2); tntM.keyframe_insert("default_value", frame=f)
+    tntM.default_value = 4.0 * ((f // 4) % 2); tntM.keyframe_insert("default_value", frame=T(f))
 shot(1761, 1860, (17.0, TNTY - 5.0, 3.2), (12.0, TNTY + 1.5, 0.8), (17.6, TNTY - 5.6, 3.5), (12.0, TNTY + 1.5, 0.9), 26, 25,
      shake=(1776, 1815, 0.22))
 LK(blast, 1775, 12, TNTY, HID); LK(blast, 1776, 12, TNTY, 0.6); SK(blast, 1776, 0.4); SK(blast, 1786, 6.0); SK(blast, 1794, 7.0)
 LK(blast, 1794, 12, TNTY, 0.6); LK(blast, 1795, 12, TNTY, HID)
 LK(blastL, 1775, 12, TNTY, 1.5)
 for f, e in ((1775, 0), (1776, 40000), (1786, 12000), (1800, 0)):
-    blastL.data.energy = e; blastL.data.keyframe_insert("energy", frame=f)
+    blastL.data.energy = e; blastL.data.keyframe_insert("energy", frame=T(f))
 for d in debris: d.location = (12, TNTY, 0.3)
 burst(debris, 1777, (12, TNTY, 0.4), vel=(3.0, 7.0), up=(5.0, 9.0), dur=44, floor=0.15)
 puffs(smoke, 1786, 1860, (12, TNTY, 0.6), spread=1.0)
@@ -461,6 +447,7 @@ LK(dz["root"], 1820, 15.2, y3 + 0.5, 0); RK(dz["root"], 1820, 0, 0, 160)
 for f in range(1822, 1861, 6): RK(dz["head"], f, 0, 15 * ((f // 6) % 2 * 2 - 1), 0)
 emote(dz, "que", 1822, 1858, z=2.0)
 
+OFF = 1560
 # ==================== S13: dawn, sharing the apple (1861-2040) ====================
 GXY, BXY = (10.55, -63.0), (9.55, -63.0)
 for ch, p in ((girl, GXY), (boy, BXY)):
@@ -516,8 +503,9 @@ emote(girl, "laugh", 2114, 2150); emote(boy, "laugh", 2116, 2150)
 for f in range(2114, 2150, 4):
     b = (f // 4) % 2
     pose(girl, f, hip=(10 + 12 * b, 0, 0)); pose(boy, f, hip=(-8 + 14 * b, 0, 0))
-sc.view_settings.exposure = 0.3; sc.keyframe_insert("view_settings.exposure", frame=2138)
-sc.view_settings.exposure = -9.0; sc.keyframe_insert("view_settings.exposure", frame=2160)
+
+OFF = 0
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vx_apple_new.py')).read())
 
 # ---------- interpolation pass: constant for visibility, linear for the camera ----------
 def each_fc():
