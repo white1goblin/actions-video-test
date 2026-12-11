@@ -7,6 +7,8 @@ on:
       rx:   { description: "width", required: false, default: "1280" }
       ry:   { description: "height", required: false, default: "720" }
       tag:  { description: "label", required: false, default: "still" }
+      bounces: { description: "max bounces", required: false, default: "6" }
+      vstep: { description: "volume step rate", required: false, default: "1" }
 permissions:
   contents: read
 jobs:
@@ -33,6 +35,8 @@ jobs:
           SAMP: ${{ inputs.samp }}
           RX: ${{ inputs.rx }}
           RY: ${{ inputs.ry }}
+          BOUNCES: ${{ inputs.bounces }}
+          VSTEP: ${{ inputs.vstep }}
         run: |
           nproc
           mkdir -p out

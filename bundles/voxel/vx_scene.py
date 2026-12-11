@@ -301,7 +301,9 @@ sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = SAMP
 sc.cycles.use_denoising = True
 try: sc.cycles.denoiser = "OPENIMAGEDENOISE"
 except Exception: pass
-sc.cycles.max_bounces = 6
+sc.cycles.max_bounces = int(os.environ.get("BOUNCES", "6"))
+sc.cycles.volume_step_rate = float(os.environ.get("VSTEP", "1"))
+sc.cycles.use_adaptive_sampling = True
 sc.render.resolution_x = RX; sc.render.resolution_y = RY; sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
 sc.view_settings.exposure = 0.75
