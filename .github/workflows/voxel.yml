@@ -9,6 +9,7 @@ on:
       tag:  { description: "label", required: false, default: "still" }
       bounces: { description: "max bounces", required: false, default: "6" }
       vstep: { description: "volume step rate", required: false, default: "1" }
+      frames: { description: "comma frame list (anim)", required: false, default: "" }
 permissions:
   contents: read
 jobs:
@@ -37,10 +38,12 @@ jobs:
           RY: ${{ inputs.ry }}
           BOUNCES: ${{ inputs.bounces }}
           VSTEP: ${{ inputs.vstep }}
+          FRAMES: ${{ inputs.frames }}
         run: |
           nproc
           mkdir -p out
-          ./blender-4.3.2-linux-x64/blender -b -P bundles/voxel/vx_scene.py -- $PWD/out/still.png 2>&1 | grep -E "RENDER_SECONDS|Error|Traceback|line " || true
+          if [ -n "$FRAMES" ]; then O=$PWD/out; else O=$PWD/out/still.png; fi
+          ./blender-4.3.2-linux-x64/blender -b -P bundles/voxel/vx_scene.py -- $O 2>&1 | grep -E "RENDER_SECONDS|Error|Traceback|line " || true
           ls -la out
       - uses: actions/upload-artifact@v4
         with:

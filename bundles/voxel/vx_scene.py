@@ -267,8 +267,9 @@ ZS = [((-1.45, -7.4), 12, {"armL": (85, 0, 4), "armR": (70, 0, -6), "head": (6, 
       ((0.35, -9.1), -8, {"armL": (95, 0, 0), "armR": (88, 0, 0), "head": (-4, -14, -6)}),
       ((1.25, -8.0), -35, {"armL": (8, 0, 3), "armR": (60, 0, -5), "head": (10, -26, 18), "legL": -3, "legR": 5}),
       ((-0.4, -12.2), 15, {"armL": (90, 0, 0), "armR": (90, 0, 0), "head": (0, 10, 0)})]
+ZOMBS = []
 for i, ((x, y), rz, zp) in enumerate(ZS):
-    humanoid("zombie%d" % i, "zomb", (x, y, 0), R(rz), zp)
+    ZOMBS.append(humanoid("zombie%d" % i, "zomb", (x, y, 0), R(rz), zp) + (zp,))
 
 
 # key: warm low light from camera-left, and phone glow on the face
@@ -308,6 +309,22 @@ sc.render.resolution_x = RX; sc.render.resolution_y = RY; sc.render.resolution_p
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
 sc.view_settings.exposure = 0.75
 sc.render.filepath = OUT; sc.render.image_settings.file_format = "PNG"
-t0 = time.time()
-bpy.ops.render.render(write_still=True)
-print("RENDER_SECONDS %.1f" % (time.time() - t0))
+
+FR = os.environ.get("FRAMES", "")
+if os.environ.get("ANIM") == "1" or FR:
+    exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "vx_anim.py")).read())
+    if FR:
+        frames = [int(v) for v in FR.split(",")]
+    else:
+        frames = list(range(int(os.environ["START"]), int(os.environ["END"]) + 1))
+    os.makedirs(OUT, exist_ok=True)
+    for f in frames:
+        sc.frame_set(f)
+        sc.render.filepath = os.path.join(OUT, "%04d.png" % f)
+        t0 = time.time()
+        bpy.ops.render.render(write_still=True)
+        print("FRAME %d RENDER_SECONDS %.1f" % (f, time.time() - t0), flush=True)
+else:
+    t0 = time.time()
+    bpy.ops.render.render(write_still=True)
+    print("RENDER_SECONDS %.1f" % (time.time() - t0))
