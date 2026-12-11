@@ -1,0 +1,80 @@
+name: voxel-anim
+run-name: "voxel anim ${{ inputs.tag }}"
+on:
+  workflow_dispatch:
+    inputs:
+      samp: { required: false, default: "16" }
+      bounces: { required: false, default: "3" }
+      vstep: { required: false, default: "4" }
+      total: { required: false, default: "720" }
+      tag: { required: false, default: "clip30" }
+permissions:
+  contents: read
+  actions: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: bundles/voxel }
+      - name: Install Blender 4.3
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 > /dev/null
+          F=blender-4.3.2-linux-x64.tar.xz
+          for i in 1 2 3 4; do
+            for U in https://download.blender.org/release/Blender4.3/$F https://mirrors.ocf.berkeley.edu/blender/release/Blender4.3/$F https://mirror.clarkson.edu/blender/release/Blender4.3/$F; do
+              wget -q -O $F "$U" && tar -tf $F > /dev/null 2>&1 && break 2
+              sleep $((5 * i))
+            done
+          done
+          tar -xf $F
+      - name: Render frames (retries missing ones)
+        env:
+          SAMP: ${{ inputs.samp }}
+          BOUNCES: ${{ inputs.bounces }}
+          VSTEP: ${{ inputs.vstep }}
+        run: |
+          T=${{ inputs.total }}; C=$(( (T + 19) / 20 )); A=$(( ${{ matrix.part }} * C + 1 )); B=$(( A + C - 1 )); [ $B -gt $T ] && B=$T
+          mkdir -p out
+          for attempt in 1 2 3; do
+            M=$(for f in $(seq $A $B); do [ -s out/$(printf %04d $f).png ] || printf "%d," $f; done | sed 's/,$//')
+            [ -z "$M" ] && break
+            echo "attempt $attempt frames $M"
+            FRAMES=$M ./blender-4.3.2-linux-x64/blender -b -P bundles/voxel/vx_scene.py -- $PWD/out 2>&1 | grep -E "RENDER_SECONDS|Error|Traceback" || true
+          done
+          ls out | wc -l
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frames-${{ matrix.part }}
+          path: out/
+          retention-days: 7
+  assemble:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: bundles/voxel }
+      - run: |
+          for i in 1 2 3 4 5; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && break; sleep 15; done
+          python3 -m pip install -q numpy
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'frames-*', merge-multiple: true, path: all }
+      - name: Mux
+        run: |
+          T=${{ inputs.total }}; echo "frames: $(ls all | wc -l) of $T"
+          for f in $(seq 1 $T); do p=all/$(printf %04d $f).png; if [ ! -s $p ]; then echo "missing $f"; [ $f -gt 1 ] && cp all/$(printf %04d $((f-1))).png $p; fi; done
+          python3 bundles/voxel/vx_sound.py sound.wav
+          mkdir -p final
+          ffmpeg -y -loglevel error -framerate 24 -start_number 1 -i all/%04d.png -i sound.wav -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart final/voxel_clip.mp4
+          ls -lh final
+      - uses: actions/upload-artifact@v4
+        with:
+          name: voxel-final-${{ inputs.tag }}
+          path: final/
