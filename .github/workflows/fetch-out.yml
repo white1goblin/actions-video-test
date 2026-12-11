@@ -1,0 +1,25 @@
+name: fetch-out
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: {required: true}
+      art: {required: true}
+      branch: {required: true}
+permissions:
+  contents: write
+  actions: read
+jobs:
+  pub:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ inputs.art }}
+          run-id: ${{ inputs.run_id }}
+          github-token: ${{ github.token }}
+          path: pub
+      - run: |
+          ls -la pub
+          git config user.name bot; git config user.email bot@users.noreply.github.com
+          B="${{ inputs.branch }}"; git checkout --orphan "$B"; git rm -rf --cached . >/dev/null; git add pub; git commit -qm "pub ${{ inputs.run_id }}"; git push -f origin "$B"
