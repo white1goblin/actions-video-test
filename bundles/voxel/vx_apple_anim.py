@@ -506,6 +506,7 @@ for f in range(2114, 2150, 4):
 
 OFF = 0
 exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vx_apple_new.py')).read())
+exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'vx_apple_polish.py')).read())
 
 # ---------- interpolation pass: constant for visibility, linear for the camera ----------
 def each_fc():

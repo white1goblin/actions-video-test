@@ -133,6 +133,47 @@ for f in (3986, 4000): put(sweep(300, 200, 0.18), F(f), 0.15)
 for f in range(4012, 4248, 5): step(F(f), 0.08)
 put(sweep(250, 120, 0.6), F(4262), 0.3)                                                            # burp
 for f in range(4282, 4318, 6): put(sweep(650, 520, 0.08), F(f), 0.06)
+
+# ---- voices: wordless vocal reactions (formant synth), timed to the emotes
+CUES = [["girl", "exc", 166, 190], ["boy", "exc", 229, 252], ["girl", "anger", 414, 450], ["boy", "anger", 418, 452], ["girl", "anger", 486, 508], ["boy", "anger", 488, 508], ["girl", "anger", 550, 590], ["boy", "anger", 565, 605], ["boy", "exc", 636, 660], ["girl", "exc", 650, 678], ["girl", "broken", 805, 885], ["boy", "laugh", 960, 1000], ["girl", "exc", 974, 996], ["girl", "anger", 1002, 1052], ["boy", "note", 1126, 1186], ["boy", "exc", 1216, 1248], ["girl", "laugh", 1292, 1320], ["girl", "exc", 1383, 1408], ["boy", "laugh", 1446, 1486], ["girl", "anger", 1472, 1500], ["girl", "laugh", 1556, 1572], ["boy", "note", 1593, 1612], ["boy", "heart", 1618, 1640], ["boy", "exc", 1680, 1702], ["boy", "anger", 1794, 1832], ["girl", "laugh", 1796, 1832], ["boy", "laugh", 1906, 1930], ["girl", "note", 1958, 2000], ["girl", "exc", 2011, 2030], ["boy", "laugh", 2060, 2098], ["girl", "anger", 2120, 2172], ["boy", "note", 2146, 2210], ["girl", "que", 2262, 2282], ["girl", "laugh", 2286, 2310], ["boy", "exc", 2342, 2380], ["girl", "exc", 2398, 2424], ["girl", "exc", 2580, 2604], ["boy", "exc", 2581, 2604], ["girl", "exc", 2686, 2710], ["boy", "laugh", 2786, 2816], ["girl", "exc", 2963, 2985], ["boy", "exc", 2964, 2986], ["girl", "laugh", 3076, 3092], ["boy", "laugh", 3077, 3092], ["girl", "exc", 3176, 3198], ["boy", "exc", 3178, 3198], ["girl", "laugh", 3310, 3350], ["boy", "laugh", 3312, 3350], ["girl", "heart", 3558, 3596], ["boy", "heart", 3562, 3596], ["girl", "que", 3644, 3668], ["boy", "que", 3646, 3668], ["girl", "laugh", 3674, 3710], ["boy", "laugh", 3676, 3710], ["girl", "anger", 3864, 3896], ["boy", "anger", 3866, 3896], ["girl", "dizzy", 3968, 4002], ["boy", "dizzy", 3969, 4002], ["girl", "anger", 4016, 4050], ["boy", "anger", 4018, 4050], ["girl", "laugh", 4282, 4318], ["boy", "laugh", 4283, 4318]]
+FORM = {"a": (850, 1250, 2700), "e": (550, 2000, 2700), "o": (560, 950, 2500), "i": (350, 2400, 3100), "u": (380, 850, 2400)}
+def reson(x, fc, bw):
+    r = np.exp(-np.pi * bw / SR); th = 2 * np.pi * fc / SR
+    b1, b2 = 2 * r * np.cos(th), -r * r; y = np.zeros_like(x); y1 = y2 = 0.0; g = 1 - r
+    for i in range(len(x)):
+        v = g * x[i] + b1 * y1 + b2 * y2; y[i] = v; y2 = y1; y1 = v
+    return y
+def syl(f0a, f0b, dur, vow, breath=0.15, scale=1.15):
+    n = int(dur * SR); f = np.linspace(f0a, f0b, n) * (1 + 0.02 * np.sin(np.arange(n) / SR * 2 * np.pi * 6))
+    ph = np.cumsum(f) / SR; src = 2 * (ph % 1) - 1 + breath * rng.standard_normal(n)
+    out = sum(reson(src, fq * scale, 90 + 30 * k) * (1.0, 0.6, 0.25)[k] for k, fq in enumerate(FORM[vow]))
+    e = np.minimum(1, np.arange(n) / (0.015 * SR)) * np.minimum(1, (n - np.arange(n)) / (0.05 * SR))
+    return out * e / max(1e-6, np.abs(out).max())
+def vo(who, kind, at):
+    p = 1.0 if who == "girl" else 0.75; g = 0.26
+    if kind == "laugh":
+        for k in range(5): put(syl(420 * p - 15 * k, 380 * p - 15 * k, 0.10, "a", 0.35), at + k * 0.15, g)
+    elif kind == "exc":
+        put(noise(0.08, 6, 0.05), at, 0.05); put(syl(300 * p, 480 * p, 0.22, "o", 0.25), at + 0.05, g)
+    elif kind == "anger":
+        put(syl(260 * p, 200 * p, 0.18, "u", 0.3), at, g * 0.9); put(syl(240 * p, 170 * p, 0.28, "u", 0.3), at + 0.24, g * 0.9)
+    elif kind == "que":
+        put(syl(260 * p, 420 * p, 0.32, "a", 0.3), at, g)
+    elif kind == "broken":
+        for k in range(3): put(syl(480 * p, 300 * p, 0.75, "a", 0.3), at + k * 1.0, g * 0.9)
+    elif kind == "heart":
+        put(syl(420 * p, 300 * p, 0.55, "o", 0.25), at, g * 0.8)
+    elif kind == "dizzy":
+        put(syl(300 * p, 260 * p, 0.7, "u", 0.2), at, g * 0.7)
+    elif kind == "note":
+        for k, m in enumerate((1.0, 1.12, 1.26, 1.12, 1.0)): put(syl(300 * p * m, 300 * p * m, 0.16, "u", 0.05), at + k * 0.2, g * 0.6)
+for who, kind, f0, f1 in CUES: vo(who, kind, F(f0) + 0.05)
+put(syl(300, 480, 0.22, "o"), F(283), 0.16)                                                      # her gasp as he slips
+put(syl(270, 200, 0.5, "a", 0.2), F(300), 0.14)                                                   # his yell into the lava
+# ---- sneaky prank theme (pizzicato) under the night pranks
+tt = F(1125)
+sneak = [("E4", 1), ("-", 1), ("G4", 1), ("-", 1), ("A4", 1), ("B4", 1), ("-", 2), ("E4", 1), ("-", 1), ("D4", 1), ("-", 1), ("E4", 2), ("-", 2)]
+while tt < F(2215): tt = melody(sneak, tt, 0.2, "tri", 0.06, 0.08)
 a[int((D - 1.2) * SR):] *= np.linspace(1, 0, N - int((D - 1.2) * SR))
 a = np.tanh(a * 1.2); a = a / max(1e-6, np.abs(a).max()) * 0.85
 st = (np.stack([a, a], 1) * 32767).astype(np.int16)

@@ -100,9 +100,9 @@ GP = {"H": (0.035, 0.03, 0.035), "s": (0.93, 0.80, 0.71), "w": (0.97, 0.97, 0.97
       "o": (0.55, 0.38, 0.30), "m": (0.45, 0.16, 0.16), "k": (0.10, 0.06, 0.06), "t": (0.45, 0.75, 1.0), "r": (0.95, 0.55, 0.55)}
 GIRL = {
  "n":   ["HHHHHHHH", "HHHssHHH", "Hsssssss", "HwbssbwH", "swbssbws", "sossssss", "sssmmsos", "ssssssss"],
- "ang": ["HHHHHHHH", "HHHssHHH", "Hkksskks", "HwbssbwH", "swbssbws", "sossssss", "ssmmmmos", "ssssssss"],
+ "ang": ["HHHHHHHH", "HHHssHHH", "HkksskkH", "HwbssbwH", "swbssbws", "sossssos", "ssmmmmss", "smssssms"],
  "cry": ["HHHHHHHH", "HHHssHHH", "Hkssssks", "Hsssssss", "skksskks", "stossots", "stmmmmts", "stssssts"],
- "sho": ["HHHHHHHH", "HHHssHHH", "Hsssssss", "HwwsswwH", "swbssbws", "sossssss", "sssmmsos", "sssmmsss"],
+ "sho": ["HHHHHHHH", "HkkssHkk", "Hsssssss", "HwwsswwH", "swbssbws", "sossssos", "ssmkkmss", "ssmmmmss"],
  "hap": ["HHHHHHHH", "HHHssHHH", "Hsssssss", "Hsbssbss", "sbsbbsbs", "srossors", "smssssms", "ssmmmmss"],
 }
 BP = {"C": (0.60, 0.24, 0.07), "s": (0.88, 0.68, 0.52), "w": (0.97, 0.97, 0.97), "g": (0.20, 0.45, 0.20),
@@ -110,7 +110,8 @@ BP = {"C": (0.60, 0.24, 0.07), "s": (0.88, 0.68, 0.52), "w": (0.97, 0.97, 0.97),
 BOY = {
  "n":   ["CCCCCCCC", "CsCCsCCC", "ssssssss", "swgssgws", "sfssssfs", "ssssssss", "sssmmsss", "ssssssss"],
  "lau": ["CCCCCCCC", "CsCCsCCC", "ssssssss", "skksskks", "sfssssfs", "smmmmmms", "smwwwwms", "ssmmmmss"],
- "sho": ["CCCCCCCC", "CsCCsCCC", "skssssks", "swwsswws", "swgssgws", "sfssssfs", "sssmmsss", "sssmmsss"],
+ "sho": ["CCCCCCCC", "CkkCCkkC", "ssssssss", "swwsswws", "swgssgws", "sfssssfs", "ssmkkmss", "ssmmmmss"],
+ "ang": ["CCCCCCCC", "CsCCsCCC", "skksskks", "swgssgws", "sfssssfs", "ssssssss", "ssmmmmss", "smssssms"],
  "hap": ["CCCCCCCC", "CsCCsCCC", "ssssssss", "sgssssgs", "gsgffgsg", "ssssssss", "smssssms", "ssmmmmss"],
 }
 CP = {"g": (0.30, 0.68, 0.25), "k": (0.02, 0.04, 0.02)}
