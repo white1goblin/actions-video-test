@@ -28,6 +28,8 @@ creepBS.default_value = 0; creepBS.keyframe_insert("default_value", frame=1)
 for o in SPARK: LK(o, 1, 0, 0, HID)
 
 # ==================== A: the race (1-510) ====================
+_keep = [rod, bottle] + list(bottle.children) + list(tears) + list(aura)
+hide_char(boy, 1, False, keep=_keep); hide_char(girl, 1, False, keep=_keep)
 face(girl, 1, "n"); face(boy, 1, "n")
 for f in range(1, 401, 8):
     LK(apple, f, 0, 1.55, 1.18 + 0.03 * math.sin(f / 8.0)); RK(apple, f, 0, 0, f * 3)
@@ -39,13 +41,13 @@ shot(1, 90, (-20, -26, 14), (0, 1.5, 1.0), (-7, -12, 5), (0, 1.5, 1.1), 22, 24)
 shot(91, 150, (0.15, 0.1, 1.45), (0, 1.55, 1.2), (0.05, 0.45, 1.32), (0, 1.55, 1.2), 40, 46)
 # girl wakes up to it
 stand(girl, 1, (-22, 0.6, 0), -90)
-shot(151, 215, (-20.6, 0.75, 1.65), (-22, 0.6, 1.6), (-20.9, 0.7, 1.62), (-22, 0.6, 1.6), 35, 38)
+shot(151, 215, (-19.6, 1.1, 1.7), (-22, 0.6, 1.45), (-19.9, 1.0, 1.65), (-22, 0.6, 1.45), 30, 33)
 face(girl, 151, "n"); face(girl, 165, "sho"); emote(girl, "exc", 166, 190); face(girl, 185, "hap")
 pose(girl, 194, hip=(0, 0, 0), armL=(0, 0, 0), armR=(0, 0, 0)); pose(girl, 202, hip=(25, 0, 0), armL=(-40, 0, -10), armR=(-40, 0, 10))
 # boy wakes up to it
 BRZ = heading((18, 6), (5.8, 0.9)); BF = fwd(BRZ)
 stand(boy, 1, (18, 6, 0), BRZ)
-shot(216, 280, (18 + BF[0] * 1.4, 6 + BF[1] * 1.4, 1.65), (18, 6, 1.6), (18 + BF[0] * 1.2, 6 + BF[1] * 1.2, 1.62), (18, 6, 1.6), 35, 38)
+shot(216, 280, (18 + BF[0] * 2.4 + 0.4, 6 + BF[1] * 2.4 - 0.6, 1.7), (18, 6, 1.45), (18 + BF[0] * 2.1 + 0.4, 6 + BF[1] * 2.1 - 0.6, 1.65), (18, 6, 1.45), 30, 33)
 face(boy, 216, "n"); face(boy, 228, "sho"); emote(boy, "exc", 229, 252); face(boy, 246, "hap")
 pose(boy, 256, hip=(0, 0, 0), armL=(0, 0, 0), armR=(0, 0, 0)); pose(boy, 264, hip=(25, 0, 0), armL=(-40, 0, -10), armR=(-40, 0, 10))
 # the sprint: hay hurdle for her, lava pit for him
@@ -57,7 +59,11 @@ walk(boy, 281, 376, (18, 6), (5.8, 0.9), cyc=10, amp=45, run=True, settle=False)
 jump(boy, 376, 392, (5.8, 0.9), (1.6, 0.7), 1.3)
 walk(boy, 393, 400, (1.6, 0.7), (0.72, 0.6), cyc=10, amp=45, run=True, settle=False)
 face(boy, 378, "sho"); face(boy, 392, "ang")
-shot(281, 350, (0, -14, 4), (0, 1, 1.0), (0, -11.5, 3.2), (0, 1, 1.0), 18, 19)
+def gx(f): return lerp(-22, -8, min(1, max(0, (f - 281) / 79.0)))
+def bxy(f):
+    t = min(1, max(0, (f - 281) / 95.0)); return (lerp(18, 5.8, t), lerp(6, 0.9, t))
+shot(281, 318, lambda f: (gx(f) + 2.2, -2.6, 1.2), lambda f: (gx(f) + 0.2, 0.6, 1.0), lens0=26)
+shot(319, 350, lambda f: (bxy(f)[0] - 1.0, bxy(f)[1] - 3.2, 1.2), lambda f: (bxy(f)[0] - 0.4, bxy(f)[1], 1.0), lens0=26)
 shot(351, 400, (3.6, -2.7, 0.6), (3.5, 0.8, 1.2), (3.1, -2.5, 0.6), (3.0, 0.8, 1.2), 20, 20)
 # both grab at once, stare-down, the pig
 pose(girl, 401, loc=(-0.72, 0.6, 0), rz=-90, hip=(0, 0, 0), legL=0, legR=0, armL=(40, 0, -10), armR=(40, 0, 10))
@@ -70,16 +76,16 @@ for ch in (girl, boy):
 face(girl, 412, "ang"); face(boy, 412, "ang")
 emote(girl, "anger", 414, 450); emote(boy, "anger", 418, 452)
 face(girl, 430, "n"); face(girl, 433, "ang"); face(boy, 437, "n"); face(boy, 440, "ang")
-mob_walk(piggy, 440, 470, (6.0, -3.5), (0.05, -0.35), cyc=10)
+mob_walk(piggy, 440, 470, (6.0, -3.5), (-0.7, -0.45), cyc=10)
 RK(piggy["root"], 474, 0, 0, 0); RK(piggy["head"], 474, 0, 0, 0); RK(piggy["head"], 480, 25, 0, 0)
 emote(piggy, "heart", 475, 490, z=1.35)
 pose(girl, 484, head=(28, 0, 0)); pose(boy, 484, head=(28, 0, 0))
 emote(girl, "anger", 486, 508); emote(boy, "anger", 488, 508)
 emote(piggy, "exc", 492, 508, z=1.35); RK(piggy["head"], 494, 0, 0, 0)
-mob_walk(piggy, 498, 600, (0.05, -0.35), (14, -10), cyc=10)
+mob_walk(piggy, 498, 600, (-0.7, -0.45), (14, -10), cyc=10)
 pose(girl, 510, head=(0, 0, 0)); pose(boy, 510, head=(0, 0, 0))
 shot(401, 450, (0, -3.0, 1.6), (0, 0.8, 1.35), (0, -2.7, 1.55), (0, 0.8, 1.35), 28, 30)
-shot(451, 510, (0.1, -1.7, 0.45), (0, 0.5, 1.35), (0.1, -1.6, 0.45), (0, 0.5, 1.4), 22, 22)
+shot(451, 510, (0.6, -2.2, 0.5), (-0.1, 0.5, 1.2), (0.6, -2.1, 0.5), (-0.1, 0.5, 1.25), 22, 22)
 
 # ==================== C: prank 3, the sand trap (1501-1860) ====================
 PL = (-12.0, -14.0)
@@ -97,7 +103,7 @@ pose(girl, 1560, hip=(0, 0, 0), armL=(0, 0, 0), armR=(0, 0, 0))
 emote(girl, "laugh", 1556, 1572)
 walk(girl, 1562, 1580, (-12.55, -13.55), (-15.5, -16.0), cyc=10, amp=45, run=True, settle=False)
 pose(girl, 1583, loc=(-15.5, -16.0, -0.3), rz=heading((-15.5, -16.0), PL), hip=(30, 0, 0), legL=0, legR=0, armL=(30, 0, -10), armR=(30, 0, 10))
-shot(1501, 1590, (-7.6, -19.6, 3.0), (-12.8, -13.6, 1.6), (-8.2, -19.0, 2.8), (-12.8, -13.8, 1.5), 26, 28)
+shot(1501, 1590, (-10.2, -17.6, 2.4), (-13.2, -13.4, 1.4), (-10.5, -17.2, 2.3), (-13.4, -13.8, 1.3), 26, 28)
 # the boy finds the bait
 BRZ = heading((-10.2, -16.0), PL)
 stand(boy, 1591, (-8.0, -18.5, 0), heading((-8, -18.5), (-10.2, -16.0))); face(boy, 1591, "n")
@@ -125,7 +131,7 @@ for f in range(1674, 1792, 4):
     LK(apple, f, h.x, h.y, h.z + 0.1)
 puffs(smoke, 1695, 1745, (PL[0], PL[1], 0.6), spread=1.0)
 pose(boy, 1704, head=(0, 0, 0)); face(boy, 1712, "ang")
-shot(1681, 1740, (PL[0] - 0.67 * 3.4, PL[1] + 0.74 * 3.4, 1.45), (PL[0], PL[1], 1.7), (PL[0] - 0.67 * 3.8, PL[1] + 0.74 * 3.8, 1.5), (PL[0], PL[1], 1.6), 28, 28)
+shot(1681, 1740, (PL[0] - 0.67 * 3.6, PL[1] + 0.74 * 3.6, 2.4), (PL[0], PL[1], 1.4), (PL[0] - 0.67 * 4.0, PL[1] + 0.74 * 4.0, 2.5), (PL[0], PL[1], 1.4), 28, 28)
 # she takes the apple from his stuck hand and pats his head
 GS = (-13.0, -12.9); GRZ2 = heading(GS, PL)
 walk(girl, 1745, 1775, (-15.5, -16.0), GS, cyc=16)
@@ -165,23 +171,23 @@ for f in range(1951, 2010, 2):
     LK(apple, f, gx - 0.35, 2.25, 1.05 + 0.9 * abs(math.sin(math.pi * (f - 1951) / 16.0)))
 LK(hcover, 2009, HO[0], HO[1], -0.02); LK(hcover, 2013, HO[0], HO[1], -1.72)
 pose(girl, 2009, loc=(-18.95, 2.0, 0), legL=0, legR=0, armL=(0, 0, 0), armR=(0, 0, 0))
-pose(girl, 2014, loc=(HO[0], HO[1], -1.6), armL=(0, 0, 0), armR=(0, 0, 0))
+pose(girl, 2014, loc=(HO[0], HO[1], -1.45), armL=(0, 0, 0), armR=(0, 0, 0))
 face(girl, 2010, "sho"); emote(girl, "exc", 2011, 2030)
 for k, f in enumerate(range(2009, 2031, 2)):
-    t = k / 10.0; z = lerp(1.7, 0.54, t) + 1.2 * math.sin(math.pi * t) * (1 - t * 0.3)
+    t = k / 10.0; z = lerp(1.7, 0.69, t) + 1.2 * math.sin(math.pi * t) * (1 - t * 0.3)
     LK(apple, f, lerp(-19.3, HO[0], t), lerp(2.25, HO[1], t), z)
-LK(apple, 2032, HO[0], HO[1], 0.62); LK(apple, 2035, HO[0], HO[1], 0.54)
+LK(apple, 2032, HO[0], HO[1], 0.77); LK(apple, 2035, HO[0], HO[1], 0.69)
 face(girl, 2040, "ang")
 shot(1951, 2010, (-14.2, -1.6, 1.5), (-14.9, 2.0, 1.1), (-18.6, -1.6, 1.4), (-19.2, 2.0, 0.9), 28, 28)
-shot(2011, 2050, (-20.6, 2.0, 0.5), (HO[0], HO[1], 0.42), (-20.4, 2.0, 0.5), (HO[0], HO[1], 0.42), 35, 40)
+shot(2011, 2050, (-20.9, 1.7, 0.6), (HO[0], HO[1], 0.55), (-20.7, 1.75, 0.6), (HO[0], HO[1], 0.55), 32, 36)
 # the boy gloats, pats her head, walks off with the apple
 walk(boy, 2051, 2075, (-18.3, 7.2), (-19.0, 3.0), cyc=16)
 pose(boy, 2078, rz=180); face(boy, 2051, "lau"); emote(boy, "laugh", 2060, 2098)
 pose(boy, 2082, hip=(40, 0, 0), armL=(80, 0, -8))
 for k, f in enumerate(range(2084, 2100, 4)):
-    pose(boy, f, armL=(100 if k % 2 == 0 else 80, 0, -8)); LK(apple, f, HO[0], HO[1], 0.54 + (0.05 if k % 2 == 0 else 0))
+    pose(boy, f, armL=(100 if k % 2 == 0 else 80, 0, -8)); LK(apple, f, HO[0], HO[1], 0.69 + (0.05 if k % 2 == 0 else 0))
 pose(boy, 2104, armL=(0, 0, 0)); pose(boy, 2110, armR=(90, 0, 8))
-LK(apple, 2114, HO[0], HO[1], 0.54)
+LK(apple, 2114, HO[0], HO[1], 0.69)
 for f in range(2116, 2140, 2):
     h = hand(boy, "R", f); LK(apple, f, h.x, h.y, h.z + 0.05)
 pose(boy, 2122, hip=(0, 0, 0), armR=(170, 0, 0))
@@ -194,7 +200,7 @@ for f in range(2140, 2221, 2):
 shot(2051, 2130, (-21.4, 1.4, 0.8), (-19.0, 2.6, 0.8), (-21.3, 1.3, 0.85), (-19.0, 2.8, 0.9), 26, 27)
 shot(2131, 2220, (-21.6, 0.6, 1.2), (-19.4, 5.0, 1.0), (-21.7, 0.5, 1.25), (-19.8, 6.0, 1.2), 26, 26)
 LK(apple, 2221, 0, 0, HID); LK(apple, 3420, 0, 0, HID)
-pose(girl, 2220, loc=(HO[0], HO[1], -1.6))
+pose(girl, 2220, loc=(HO[0], HO[1], -1.45))
 LK(hcover, 2220, HO[0], HO[1], -1.72)
 
 # ==================== F: creeper in the cart + ravine jump (2941-3420) ====================
@@ -224,7 +230,7 @@ pose(girl, 2966, head=(0, 0, 150))
 for f in range(2978, 3042, 3):
     creepBS.default_value = 3.0 * ((f // 3) % 2); creepBS.keyframe_insert("default_value", frame=f)
 creepBS.default_value = 0; creepBS.keyframe_insert("default_value", frame=3072)
-shot(2941, 3020, lambda f: (30.35, yF(f) - 3.3, 1.5), lambda f: (30.0, yF(f) + 2.5, 1.1), lens0=28)
+shot(2941, 3020, lambda f: (32.2, yF(f) - 2.4, 1.7), lambda f: (30.0, yF(f) + 0.4, 1.2), lens0=26)
 # the kick
 pose(boy, 3030, legR=90); pose(boy, 3038, legR=60); pose(boy, 3041, legR=135, hip=(-25, 0, 0)); pose(boy, 3048, legR=90, hip=(-5, 0, 0))
 for k, f in enumerate(range(3041, 3071, 2)):
@@ -232,7 +238,7 @@ for k, f in enumerate(range(3041, 3071, 2)):
     LK(dzr, f, 30, y0 + 5 * t, 0.25 + 5 * t - 4.9 * t * t + 1.0); RK(dzr, f, -k * 25, 0, 180)
 LK(dzr, 3071, 0, 0, HID); LK(dzr, 3420, 0, 0, HID)
 by = yF(3041) + 0.72 + 5 * (28 / 24.0)
-LK(blast, 3070, 30, by, HID); LK(blast, 3071, 30, by, 2.0); SK(blast, 3071, 0.3); SK(blast, 3080, 3.5)
+LK(blast, 3070, 30, by, HID); LK(blast, 3071, 30, by, 2.0); SK(blast, 3071, 0.3); SK(blast, 3080, 2.2)
 LK(blast, 3084, 30, by, 2.0); LK(blast, 3085, 30, by, HID)
 LK(blastL, 3070, 30, by, 2.0)
 for f, e in ((3070, 0), (3071, 20000), (3080, 6000), (3090, 0)):
@@ -245,13 +251,13 @@ shot(3021, 3090, lambda f: (32.6, yF(f) + 0.3, 1.6), lambda f: (30.0, yF(f) + 0.
 pose(boy, 3098, rz=0); pose(boy, 3106, rz=180, armL=(40, 0, -20), armR=(40, 0, 20))
 pose(girl, 3098, head=(0, 0, 0), armL=(40, 0, -20), armR=(40, 0, 20))
 face(girl, 3176, "sho"); face(boy, 3177, "sho"); emote(girl, "exc", 3176, 3198); emote(boy, "exc", 3178, 3198)
-shot(3091, 3214, lambda f: (36.5, yF(f) - 4.0, 2.4), lambda f: (30.0, yF(f) - 7.0, 0.5), lens0=24)
+shot(3091, 3214, lambda f: (35.0, yF(f) - 4.5, 2.0), lambda f: (30.0, yF(f) - 0.5, 0.8), lens0=24)
 # the jump
 for ch in (girl, boy):
     pose(ch, 3222, armL=(40, 0, -20), armR=(40, 0, 20)); pose(ch, 3228, armL=(170, 0, -25), armR=(170, 0, 25))
     pose(ch, 3268, armL=(170, 0, -25), armR=(170, 0, 25)); pose(ch, 3276, armL=(40, 0, -20), armR=(40, 0, 20))
 face(girl, 3246, "hap"); face(boy, 3246, "lau")
-shot(3215, 3300, (36.0, -23.5, 0.45), (30.0, -23.5, 1.6), (36.0, -24.0, 0.45), (30.0, -24.5, 1.4), 22, 22, shake=(3270, 3290, 0.12))
+shot(3215, 3300, (34.6, -23.5, 0.5), (30.0, -23.5, 1.6), (34.6, -24.0, 0.5), (30.0, -24.5, 1.4), 24, 24, shake=(3270, 3290, 0.12))
 for o in SPARK: o.location = (30, -26.6, 0.2)
 burst(SPARK, 3271, (30, -26.6, 0.2), vel=(1.0, 3.0), up=(1.0, 3.0), dur=16, floor=0.05)
 # relief, crane out into the dark
@@ -292,7 +298,7 @@ for ch, p in ((girl, GXY), (boy, BXY)):
     pose(ch, 3842, head=(0, 0, -60))
 pose(girl, 3860, head=(0, 0, -80)); pose(boy, 3860, head=(0, 0, 80))
 face(girl, 3862, "ang"); face(boy, 3862, "ang"); emote(girl, "anger", 3864, 3896); emote(boy, "anger", 3866, 3896)
-shot(3811, 3900, (10.05, -66.0, 1.15), (10.05, -63.0, 1.0), (10.05, -65.7, 1.1), (10.05, -63.0, 1.0), 32, 34)
+shot(3811, 3900, (10.05, -67.6, 1.3), (10.05, -63.0, 1.0), (10.05, -67.3, 1.3), (10.05, -63.0, 1.0), 28, 30)
 # the dive and the bonk
 pose(girl, 3904, loc=(GXY[0], GXY[1], 0), rz=90, head=(0, 0, 0), hip=(30, 0, 0), armL=(60, 0, -10), armR=(60, 0, 10))
 pose(boy, 3904, loc=(BXY[0], BXY[1], 0), rz=-90, head=(0, 0, 0), hip=(30, 0, 0), armL=(60, 0, -10), armR=(60, 0, 10))
@@ -345,6 +351,6 @@ face(girl, 4280, "hap"); face(boy, 4280, "lau")
 emote(girl, "laugh", 4282, 4318); emote(boy, "laugh", 4283, 4318)
 for k, f in enumerate(range(4284, 4320, 4)):
     pose(girl, f, hip=(8 + 12 * (k % 2), 0, 0)); pose(boy, f, hip=(-6 + 14 * ((k + 1) % 2), 0, 0))
-shot(4231, 4320, (12.0, -41.6, 1.4), (12.0, -37.0, 1.0), (12.0, -41.2, 1.35), (12.0, -37.0, 1.0), 30, 32)
+shot(4231, 4320, (14.6, -40.6, 1.6), (11.6, -37.6, 0.9), (14.4, -40.4, 1.55), (11.6, -37.6, 0.9), 30, 32)
 sc.view_settings.exposure = 0.3; sc.keyframe_insert("view_settings.exposure", frame=4296)
 sc.view_settings.exposure = -9.0; sc.keyframe_insert("view_settings.exposure", frame=4320)

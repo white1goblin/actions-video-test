@@ -149,7 +149,7 @@ def puffs(objs, f0, f1, origin, spread=0.4):
         x, y = origin[0] + rnd.uniform(-spread, spread), origin[1] + rnd.uniform(-spread, spread)
         LK(o, s0 - 1, x, y, HID)
         LK(o, s0, x, y, origin[2]); SK(o, s0, 0.4)
-        LK(o, min(f1, s0 + 40), x + rnd.uniform(-0.3, 0.3), y, origin[2] + 1.8); SK(o, min(f1, s0 + 40), 1.0)
+        LK(o, min(f1, s0 + 40), x + rnd.uniform(-0.3, 0.3), y, origin[2] + 1.8); SK(o, min(f1, s0 + 40), 0.6)
         LK(o, min(f1, s0 + 40) + 1, 0, 0, HID)
 
 # ==================== S2: tug of war, the fall (151-330) ====================
@@ -207,7 +207,7 @@ for i, t in enumerate(tears):
 
 # ==================== S5: he is alive (571-700) ====================
 shot(571, 632, (3.65, -0.95, 1.6), (1.1, 0.3, 1.25), (3.55, -0.8, 1.58), (1.2, 0.3, 1.28), 30, 31)
-shot(633, 700, (1.25, -2.7, 1.5), (1.25, 0.28, 1.25), (1.25, -2.5, 1.48), (1.25, 0.28, 1.25), 28, 29)
+shot(633, 700, (1.25, -3.6, 1.6), (1.25, 0.28, 1.15), (1.25, -3.4, 1.58), (1.25, 0.28, 1.15), 24, 25)
 hide_char(boy, 571, False, keep=[boy["cap"], rod] + list(boy["cap"].children) + list(bottle.children))
 face(boy, 571, "lau")
 walk(boy, 571, 596, (0.3, 0.25), (0.92, 0.25))
@@ -295,7 +295,7 @@ for f in range(1040, 1110, 4):
     j = 3 * math.sin(f * 1.7)
     pose(girl, f, loc=(GX + 0.3, TY, -0.625), hip=(-25 + j, 0, 0), armL=(120, 0, -25 + j), armR=(120, 0, 25 - j))
 shot(961, 1035, (TX + 6.8, TY + 2.0, 1.3), (TX, TY, 2.4), (TX + 5.0, TY + 2.2, 1.25), (TX + 0.5, TY, 2.0), 26, 26)
-shot(1036, 1080, (TX + 0.35, TY + 0.05, 1.15), (GX + 0.3, TY, 0.95), (TX + 0.5, TY + 0.05, 1.1), (GX + 0.3, TY, 0.9), 32, 38)
+shot(1036, 1080, (TX - 0.6, TY + 0.9, 2.9), (GX + 0.3, TY, 0.7), (TX - 0.5, TY + 0.8, 2.8), (GX + 0.3, TY, 0.7), 30, 34)
 shot(1081, 1140, (TX + 4.2, TY + 2.6, 0.6), (TX - 0.2, TY - 1.2, 3.5), (TX + 4.6, TY + 2.9, 0.65), (TX - 0.2, TY - 1.2, 3.4), 22, 22)
 emote(boy, "laugh", 1086, 1126, z=2.6)
 for f in range(1084, 1141, 6): pose(boy, f, hip=(-8 + 8 * ((f // 6) % 2), 0, 0), armR=(115 + 10 * ((f // 6) % 2), 0, 0))
@@ -343,7 +343,7 @@ walk(girl, 1344, 1384, (-0.95, 1.5), (1.4, 3.4), cyc=10, amp=45, run=True, settl
 shot(1381, 1470, (5.5, -5.0, 3.8), (-0.5, 3.0, 1.0), (5.8, -5.4, 4.0), (0.5, 3.6, 1.0), 24, 24, shake=(1385, 1430, 0.18))
 CX, CY = -1.25, 3.0
 LK(realc["root"], 1385, CX, CY, 0); LK(realc["root"], 1386, CX, CY, HID)
-LK(blast, 1385, CX, CY, HID); LK(blast, 1386, CX, CY, 0.8); SK(blast, 1386, 0.3); SK(blast, 1394, 4.5); SK(blast, 1402, 5.5)
+LK(blast, 1385, CX, CY, HID); LK(blast, 1386, CX, CY, 0.8); SK(blast, 1386, 0.3); SK(blast, 1394, 2.8); SK(blast, 1402, 3.4)
 LK(blast, 1402, CX, CY, 0.8); LK(blast, 1403, CX, CY, HID)
 LK(blastL, 1386, CX, CY, 1.5)
 for f, e in ((1385, 0), (1386, 25000), (1394, 9000), (1406, 0)):
@@ -421,7 +421,7 @@ for f in range(1692, 1776, 4):
     tntM.default_value = 4.0 * ((f // 4) % 2); tntM.keyframe_insert("default_value", frame=T(f))
 shot(1761, 1860, (17.0, TNTY - 5.0, 3.2), (12.0, TNTY + 1.5, 0.8), (17.6, TNTY - 5.6, 3.5), (12.0, TNTY + 1.5, 0.9), 26, 25,
      shake=(1776, 1815, 0.22))
-LK(blast, 1775, 12, TNTY, HID); LK(blast, 1776, 12, TNTY, 0.6); SK(blast, 1776, 0.4); SK(blast, 1786, 6.0); SK(blast, 1794, 7.0)
+LK(blast, 1775, 12, TNTY, HID); LK(blast, 1776, 12, TNTY, 0.6); SK(blast, 1776, 0.4); SK(blast, 1786, 3.8); SK(blast, 1794, 4.3)
 LK(blast, 1794, 12, TNTY, 0.6); LK(blast, 1795, 12, TNTY, HID)
 LK(blastL, 1775, 12, TNTY, 1.5)
 for f, e in ((1775, 0), (1776, 40000), (1786, 12000), (1800, 0)):

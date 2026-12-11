@@ -70,7 +70,7 @@ T["planks"] = make_img("planks", 16, 16, planks)
 T["cobble"] = make_img("cobble", 16, 16, cobble)
 T["bark"] = make_img("bark", 16, 16, bark)
 T["leaves"] = make_img("leaves", 16, 16, speck((0.16, 0.38, 0.10), (0.08, 0.22, 0.05), 0.35, 0.05))
-T["lava"] = make_img("lava", 16, 16, speck((0.95, 0.28, 0.02), (1.0, 0.62, 0.08), 0.3, 0.08))
+T["lava"] = make_img("lava", 16, 16, speck((0.85, 0.16, 0.0), (1.0, 0.45, 0.02), 0.3, 0.06))
 T["tnt"] = make_img("tnt", 16, 16, tnt)
 T["stripe"] = make_img("stripe", 16, 16, wool_stripe)
 T["knit"] = make_img("knit", 16, 16, lambda x, y: (0.30 + (0.04 if x % 2 == 0 else 0),) * 3)
@@ -182,7 +182,7 @@ M = {k: mat_box(k, T[k]) for k in ["grass", "dirt", "planks", "cobble", "bark", 
                                    "skin", "hair", "bskin", "bhair", "hood", "jeans", "cap", "creep", "hay", "paint",
                                    "pumpkin", "pig", "iron", "ghast", "sand"]}
 M["braidk"] = mat_box("braidk", T["braidk"], rough=0.6)
-M["lava"] = mat_box("lava", T["lava"], emit=1.3)
+M["lava"] = mat_box("lava", T["lava"], emit=0.55)
 M["window"] = mat_box("window", T["window"], emit=0.0)
 M["gold"] = mat_flat("gold", (1.0, 0.66, 0.08), emit=0.18, rough=0.3, metal=0.7)
 M["goldin"] = mat_flat("goldin", (1.0, 0.85, 0.45), emit=0.15)
@@ -198,8 +198,8 @@ M["smoke"] = mat_flat("smoke", (0.25, 0.25, 0.27), rough=1.0)
 M["tear"] = mat_flat("tear", (0.45, 0.75, 1.0), emit=1.5)
 M["torch"] = mat_flat("torchhead", (1.0, 0.75, 0.3), emit=0.0)
 M["potion"] = mat_flat("potion", (1.0, 0.45, 0.10), emit=2.0)
-M["blast"] = mat_flat("blast", (1.0, 0.62, 0.18), emit=9.0)
-M["blastc"] = mat_flat("blastc", (1.0, 0.92, 0.6), emit=14.0)
+M["blast"] = mat_flat("blast", (1.0, 0.45, 0.08), emit=3.5)
+M["blastc"] = mat_flat("blastc", (1.0, 0.85, 0.4), emit=6.0)
 M["scorch"] = mat_flat("scorch", (0.02, 0.02, 0.02), rough=1.0)
 M["rail"] = mat_flat("rail", (0.45, 0.45, 0.48), rough=0.4, metal=0.8)
 M["flowerR"] = mat_flat("flowerR", (0.9, 0.1, 0.1)); M["flowerY"] = mat_flat("flowerY", (1.0, 0.85, 0.1))
@@ -391,7 +391,7 @@ for i in range(14):
 
 # torches (light on at dusk)
 TORCH_LIGHTS = []
-for (x, y) in [(-1.8, 0.8), (1.7, 2.6), (0.5, 8.0), (6.2, 6.0), (-3.2, -3.0), (-8, 3.2), (9.8, -2.0), (-3.5, 4.0), (-9.8, -15.8), (-13.8, -15.8), (-17.3, 3.4), (-20.6, 0.4)]:
+for (x, y) in [(-1.8, 0.8), (1.7, 2.6), (0.5, 8.0), (6.2, 6.0), (-3.2, -3.0), (-8, 3.2), (9.8, -2.0), (-3.5, 4.0), (-9.8, -15.8), (-13.8, -15.8), (-17.3, 3.4), (-20.6, 0.4), (-15.8, 3.2), (-13.2, -11.0)]:
     box("tpost", (0.12, 0.12, 1.5), (x, y, 0.75), M["bark"]); box("thead", (0.16, 0.16, 0.2), (x, y, 1.6), M["torch"])
     TORCH_LIGHTS.append(light("torchL", "POINT", (x, y, 1.9), 0, (1.0, 0.6, 0.25), 0.15))
 
