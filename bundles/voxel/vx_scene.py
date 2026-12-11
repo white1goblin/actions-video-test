@@ -141,11 +141,12 @@ M = {k: mat_box(k, T[k]) for k in ["planks", "bricks", "deep", "knit", "pants", 
 M["lantern"] = mat_box("lantern", T["lantern"], emit=0.9)
 M["braidk"] = mat_box("braidk", T["braidk"], rough=0.6)
 M["gface"] = mat_uv("gface", T["gface"]); M["zface"] = mat_uv("zface", T["zface"])
-M["phone"] = mat_flat("phone", (0.35, 0.55, 0.95), emit=1.3)
+M["phone"] = mat_flat("phone", (0.35, 0.55, 0.95), emit=0.35)
 M["phonecase"] = mat_flat("phonecase", (0.02, 0.02, 0.02))
 M["glass"] = mat_flat("glass", (0.85, 0.95, 1.0))
 _g = M["glass"].node_tree.nodes["Principled BSDF"]
-_g.inputs["Metallic"].default_value = 1.0; _g.inputs["Roughness"].default_value = 0.04
+_g.inputs["Metallic"].default_value = 0.6; _g.inputs["Roughness"].default_value = 0.08
+_g.inputs["Emission Color"].default_value = (0.7, 0.9, 1.0, 1); _g.inputs["Emission Strength"].default_value = 0.6
 M["chain"] = mat_flat("chain", (0.08, 0.08, 0.1))
 M["dust"] = mat_flat("dust", (1.0, 0.75, 0.45), emit=0.8)
 
@@ -279,7 +280,7 @@ po = bpy.data.objects.new("phoneglow", pg); sc.collection.objects.link(po); po.p
 
 fogm = bpy.data.materials.new("fog"); fogm.use_nodes = True
 _n = fogm.node_tree.nodes; _n.remove(_n["Principled BSDF"])
-_v = _n.new("ShaderNodeVolumePrincipled"); _v.inputs["Density"].default_value = 0.035
+_v = _n.new("ShaderNodeVolumePrincipled"); _v.inputs["Density"].default_value = 0.022
 _v.inputs["Color"].default_value = (0.7, 0.75, 0.85, 1)
 fogm.node_tree.links.new(_v.outputs[0], _n["Material Output"].inputs["Volume"])
 box("fog", (W - 0.02, LEN - 1, HGT - 0.02), (0, -LEN / 2 + 3.5, HGT / 2), fogm)
