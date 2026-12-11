@@ -134,13 +134,13 @@ def mat_flat(name, col, emit=0.0, glass=False):
     return m
 
 M = {k: mat_box(k, T[k]) for k in ["planks", "bricks", "deep", "knit", "pants", "skin", "hair", "door", "zskin", "zshirt", "zpants"]}
-M["lantern"] = mat_box("lantern", T["lantern"], emit=6.0)
+M["lantern"] = mat_box("lantern", T["lantern"], emit=1.6)
 M["gface"] = mat_uv("gface", T["gface"]); M["zface"] = mat_uv("zface", T["zface"])
 M["phone"] = mat_flat("phone", (0.6, 0.8, 1.0), emit=4.0)
 M["phonecase"] = mat_flat("phonecase", (0.02, 0.02, 0.02))
 M["glass"] = mat_flat("glass", (0.75, 0.9, 0.95), glass=True)
 M["chain"] = mat_flat("chain", (0.08, 0.08, 0.1))
-M["dust"] = mat_flat("dust", (1.0, 0.8, 0.5), emit=3.0)
+M["dust"] = mat_flat("dust", (1.0, 0.75, 0.45), emit=0.8)
 
 # ---------- geometry helpers ----------
 def box(name, size, loc, mat, parent=None, anchor="c", rot=(0, 0, 0)):
@@ -237,27 +237,35 @@ def lantern(loc, power):
     ld = bpy.data.lights.new("lamp", "POINT"); ld.energy = power; ld.color = (1.0, 0.68, 0.35); ld.shadow_soft_size = 0.1
     lo = bpy.data.objects.new("lamp", ld); sc.collection.objects.link(lo); lo.location = (x, y, z - 0.3)
 lantern((0.2, -2.6, 3.1), 90)
-lantern((0.0, -11.5, 3.1), 35)
+lantern((0.0, -7.6, 3.1), 45)
 
 # dust motes near the near lantern
-for i in range(40):
-    box("dust", (0.018, 0.018, 0.018),
+for i in range(14):
+    box("dust", (0.012, 0.012, 0.012),
         (random.uniform(-0.9, 1.3), random.uniform(-4.0, -1.0), random.uniform(1.6, 3.4)), M["dust"])
 
 # glass shards on the floor
 for i in range(7):
     s = random.uniform(0.6, 1.6)
-    box("shard", (0.10 * s, 0.05 * s, 0.012), (random.uniform(-0.6, 0.6), random.uniform(-3.6, -2.6), 0.006),
+    box("shard", (0.10 * s, 0.05 * s, 0.012), (random.uniform(-0.6, 0.6), random.uniform(-3.4, -2.6), 0.006),
         M["glass"], rot=(0, 0, R(random.uniform(0, 180))))
 
 # ---------- characters ----------
-girl, gp = humanoid("girl", "girl", (-0.75, -1.2, 0), R(-25),
+girl, gp = humanoid("girl", "girl", (-0.85, -2.0, 0), R(-30),
                     {"legL": 28, "legR": -22, "armR": (62, 0, 12), "armL": (-18, 0, -8),
                      "head": (8, 0, -20), "phone": True})
 zpose = {"armL": (90, 0, 0), "armR": (90, 0, 0)}
 for i, (x, tilt) in enumerate(((-1.3, 16), (0.0, -6), (1.3, -18))):
     zp = dict(zpose); zp["head"] = (0, tilt, 0)
-    humanoid("zombie%d" % i, "zomb", (x, -9.2 - (i % 2) * 0.6, 0), 0, zp)
+    humanoid("zombie%d" % i, "zomb", (x, -7.2 - (i % 2) * 0.5, 0), 0, zp)
+
+
+# key: warm low light from camera-left, and phone glow on the face
+key = bpy.data.lights.new("key", "AREA"); key.energy = 35; key.color = (1.0, 0.75, 0.5); key.size = 1.2
+ko = bpy.data.objects.new("key", key); sc.collection.objects.link(ko); ko.location = (-0.2, 0.6, 2.2)
+kc = ko.constraints.new("TRACK_TO"); kc.target = bpy.data.objects["girl_head"]; kc.track_axis = "TRACK_NEGATIVE_Z"; kc.up_axis = "UP_Y"
+pg = bpy.data.lights.new("phoneglow", "POINT"); pg.energy = 4; pg.color = (0.6, 0.8, 1.0); pg.shadow_soft_size = 0.05
+po = bpy.data.objects.new("phoneglow", pg); sc.collection.objects.link(po); po.parent = bpy.data.objects["girl_screen"]; po.location = (0, 0.15, 0)
 
 # ---------- world, camera, render ----------
 wd = bpy.data.worlds.new("w"); sc.world = wd; wd.use_nodes = True
@@ -268,8 +276,8 @@ fo = bpy.data.objects.new("fill", fill); sc.collection.objects.link(fo); fo.loca
 
 cd = bpy.data.cameras.new("cam"); cd.lens = 26
 cam = bpy.data.objects.new("cam", cd); sc.collection.objects.link(cam); sc.camera = cam
-cam.location = (1.35, 2.6, 1.05)
-tgt = empty("tgt", (-0.55, -6.0, 1.55))
+cam.location = (1.0, 2.4, 1.15)
+tgt = empty("tgt", (-0.2, -6.0, 1.45))
 c = cam.constraints.new("TRACK_TO"); c.target = tgt; c.track_axis = "TRACK_NEGATIVE_Z"; c.up_axis = "UP_Y"
 
 sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = SAMP
@@ -279,7 +287,7 @@ except Exception: pass
 sc.cycles.max_bounces = 6
 sc.render.resolution_x = RX; sc.render.resolution_y = RY; sc.render.resolution_percentage = 100
 sc.view_settings.view_transform = "AgX"; sc.view_settings.look = "AgX - Medium High Contrast"
-sc.view_settings.exposure = 0.6
+sc.view_settings.exposure = 0.9
 sc.render.filepath = OUT; sc.render.image_settings.file_format = "PNG"
 t0 = time.time()
 bpy.ops.render.render(write_still=True)
