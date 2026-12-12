@@ -58,7 +58,8 @@ box("pjfencecap", (0.32, 0.32, 0.12), (PJ_POST[0], PJ_POST[1], 1.5), M["fence"])
 PJ_LAND = (6.7, 0.6)
 block(PJ_LAND[0], PJ_LAND[1], 0, M["quartz"])
 BUSH = (-4.4, -3.4)
-box("bush", (1.3, 1.3, 1.1), (BUSH[0], BUSH[1], 0.55), M["leaves"]); box("bush2", (0.8, 0.8, 0.5), (BUSH[0] + 0.1, BUSH[1], 1.3), M["leaves"])
+BUSHO = [box("bush", (1.3, 1.3, 1.1), (BUSH[0], BUSH[1], 0.55), M["leaves"]), box("bush2", (0.8, 0.8, 0.5), (BUSH[0] + 0.1, BUSH[1], 1.3), M["leaves"])]
+BUSH0 = [tuple(o.location) for o in BUSHO]
 
 # =============== beacons (checkpoints) ===============
 BEACONS = []
@@ -134,7 +135,7 @@ def slime_block(nm):
     box(nm + "O", (0.98, 0.98, 0.98), (0, 0, 0), M["slime"], e); box(nm + "I", (0.6, 0.6, 0.6), (0, 0, 0), M["slimein"], e)
     return e
 slime = slime_block("slime"); slime2 = slime_block("slime2")
-VDUST = [box("vdust", (0.14, 0.14, 0.14), HIDE, M["dustv"]) for _ in range(48)]
+VDUST = [box("vdust", (0.2, 0.2, 0.2), HIDE, M["dustv"] if _ % 3 else M["crack"]) for _ in range(72)]
 SPARK = [box("spark", (0.09, 0.09, 0.09), HIDE, M["spark"]) for _ in range(28)]
 for o in VDUST + SPARK:
     try: o.visible_shadow = False
@@ -149,14 +150,17 @@ keyL = light("keyL", "POINT", (0, 0, 0), 0, (1.0, 0.85, 0.7), 0.6)
 fillL = light("fillL", "POINT", HIDE, 0, (0.55, 0.65, 1.0), 2.0)
 
 def hand(name):
+    """POV arm: skin fist at the far end, coloured sleeve + white cuff at the near end so it reads as a hand"""
     e = empty(name, (0, 0, 0), parent=cam)
     arm = box(name + "_arm", (0.15, 0.15, 0.46), (0, 0, 0), M["hand"], e)
+    slv = box(name + "_sleeve", (0.168, 0.168, 0.25), (0, 0, 0.115), M["sleeve"], e)
+    cuf = box(name + "_cuff", (0.176, 0.176, 0.045), (0, 0, -0.012), M["cuff"], e)
     th = box(name + "_thumb", (0.06, 0.15, 0.06), (0, 0.13, -0.17), M["hand"], e)
     th.hide_render = True
     hs = empty(name + "_held", (0, 0.0, -0.3), parent=e)
     box(name + "_hslime", (0.2, 0.2, 0.2), (0, 0, 0), M["slime"], hs); box(name + "_hslimei", (0.12, 0.12, 0.12), (0, 0, 0), M["slimein"], hs)
     for o in [hs] + list(hs.children): o.hide_render = True
-    return {"e": e, "arm": arm, "thumb": th, "held": hs}
+    return {"e": e, "arm": arm, "thumb": th, "held": hs, "sleeve": slv, "cuff": cuf}
 HAND_R = hand("handR"); HAND_L = hand("handL")
 for hd in (HAND_R, HAND_L):
     for o in [hd["e"]] + list(hd["e"].children_recursive):
@@ -187,7 +191,7 @@ def sky(cols, strength):
 
 SUN_AZ = (0.38, 0.925)   # horizontal direction to the sun (normalised)
 SUN_D = 330.0
-SUN_HS = 15.0            # half size of the square sun (about 2.6 degrees)
+SUN_HS = 30.0            # half size of the square sun (about 5.2 degrees): big enough to read as the countdown
 LINE_Z = -1.0            # the red "reset line" in the sky (sun touching it = timer running out)
 sun_disc = box("sundisc", (2 * SUN_HS, 0.1, 2 * SUN_HS), HIDE, M["sun"])
 sun_halo = box("sunhalo", (2 * SUN_HS * 1.9, 0.1, 2 * SUN_HS * 1.9), HIDE, M["sunhalo"])
@@ -223,7 +227,7 @@ def place_sun(elev_deg):
 pip = human("pip", "pip")
 nova = human("nova", "nova")
 ghost = human("ghost", "you")
-gpip = human("gpip", "pip", ghost=True, gmat=M["ghostk"])
-gnova = human("gnova", "nova", ghost=True, gmat=M["ghostk"])
+gpip = human("gpip", "pip", ghost=True, gmat=M["ghostk"], kidface=True)
+gnova = human("gnova", "nova", ghost=True, gmat=M["ghostk"], kidface=True)
 CHARS = [pip, nova, ghost, gpip, gnova]
 PROJ_EXTRA = {}

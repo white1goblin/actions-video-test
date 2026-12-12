@@ -123,6 +123,9 @@ NOVAF = {
 }
 GHP = {"b": (0.03, 0.33, 1.0), "e": (1.0, 1.0, 1.0), "d": (0.01, 0.12, 0.6)}
 GHOSTF = {"n": ["bbbbbbbb", "bbbbbbbb", "bbbbbbbb", "beebbeeb", "beebbeeb", "bbbbbbbb", "bbbddbbb", "bbbbbbbb"]}
+# mini ghost kids: dark navy face so the white eyes read against the blue glow
+GHKP = {"b": (0.0, 0.03, 0.22), "e": (1.0, 1.0, 1.0), "d": (0.0, 0.0, 0.05)}
+GHOSTKF = {"n": ["bbbbbbbb", "bbbbbbbb", "beebbeeb", "beebbeeb", "beebbeeb", "bbbbbbbb", "bbddddbb", "bbbbbbbb"]}
 
 HEART_ROWS = [".kk...kk.", "kWRk.kRRk", "kWRRkRRRk", "kRRRRRRDk", ".kRRRRDk.", "..kRRDk..", "...kDk...", "....k...."]
 HC = {"k": (0.12, 0.02, 0.03, 1), "R": (0.95, 0.10, 0.12, 1), "W": (1.0, 0.85, 0.85, 1), "D": (0.62, 0.04, 0.06, 1), ".": (0, 0, 0, 0)}
@@ -195,7 +198,9 @@ M["slime"].node_tree.nodes["Principled BSDF"].inputs["Alpha"].default_value = 0.
 M["slimein"] = mat_flat("slimein", (0.20, 0.62, 0.15), emit=0.1, rough=0.3)
 M["black"] = mat_flat("black", (0.03, 0.03, 0.03))
 M["white"] = mat_flat("white", (0.95, 0.95, 0.95))
-M["hand"] = mat_flat("hand", (0.97, 0.97, 0.97), emit=0.18, rough=0.8)
+M["hand"] = mat_flat("hand", (0.93, 0.72, 0.56), emit=0.10, rough=0.8)          # YOU: skin fist
+M["sleeve"] = mat_flat("sleeve", (0.10, 0.36, 0.78), emit=0.06, rough=0.8)     # YOU: blue hoodie sleeve
+M["cuff"] = mat_flat("cuff", (0.95, 0.95, 0.95), emit=0.10, rough=0.8)
 M["fence"] = mat_box("fence", TX["planks"])
 M["ystripe"] = mat_flat("ystripe", (1.0, 0.86, 0.15), rough=0.7)
 M["teal"] = mat_flat("teal", (0.10, 0.78, 0.72), rough=0.6)
@@ -282,7 +287,7 @@ def faces_for(name, head, table, pal, mat_fn=None):
 
 def ghost_face_mat(nm, img): return mat_glass(nm, (1, 1, 1), 1.4, 0.85, img=img, tint=(0.45, 0.72, 1.0))
 
-def human(name, kind, ghost=False, gmat=None):
+def human(name, kind, ghost=False, gmat=None, kidface=False):
     """kind: pip | nova | you. ghost=True builds the same silhouette in see-through glowing blue."""
     root = empty(name, (0, 0, -500))
     G = gmat or M["ghost"]
@@ -300,6 +305,8 @@ def human(name, kind, ghost=False, gmat=None):
         arm = box(name + "_arm" + side, (4 * P, 4 * P, 12 * P), (sx * P, 0, 12 * P), shirt, hip, "top")
         box(name + "_hand" + side, (4.02 * P, 4.02 * P, 3 * P), (0, 0, -10.5 * P), skin, arm)
         pt["arm" + side] = arm
+        if kind == "you" and side == "L":   # thumb for the ghost's thumbs-up (anatomical right hand = armL)
+            pt["thumb"] = box(name + "_thumb", (1.6 * P, 3.2 * P, 1.6 * P), (0, 3.4 * P, -10.0 * P), G, arm); pt["thumb"].hide_render = True
     head = box(name + "_head", (8 * P, 8 * P, 8 * P), (0, 0, 12 * P), skin, hip, "bot"); pt["head"] = head
     hm = G if ghost else None
     if kind == "pip":
@@ -324,7 +331,8 @@ def human(name, kind, ghost=False, gmat=None):
         for sx in (1.5, -1.5): box(name + "_str", (0.6 * P, 0.4 * P, 4 * P), (sx * P, 2.1 * P, 2 * P), hm or M["white"], body)
         box(name + "_pocket", (6 * P, 0.3 * P, 3 * P), (0, 2.05 * P, -3.0 * P), hm or M["teal"], body)
     if pt["ghost"]:
-        fs = faces_for(name, head, GHOSTF, GHP, ghost_face_mat)
+        fs = faces_for(name, head, GHOSTKF if kidface else GHOSTF, GHKP if kidface else GHP,
+                       (lambda nm, img: mat_glass(nm, (1, 1, 1), 2.2, 1.0, img=img)) if kidface else ghost_face_mat)
         for o in [root] + list(root.children_recursive):
             try: o.visible_shadow = False
             except Exception: pass
@@ -340,6 +348,8 @@ def human(name, kind, ghost=False, gmat=None):
 # ---------------- world, rigs, shots ----------------
 def run(fn): exec(open(os.path.join(HERE, fn)).read(), globals())
 run("vx_ghost_world.py")
+run("vx_ghost_lines.py")
+run("vx_ghost_vo_len.py")
 run("vx_ghost_shots.py")
 
 # ---------------- render settings ----------------
