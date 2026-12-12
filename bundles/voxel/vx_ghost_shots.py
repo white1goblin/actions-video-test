@@ -272,10 +272,10 @@ def crumble(f):
         elif k < 70:                   # breaks loose and tumbles into the void, still glowing for a moment
             d = (k - 6) / 24.0
             rr = random.Random(y * 7)
-            o.location = (2.5 + rr.uniform(-0.6, 0.6) * d, y + rr.uniform(-0.3, 0.3) * d, 5.5 - 0.6 * d - 4.9 * d * d)
+            o.location = (2.5 + rr.uniform(0.2, 0.9) * d, y + rr.uniform(-0.3, 0.3) * d, 5.5 - 0.3 * d - 1.7 * d * d)
             o.rotation_euler = (d * rr.uniform(2, 5), d * rr.uniform(-3, 3), d * rr.uniform(-2, 2))
-            s = max(0.35, 1.0 - 0.45 * d); o.scale = (s, s, s)
-            if k < 22 and (k // 3) % 2 == 0: setmat(o, M["flash"])
+            s = max(0.5, 1.0 - 0.25 * d); o.scale = (s, s, s)
+            if k < 30 and (k // 3) % 2 == 0: setmat(o, M["flash"])
         else:
             o.location = HIDE
         if 0 <= k < 46:                # debris burst: chunks of the block + embers
@@ -285,8 +285,8 @@ def crumble(f):
                 d = (k - rr.uniform(0, 4)) / 24.0
                 if d < 0: continue
                 vx, vy, vz = rr.uniform(-1.6, 1.6), rr.uniform(-1.3, 1.3), rr.uniform(0.4, 2.2)
-                VDUST[used].location = (2.5 + vx * d * 1.6, y + vy * d * 1.6, 5.6 + vz * d - 4.9 * d * d)
-                sc_ = max(0.25, 1.3 - d); VDUST[used].scale = (sc_, sc_, sc_)
+                VDUST[used].location = (2.5 + vx * d * 1.6, y + vy * d * 1.6, 5.6 + vz * d - 2.4 * d * d)
+                sc_ = max(0.35, 1.6 - d); VDUST[used].scale = (sc_, sc_, sc_)
                 VDUST[used].rotation_euler = (d * 6 + j, d * 4, 0)
                 used += 1
 
@@ -330,7 +330,7 @@ def reset(f):
     hand_mat(M["hand"] if f < 4740 else M["ghost"])
     vis(card, False)
     board_state("A" if f < 2241 else ("B" if f < 4690 else "C"))
-    portal(0.35 if (f <= 144 or f >= 905) else (0.12 if f < 885 else lerp(0.12, 0.5, tt(f, 885, 905))))
+    portal(0.35 if (f <= 144 or f >= 1011) else (0.12 if f < 885 else (lerp(0.12, 0.5, tt(f, 885, 905)) if f < 905 else lerp(0.5, 0.1, tt(f, 915, 940)))))
     ghost_opacity(0.55)
     LANT_L.data.energy = 0
     setmat(BCF["beam"], M["beamB"] if f >= 4716 else M["beamG"])
@@ -377,19 +377,15 @@ def s_gate(f, a, b):   # gate wide: record board "FASTEST RUN: ??? - 3:12"; Pip 
 
 def s_sign(f, a, b):   # insert: Nova reads the Ghost Gate sign aloud (the rule the climax pays off); Pip bored behind
     setcam(f, (-3.75, -1.55, 1.85), (-3.85, 2.4, 1.62), lerp(28, 31, tt(f, a, b)))
-    np_ = (-2.75, 1.85)
+    np_ = (-2.55, 2.75)
     pointing = smooth(tt(f, 384, 396))
-    setp(nova, (np_[0], np_[1], 0), heading(np_, (-4.3, 2.4)) - 35, head=(0, 0, -25 if f < 470 else 20),
+    setp(nova, (np_[0], np_[1], 0), heading(np_, (-3.75, -1.55)) - 40, head=(0, 0, -25 if f < 470 else 20),
          armL=(lerp(0, 80, pointing) + 6 * math.sin(f * 0.15), lerp(0, -40, pointing), 0), armR=(10, 0, 0))
     setface(nova, f, "n")
-    pp = (-6.05, 3.55)
-    yawn = smooth(tt(f, 440, 452)) * (1 - smooth(tt(f, 476, 488)))
-    setp(pip, (pp[0], pp[1], 0), heading(pp, (-3.75, -1.55)) + 10, armR=(lerp(0, 165, yawn), 0, 0), armL=(lerp(75, 165, yawn), 0, lerp(50, 0, yawn)), hip=(6, 0, 0))
-    setface(pip, f, "sho" if yawn > 0.5 else "smug")
     PROJ_EXTRA["sign"] = (SIGNP[0], SIGNP[1], 1.75)
     lights(f, key=24, fill=12)
 
-PJ_CAM = (10.6, -8.6)
+PJ_CAM = (7.6, -9.8)
 def s_pipjump(f, a, b):   # the Pip-jump: swing around the fence post with one hand on it; Nova watches
     j0, j1 = 586, 640
     u = smooth(tt(f, j0, j1)); st = (5.4, -3.4)
@@ -402,8 +398,8 @@ def s_pipjump(f, a, b):   # the Pip-jump: swing around the fence post with one h
     elif f <= j1:
         ang = R(lerp(-135, 100, u)); r = 1.15
         x, y = PJ_POST[0] + r * math.cos(ang), PJ_POST[1] + r * math.sin(ang)
-        z = 0.85 * math.sin(math.pi * u)
-        rz = 0.6 * heading((x, y), PJ_CAM) + 0.4 * (math.degrees(ang) - 90)     # mostly turned to the lens
+        z = 0.42 * math.sin(math.pi * u)
+        rz = heading((x, y), PJ_CAM) + 15 * math.sin(math.pi * u)     # turned to the lens, post at his side
         kw = dict(ry=6 * math.sin(math.pi * u), legL=55 * math.sin(math.pi * u), legR=20 * math.sin(math.pi * u), head=(5, 0, 0))
         setp(pip, (x, y, z), rz, **kw)
         # which shoulder is nearer the post? that hand grabs the cap, the other swings out for balance
@@ -421,7 +417,7 @@ def s_pipjump(f, a, b):   # the Pip-jump: swing around the fence post with one h
     np_ = (4.0, -3.7)
     setp(nova, (np_[0], np_[1], 0), heading(np_, (7.6, -2.5)) - 15 + (25 if f > 650 else 0), head=(0, 0, 10), **CROSS)
     setface(nova, f, "flat" if f < 652 else "sho")
-    setcam(f, PJ_CAM + (2.6,), (6.3, -2.0, 1.4), 26)
+    setcam(f, PJ_CAM + (2.2,), (6.6, -1.7, 1.3), 26)
     PROJ_EXTRA["post"] = (PJ_POST[0], PJ_POST[1], 1.5)
     lights(f, key=30)
 
@@ -471,7 +467,7 @@ def s_gateghost(f, a, b):   # POV at the gate: portal wakes, the blue ghost step
     gy = lerp(3.0, 1.3, smooth(k))
     s = math.sin(2 * math.pi * (f - 896) / 16) if 896 <= f <= 930 else 0
     gup = smooth(tt(f, 951, 963)) * (1 - smooth(tt(f, 993, 1003)))
-    setp(ghost, (0.0, gy, 0), 180, legL=30 * s, legR=-30 * s, armR=(-25 * s, 0, 0), armL=(lerp(25 * s, 88, gup), 0, 0))
+    setp(ghost, (0.0, gy, 0), 180, legL=30 * s, legR=-30 * s, armR=(-25 * s, 0, 0), armL=(lerp(25 * s, 62, gup), lerp(0, -38, gup), 0))
     ghost["thumb"].hide_render = gup < 0.6
     ghost_opacity(0.55 * smooth(tt(f, 890, 912)))
     if f < 935: sparks(f, (0.0, gy, 1.2), 0.9, n=16, seed=7, rise=1.0)
@@ -486,8 +482,8 @@ def s_gateghost(f, a, b):   # POV at the gate: portal wakes, the blue ghost step
     lights(f, key=20, fill=10)
 
 def s_sun(f, a, b):   # over the kids' shoulders: the big square sun lands on the red reset line -> the countdown starts
-    setcam(f, (2.2, -3.6, 1.95), (2.2 + 0.38 * 30, -3.6 + 0.925 * 30, 1.2), 32)
-    pp, np_ = (2.45, -1.5), (4.05, -1.6)
+    setcam(f, (0.9, -4.4, 1.75), (0.9 + 0.38 * 30, -4.4 + 0.925 * 30, 2.0), 30)
+    pp, np_ = (1.25, -1.35), (2.75, -1.95)
     setp(pip, (pp[0], pp[1], 0), heading(pp, (pp[0] + 0.38, pp[1] + 0.925)), head=(8, 0, 0)); setface(pip, f, "sho")
     turn = smooth(tt(f, 1030, 1042))
     setp(nova, (np_[0], np_[1], 0), heading(np_, (np_[0] + 0.38, np_[1] + 0.925)) + 55 * turn, head=(0, 0, 20 * turn), armL=(lerp(0, 120, smooth(tt(f, 1100, 1112))), 0, 0))
@@ -505,8 +501,8 @@ def ghost_hops(f, f0, per=14):
     return hop(RB_PATH[n], RB_PATH[n + 1], k - n, 0.9), n
 
 def s_rainbow(f, a, b):   # rainbow single-block jumps; rule of three; the third block is a sneaky carpet
-    c, t = mv((6.4, 1.2, 2.8), (0.2, 11.0, 0.7), (5.6, 11.0, 0.8), (1.2, 15.4, 0.55), f, 1340, 1390)
-    setcam(f, c, t, lerp(22, 26, smooth(tt(f, 1340, 1390))))
+    c, t = mv((11.2, 10.0, 3.0), (0.8, 10.3, 0.6), (5.6, 11.0, 0.8), (1.2, 15.4, 0.55), f, 1340, 1390)
+    setcam(f, c, t, lerp(20, 26, smooth(tt(f, 1340, 1390))))
     jumps = [((0.0, 5.0, 0), (0.0, 8.5, 0), 1250, 1276), ((0.0, 8.5, 0), (1.0, 11.5, 0), 1300, 1326), ((1.0, 11.5, 0), (CARPET[0], CARPET[1], 0), 1372, 1398)]
     pos = (0.0, 5.0, 0); rz = 0; face = "smug"; kw = {}
     for (p0, p1, j0, j1) in jumps:
@@ -527,8 +523,8 @@ def s_rainbow(f, a, b):   # rainbow single-block jumps; rule of three; the third
     setp(nova, (np_[0], np_[1], 0), heading(np_, (1.0, 11.5)) - 10, **CROSS)
     setface(nova, f, "flat" if f < 1400 else "sho")
     gp, n = ghost_hops(f, 1170)
-    if n >= 5: gp = RAINBOW[4][:3]; gp = (gp[0], gp[1], gp[2])     # waits on the cyan block, tapping its wrist
-    if n >= 5:
+    if n >= 3: gp = RAINBOW[2][:3]     # waits on the real yellow block (next to the sneaky carpet), tapping its wrist
+    if n >= 3:
         setp(ghost, gp, 190, armL=(85, 0, -45), armR=(70 + 12 * math.sin(f * 0.6), 0, 35))
     else:
         prev = RB_PATH[max(0, n)]; nxt = RB_PATH[min(len(RB_PATH) - 1, n + 1)]
@@ -603,11 +599,11 @@ def s_ladder(f, a, b):   # respawn at the ladder foot, then the climb: they argu
     lights(f, key=26, fill=12)
 
 def s_points(f, a, b):   # on the pillar top: the ghost points back at the record board, far away; the kids turn to look
-    setcam(f, (-6.1, 51.9, 7.75), (-2.4, 4.4, 8.4), lerp(30, 35, tt(f, a, b)))
-    setp(ghost, (-6.15, 48.7, 6), 0 + 180, armL=(100, 0, 0))
+    setcam(f, (-5.7, 53.4, 8.5), (-1.2, 4.4, 9.1), lerp(30, 34, tt(f, a, b)))
+    setp(ghost, (-7.15, 48.1, 6), 172, armL=(100, 0, 0))
     look = smooth(tt(f, 2252, 2272))
-    setp(pip, (-7.0, 49.1, 6), lerp(30, 180, look), head=(8, 0, 0)); setface(pip, f, "sho")
-    setp(nova, (-5.2, 49.3, 6), lerp(-30, -175, look), head=(8, 0, 0)); setface(nova, f, "sho")
+    setp(pip, (-6.35, 48.9, 6), lerp(30, 180, look), head=(8, 0, 0)); setface(pip, f, "sho")
+    setp(nova, (-5.75, 48.25, 6), lerp(-30, -175, look), head=(8, 0, 0)); setface(nova, f, "sho")
     PROJ_EXTRA["board"] = (0, BOARD_Y, BOARD_Z)
     lights(f, key=10, fill=12)
 
@@ -706,8 +702,6 @@ def s_lowpip(f, a, b):   # 3/4 lower angle: Pip sits on the edge, legs dangling,
     k = smooth(tt(f, a, b))
     setcam(f, L3((4.3, 92.9, 7.35), (3.7, 92.3, 7.25), k), (1.05, 89.95, 6.55), lerp(30, 34, k))
     sitpose(pip, PIPSIT, f, head=(-12 if f < 3630 else -4, 0, 0 if f < 3630 else -18)); setface(pip, f, "sad")
-    np_ = (2.55, 88.4)
-    setp(nova, (np_[0], np_[1], 6), heading(np_, PIPSIT), head=(-10, 0, 0), armL=(10, 0, 0), armR=(10, 0, 0)); setface(nova, f, "sad")
     LANT_L.data.energy = 140
     lights(f, key=8, mode="dusk", fill=6)
 
@@ -789,7 +783,8 @@ def s_runpov(f, a, b):   # POV: GO GO GO - run, BOING off the slime, fly over th
     lights(f, key=12, fill=10)
 
 def s_swing(f, a, b):   # wide: Pip swings round the last post and slings Nova to the finish; they slam the beacon as the sun goes out
-    setcam(f, (6.6, 93.4, 9.4), L3((-0.6, 101.0, 7.0), (1.2, 105.5, 7.0), smooth(tt(f, 4612, 4668))), 24)
+    k = smooth(tt(f, 4612, 4668))
+    setcam(f, L3((3.9, 96.6, 8.4), (4.6, 101.6, 8.0), k), L3((-1.2, 100.8, 7.2), (1.3, 106.2, 7.0), k), 26)
     C = (LAST_POST[0], LAST_POST[1])
     cap = (C[0], C[1], 7.42)
     if f < 4618:   # swing: Pip on r=0.85 around the post, Nova on r=1.9 holding his hand
@@ -835,11 +830,11 @@ def s_bluehands(f, a, b):   # RESOLUTION (POV): the beacon glows blue around YOU
     lights(f, key=10, fill=8)
 
 def s_ghostkids(f, a, b):   # back at the gate: board "PIP + NOVA + YOU - 3:12"; two tiny ghost kids argue in front of the dark gate pillars
-    setcam(f, (0.0, -7.9, 1.5), (0.0, 2.0, 4.2), 16)
-    portal(0.05)
+    setcam(f, (0.0, -7.3, 1.5), (0.0, 2.0, 4.05), 16)
+    portal(0.04)
     s = math.sin(f * 0.45)
-    setp(gpip, (-1.25, -2.1, 0), -38, armR=(150 + 25 * s, 0, -10), armL=(60 + 20 * math.sin(f * 0.3), 0, 30), hip=(8, 0, 0), head=(0, 0, 8 * s), scale=0.72)
-    setp(gnova, (1.25, -2.1, 0), 38, armL=(90 + 25 * math.sin(f * 0.6 + 1), 0, 0), armR=(75, 0, -50), hip=(6, 0, 0), head=(0, 0, -8 * math.sin(f * 0.5)), scale=0.72)
+    setp(gpip, (-1.2, -2.3, 0), -140, armR=(150 + 25 * s, 0, -10), armL=(60 + 20 * math.sin(f * 0.3), 0, 30), hip=(8, 0, 0), head=(0, 0, 8 * s), scale=0.86)
+    setp(gnova, (1.2, -2.3, 0), 140, armL=(90 + 25 * math.sin(f * 0.6 + 1), 0, 0), armR=(75, 0, -50), hip=(6, 0, 0), head=(0, 0, -8 * math.sin(f * 0.5)), scale=0.86)
     lights(f, key=12, mode="twilight")
     PROJ_EXTRA["board"] = (0, BOARD_Y, BOARD_Z); PROJ_EXTRA["boardtop"] = (0, BOARD_Y, BOARD_Z + BH / 2 + 0.3)
 

@@ -21,5 +21,6 @@ jobs:
           path: pub
       - run: |
           ls -la pub
+          for f in pub/*; do if [ $(stat -c %s "$f") -gt 90000000 ]; then split -b 90m -d "$f" "$f.part"; rm "$f"; fi; done; ls -la pub
           git config user.name bot; git config user.email bot@users.noreply.github.com
           B="${{ inputs.branch }}"; git checkout --orphan "$B"; git rm -rf --cached . >/dev/null; git add pub; git commit -qm "pub ${{ inputs.run_id }}"; git push -f origin "$B"

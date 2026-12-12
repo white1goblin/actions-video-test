@@ -206,7 +206,7 @@ M["ystripe"] = mat_flat("ystripe", (1.0, 0.86, 0.15), rough=0.7)
 M["teal"] = mat_flat("teal", (0.10, 0.78, 0.72), rough=0.6)
 M["cloud"] = mat_flat("cloud", (1.0, 1.0, 1.0), emit=0.25, rough=1.0)
 M["ghost"] = mat_glass("ghost", (0.02, 0.32, 1.0), 1.35, 0.6, tint=(0.45, 0.72, 1.0))
-M["ghostk"] = mat_glass("ghostk", (0.02, 0.36, 1.0), 1.6, 0.7, tint=(0.45, 0.72, 1.0))       # mini ghost kids at the end
+M["ghostk"] = mat_glass("ghostk", (0.01, 0.30, 1.0), 0.95, 0.75, tint=(0.35, 0.6, 1.0))       # mini ghost kids at the end
 M["portal"] = mat_glass("portal", (0.03, 0.30, 1.0), 1.2, 0.35, tint=(0.5, 0.75, 1.0))
 M["beam"] = mat_glass("beam", (0.02, 0.75, 1.0), 1.6, 0.4, tint=(0.7, 0.95, 1.0))
 M["beamG"] = mat_glass("beamG", (1.0, 0.45, 0.02), 2.0, 0.5, tint=(1.0, 0.85, 0.6))
