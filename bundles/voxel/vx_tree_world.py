@@ -1,6 +1,6 @@
 # Sets, props, monster, POV hands, card. exec'd inside vx_tree.py (shared globals).
-XB = 80.0     # set B (ravine) offset in x
-XC = -80.0    # set C (mine tunnel) offset in x
+XB = 1000.0   # set B (ravine) offset in x (far beyond camera clip_end, so sets never see each other)
+XC = -1000.0  # set C (mine tunnel) offset in x
 HIDE = (0, 0, -500)
 
 def tree(x, y, hgt=4, w=3.2):
@@ -24,11 +24,11 @@ def flowers(cx, cy, n, rx_, ry_, avoid, seed):
 
 # =============== SET A: forest, treehouse, river, sign, mine mouth ===============
 RIV0, RIV1 = -9.0, -5.0           # river strip in y
-box("gA_n", (90, 45, 1.0), (0, RIV1 + 22.5, -0.5), M["grass"])
-box("gA_s", (90, 30, 1.0), (0, RIV0 - 15, -0.5), M["grass"])
-box("riverbed", (90, RIV1 - RIV0, 0.4), (0, (RIV0 + RIV1) / 2, -1.2), M["sand"])
-box("bankN", (90, 0.05, 1.0), (0, RIV1 - 0.02, -0.5), M["dirt"]); box("bankS", (90, 0.05, 1.0), (0, RIV0 + 0.02, -0.5), M["dirt"])
-water = box("water", (90, RIV1 - RIV0, 0.1), (0, (RIV0 + RIV1) / 2, -0.32), M["water"])
+box("gA_n", (400, 200, 1.0), (0, RIV1 + 100, -0.5), M["grass"])
+box("gA_s", (400, 200, 1.0), (0, RIV0 - 100, -0.5), M["grass"])
+box("riverbed", (400, RIV1 - RIV0, 0.4), (0, (RIV0 + RIV1) / 2, -1.2), M["sand"])
+box("bankN", (400, 0.05, 1.0), (0, RIV1 - 0.02, -0.5), M["dirt"]); box("bankS", (400, 0.05, 1.0), (0, RIV0 + 0.02, -0.5), M["dirt"])
+water = box("water", (400, RIV1 - RIV0, 0.1), (0, (RIV0 + RIV1) / 2, -0.32), M["water"])
 TRX, TRY = 0.0, 4.6               # treehouse tree
 for z in range(8): box("bigtrunk", (1.2, 1.2, 1.0), (TRX, TRY, z + 0.5), M["bark"])
 box("bigcanopy", (7, 7, 2.2), (TRX, TRY + 0.4, 9.0), M["leaves"]); box("bigcanopy2", (4.5, 4.5, 1.2), (TRX, TRY + 0.4, 10.6), M["leaves"])
@@ -74,10 +74,10 @@ box("slimeO", (0.9, 0.9, 0.9), (0, 0, 0), M["slime"], slime); box("slimeI", (0.5
 slime2 = empty("slime2", HIDE)  # second slime block (climax / button)
 box("slimeO2", (0.9, 0.9, 0.9), (0, 0, 0), M["slime"], slime2); box("slimeI2", (0.55, 0.55, 0.55), (0, 0, 0), M["slimein"], slime2)
 # sign by the mine
-SIGN = (7.5, 7.0)
-box("signpost", (0.18, 0.18, 1.8), (SIGN[0], SIGN[1], 0.9), M["bark"])
-box("signboard", (2.6, 0.12, 1.15), (SIGN[0], SIGN[1] - 0.05, 1.75), M["planks"])
-text("signtxt", "QUIET!\nIT HEARS YOU", 0.34, M["signink"], (SIGN[0], SIGN[1] - 0.12, 1.75))
+SIGN = (4.6, 1.6)
+for sx in (-1.2, 1.2): box("signpost", (0.18, 0.18, 2.4), (SIGN[0] + sx, SIGN[1], 1.2), M["bark"])
+box("signboard", (3.2, 0.12, 1.4), (SIGN[0], SIGN[1] - 0.05, 1.85), M["planks"])
+text("signtxt", "QUIET!\nIT HEARS YOU", 0.42, M["signink"], (SIGN[0], SIGN[1] - 0.12, 1.85))
 # mine mouth in a hill (set A)
 MA = (12.0, 13.0)
 for (dx, w) in ((-4.5, 5.0), (4.5, 5.0)): box("hillA", (w, 6, 5.0), (MA[0] + dx, MA[1] + 3, 2.5), M["stone"])
@@ -88,9 +88,11 @@ for sx in (-1.8, 1.8): box("mApost", (0.3, 0.3, 3.0), (MA[0] + sx, MA[1] - 0.1, 
 box("mAbeam", (4.2, 0.3, 0.3), (MA[0], MA[1] - 0.1, 3.0), M["planks"])
 for k in range(14): box("tieA", (1.2, 0.18, 0.06), (MA[0], MA[1] + 1.5 - k * 0.6, 0.03), M["planks"])
 for sx in (-0.4, 0.4): box("railA", (0.06, 8.4, 0.06), (MA[0] + sx, MA[1] - 2.4, 0.09), M["rail"])
-avoidA = [(-4.5, 4.5, -3, 8.5), (-50, 50, RIV0 - 0.8, RIV1 + 0.8), (5.5, 18, 5, 18), (-6, 4, -2.5, 2.5)]
+avoidA = [(-4.5, 6.8, -3, 8.5), (-200, 200, RIV0 - 0.8, RIV1 + 0.8), (5.5, 18, 5, 18), (-6, 4, -2.5, 2.5), (-3, 3, -40, -9)]
 scatter_trees(0, 6, 34, 30, 16, avoidA, 3)
-scatter_trees(0, -22, 12, 30, 7, [], 4)
+scatter_trees(0, -22, 12, 30, 7, avoidA, 4)
+scatter_trees(0, 40, 40, 90, 18, [], 41)
+for sgn in (-1, 1): scatter_trees(sgn * 60, 0, 16, 18, 40, avoidA, 42 + sgn)
 flowers(0, 2, 60, 14, 9, avoidA, 5)
 # set A small dynamic props
 SPLASH = [box("splash", (0.18, 0.18, 0.18), HIDE, M["splash"]) for _ in range(14)]
@@ -108,14 +110,15 @@ text("ftxt2", "LEADER", 0.16, M["ink"], (-0.03, 0.47, 1.0), rot=(R(90), 0, R(-90
 RW = 3.0  # half-width of the gap
 for sgn in (-1, 1):
     cx = XB + sgn * (RW + 15)
-    box("gB", (30, 70, 0.5), (cx, 0, -0.25), M["grass"])
-    box("gBd", (30, 70, 1.0), (cx, 0, -1.0), M["dirt"])
-    box("gBs", (30, 70, 15.0), (cx, 0, -9.0), M["stone"])
+    cx = XB + sgn * (RW + 100)
+    box("gB", (200, 300, 0.5), (cx, 0, -0.25), M["grass"])
+    box("gBd", (200, 300, 1.0), (cx, 0, -1.0), M["dirt"])
+    box("gBs", (200, 300, 15.0), (cx, 0, -9.0), M["stone"])
     for k in range(9):  # voxel ledges on the ravine walls
         y = -24 + k * 6 + random.uniform(-1, 1); z = -3 - random.uniform(0, 9)
         box("ledge", (1.0, random.choice((1, 2, 3)), 1.0), (XB + sgn * (RW - 0.5), y, z), M["ore"] if k % 3 == 0 else M["stone"])
-box("ravfloor", (2 * RW, 70, 1.0), (XB, 0, -16.0), M["stone"])
-box("ravwater", (2 * RW, 70, 0.2), (XB, 0, -15.3), M["water"])
+box("ravfloor", (2 * RW, 300, 1.0), (XB, 0, -16.0), M["stone"])
+box("ravwater", (2 * RW, 300, 0.2), (XB, 0, -15.3), M["water"])
 GB_Y = 9.0   # girl's bridge
 for k in range(9):
     x = XB - RW - 0.3 + k * 0.62
@@ -155,12 +158,13 @@ for sx in (-0.5, 0.5): box("railC", (0.06, TY1 - TY0, 0.06), (XC + sx, (TY0 + TY
 for sgn in (-1, 1): box("hillC", (20, 10, 9), (XC + sgn * (TW + 1 + 10), TY1 - 5, 4.5), M["stone"])
 box("hillCtop", (2 * TW + 2, 10, 4.5), (XC, TY1 - 5, TH + 2.25), M["stone"])
 box("hillCgr", (46, 10.2, 0.4), (XC, TY1 - 5, 9.1), M["grass"])
-box("gC", (60, 40, 1.0), (XC, TY1 + 20, -0.5), M["grass"])
+box("gC", (300, 200, 1.0), (XC, TY1 + 100, -0.5), M["grass"])
 for sx in (-TW, TW): box("mCpost", (0.4, 0.4, TH), (XC + sx, TY1 + 0.1, TH / 2), M["planks"])
 box("mCbeam", (2 * TW + 0.4, 0.4, 0.4), (XC, TY1 + 0.1, TH), M["planks"])
 box("signC", (1.6, 0.1, 0.8), (XC + TW + 1.6, TY1 + 0.3, 1.4), M["planks"]); box("signCp", (0.15, 0.15, 1.4), (XC + TW + 1.6, TY1 + 0.35, 0.7), M["bark"])
 text("signCt", "QUIET!", 0.3, M["signink"], (XC + TW + 1.6, TY1 + 0.24, 1.4))
 scatter_trees(XC, TY1 + 18, 14, 25, 12, [(XC - 6, XC + 6, TY1, TY1 + 16)], 13)
+scatter_trees(XC, TY1 + 50, 30, 70, 20, [], 14)
 for sgn in (-1, 1): box("pathC", (1.2, 14, 0.02), (XC + sgn * 0.0, TY1 + 7, 0.01), M["dirt"])
 # gravel pile (hook / crash site) at y = GRAV_Y
 GRAV_Y = 0.0
@@ -292,6 +296,15 @@ for i in range(2):
 sun = light("sun", "SUN", (0, 0, 30), 4.2, (1.0, 0.96, 0.88)); sun.data.angle = R(3)
 wd = bpy.data.worlds.new("w"); sc.world = wd; wd.use_nodes = True
 BG = wd.node_tree.nodes["Background"]
+# gradient sky: horizon -> zenith on the view direction's z
+_tc = wd.node_tree.nodes.new("ShaderNodeTexCoord"); _sep = wd.node_tree.nodes.new("ShaderNodeSeparateXYZ")
+SKY = wd.node_tree.nodes.new("ShaderNodeValToRGB")
+wd.node_tree.links.new(_tc.outputs["Generated"], _sep.inputs["Vector"]); wd.node_tree.links.new(_sep.outputs["Z"], SKY.inputs["Fac"])
+wd.node_tree.links.new(SKY.outputs["Color"], BG.inputs["Color"])
+SKY.color_ramp.elements[0].position = 0.0; SKY.color_ramp.elements[1].position = 0.45
+def sky(hor, zen, strength):
+    SKY.color_ramp.elements[0].color = (*hor, 1); SKY.color_ramp.elements[1].color = (*zen, 1)
+    BG.inputs["Strength"].default_value = strength
 
 girl = human("girl", "girl")
 boy = human("boy", "boy")
