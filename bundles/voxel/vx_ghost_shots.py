@@ -153,7 +153,7 @@ def lights(f, key=0.0, mode=None, fill=0.0, fx=None):
         fillL.location = HIDE; fillL.data.energy = 0
 
 # ---------------- POV hands ----------------
-REST_R = ((0.36, -0.30, -0.70), (22, 14, 0)); REST_L = ((-0.36, -0.30, -0.70), (22, -14, 0))
+REST_R = ((0.44, -0.36, -0.95), (22, 14, 0)); REST_L = ((-0.44, -0.36, -0.95), (22, -14, 0))
 def handpose(hd, loc, rot, show=True, thumb=False, held=False):
     hd["e"].location = loc; hd["e"].rotation_euler = tuple(R(v) for v in rot)
     vis(hd["e"], show)
@@ -225,12 +225,12 @@ def s01(f, a, b):   # HOOK (flash-forward): POV mid-jump over the final gap, 1 h
     setcam(f, (1.1, lerp(91.4, 93.2, t), 8.5 - 0.5 * t * t), (1.3, 104.0, 7.9 - 0.6 * t), 22, shake=0.01)
     gt = tt(f, 30, 130)
     gy = lerp(94.5, 101.5, gt); gz = 6.6 + 1.2 * math.sin(math.pi * min(1.0, gt * 1.1))
-    setp(ghost, (0.2, gy, gz), 8, hip=(22, 0, 0), legL=55, legR=-40, armL=(150, 0, 10), armR=(115, 0, -10))
+    setp(ghost, (0.2, gy, gz), 8, hip=(-22, 0, 0), legL=55, legR=-40, armL=(150, 0, 10), armR=(115, 0, -10))
     ghost_opacity(0.55 * (1 - smooth(tt(f, 112, 132))))
     if f < 132: sparks(f, (0.2, gy - 0.6, gz + 1.0), 0.6, n=18, seed=1, rise=-0.8)
     sw = 4 * math.sin(f * 0.5)
-    handpose(HAND_R, (0.42, -0.24, -0.74), (40 + sw, 18, -10), show=True)
-    handpose(HAND_L, (-0.42, -0.24, -0.74), (40 - sw, -18, 10), show=True)
+    handpose(HAND_R, (0.50, -0.36, -1.0), (48 + sw, 18, -10), show=True)
+    handpose(HAND_L, (-0.50, -0.36, -1.0), (48 - sw, -18, 10), show=True)
     PROJ_EXTRA["finishbeacon"] = (1.5, 107.2, 7.2); PROJ_EXTRA["post"] = (LAST_POST[0], LAST_POST[1], 7.5)
     lights(f, key=0, fx=4420)
 
@@ -259,7 +259,7 @@ def s04(f, a, b):   # the Pip-jump: swing around the fence post out over the voi
         ang = R(lerp(-135, 100, u)); r = 1.0
         x, y = PJ_POST[0] + r * math.cos(ang), PJ_POST[1] + r * math.sin(ang)
         z = 0.95 * math.sin(math.pi * u)
-        setp(pip, (x, y, z), lerp(-70, 30, u), ry=-12 * math.sin(math.pi * u), hip=(6, 0, 0), armR=(0, 95, 0), armL=(150, 0, 25),
+        setp(pip, (x, y, z), math.degrees(math.atan2(-math.cos(ang), math.sin(ang))), ry=-10 * math.sin(math.pi * u), hip=(-8, 0, 0), armR=(-80, 0, 0), armL=(150, 0, 25),
              legL=60 * math.sin(math.pi * u), legR=15)
         setface(pip, f, "grin")
     else:
@@ -269,7 +269,7 @@ def s04(f, a, b):   # the Pip-jump: swing around the fence post out over the voi
     np_ = (4.0, -3.7)
     setp(nova, (np_[0], np_[1], 0), heading(np_, (7.6, -2.5)) - 15, head=(0, 0, 10), **CROSS)
     setface(nova, f, "flat" if f < 540 else "sho")
-    setcam(f, (12.2, 2.6, 2.9), (6.3, -2.2, 1.45), 26)
+    setcam(f, (12.0, -5.0, 2.7), (6.2, -2.3, 1.45), 26)
     PROJ_EXTRA["post"] = (PJ_POST[0], PJ_POST[1], 1.5)
     lights(f, key=30)
 
@@ -281,7 +281,7 @@ def s05(f, a, b):   # POV: YOU slip a slime block behind Pip -> BOING, upside do
         if 640 <= f < 700:
             k = f - 640; sq = 1 - 0.25 * math.exp(-k / 6.0) * math.cos(k * 0.9); slime.scale = (2 - sq, 2 - sq, sq)
     reach = smooth(tt(f, 570, 596)) * (1 - smooth(tt(f, 604, 625)))
-    handpose(HAND_R, (0.36 - 0.12 * reach, -0.30 + 0.02 * reach, -0.70 - 0.3 * reach), (22 + 28 * reach, 14, 0), show=565 <= f <= 760, held=f < 600)
+    handpose(HAND_R, (0.44 - 0.12 * reach, -0.36 + 0.02 * reach, -0.95 - 0.3 * reach), (22 + 28 * reach, 14, 0), show=565 <= f <= 760, held=f < 600)
     if f < 636:
         setp(pip, (-1.5, 0.5, 0), 160, armR=(160, 0, -15), armL=(160, 0, 15)); setface(pip, f, "grin")
     elif f < 644:
@@ -299,7 +299,7 @@ def s05(f, a, b):   # POV: YOU slip a slime block behind Pip -> BOING, upside do
         setp(pip, (BUSH[0], BUSH[1], 2.55), 64, rx=180, legL=20 * math.sin(f * 0.8), legR=-20 * math.sin(f * 0.8), armL=(10, 0, -30), armR=(10, 0, 30), htop=0.6)
         setface(pip, f, "ang")
     lau = f >= 660
-    np_ = (-0.1, 1.0)
+    np_ = (-0.7, 1.3)
     setp(nova, (np_[0], np_[1], 0), heading(np_, (1.4, -4.6)) + (0 if lau else 40), hip=((-8 + 6 * math.sin(f * 0.8)) if lau else 0, 0, 0),
          armR=(60, 0, -20) if lau else (0, 0, 0), armL=(60, 0, 20) if lau else (0, 0, 0))
     if lau: setface(nova, f, "lau")
@@ -317,7 +317,7 @@ def s06(f, a, b):   # rainbow single-block jumps; rule of three; the third block
             face = "grin"
     if f >= 1240:   # falls straight through the carpet
         d = (f - 1240) / 24.0; z = -4.9 * 1.3 * d * d
-        pos = (CARPET[0], CARPET[1], z); rz = -45
+        pos = (CARPET[0], CARPET[1], z); rz = -125
         kw = dict(armL=(172, 0, -18), armR=(172, 0, 18), legL=25, legR=-25)
         face = "sho"
     if f < 1270 or f > 1330:
@@ -377,15 +377,15 @@ def s10(f, a, b):   # crumbling bridge chase; Nova slips, Pip grabs her (first r
     else:
         dip = smooth(tt(f, 3060, 3080))
         w = 0.05 * math.sin(f * 0.9)
-        setp(pip, (2.6, by, 6 - 0.62), -90, hip=(45, 0, 0), legL=-90, legR=-90, armR=(45, 0, 0), armL=(60, 0, -25), head=(20, 0, 0), htop=6 + 1.45)
+        setp(pip, (2.45, by + 0.05, 6 - 0.62), -90, hip=(-48, 0, 0), legL=-90, legR=-90, armR=(48, 0, 0), armL=(80, 0, -25), head=(35, 0, 0), htop=6 + 1.45)
         if not talk(pip, f, 3100, 3150, "yell", "ang"): setface(pip, f, "yell")
         nz = lerp(6.0, 3.7, dip)
         setp(nova, (3.22, by, nz + w), -90, armR=(180, 0, 0), armL=(70 + 30 * math.sin(f * 0.7), 0, -45), legL=20 * math.sin(f * 0.6), legR=-15)
         setface(nova, f, "scared")
     setp(ghost, (2.5, 80.6, 6), 180, armR=(40, 0, 0))
-    setcam(f, (6.9, 71.4, 6.9), (2.9, 76.0, 6.25), 26, shake=0.012)
+    setcam(f, (7.3, 70.0, 7.3), (2.8, 75.4, 6.1), 26, shake=0.012)
     PROJ_EXTRA["front"] = (2.5, 73.5, 6)
-    lights(f, key=70, fill=40)
+    lights(f, key=130, fill=60)
 
 def s11(f, a, b):   # LOW POINT: quiet, high angle, cold dusk, one warm lantern; Pip on the edge of the gap
     setcam(f, (2.0, 96.0 - 0.6 * tt(f, a, b), 12.6), (1.4, 89.5, 6.9), lerp(34, 37, tt(f, a, b)))
@@ -405,9 +405,9 @@ def s12(f, a, b):   # CLIMAX (POV): slime at the very edge of the gap; post and 
         if f >= 4280:
             k = f - 4280; sq = 1 - 0.2 * math.exp(-k / 5.0) * math.cos(k * 1.0); slime2.scale = (2 - sq, 2 - sq, sq)
     reach = smooth(tt(f, 4240, 4268)) * (1 - smooth(tt(f, 4278, 4300)))
-    handpose(HAND_R, (0.34 - 0.10 * reach, -0.30 - 0.05 * reach, -0.72 - 0.35 * reach), (22 + 38 * reach, 14, 0), show=4230 <= f <= 4330, held=f < 4272)
+    handpose(HAND_R, (0.44 - 0.12 * reach, -0.36 - 0.03 * reach, -0.95 - 0.35 * reach), (22 + 38 * reach, 14, 0), show=4230 <= f <= 4330, held=f < 4272)
     pp = (-0.5, 89.4)
-    setp(pip, (pp[0], pp[1], 6), heading(pp, (3.2, 89.3)) - 40, hip=(18, 0, 0), legL=20, legR=-15, armL=(40, 0, 10), armR=(40, 0, -10))
+    setp(pip, (pp[0], pp[1], 6), heading(pp, (3.2, 89.3)) - 40, hip=(-14, 0, 0), legL=20, legR=-15, armL=(40, 0, 10), armR=(40, 0, -10))
     if not talk(pip, f, 4330, 4380, "sho", "grin"): setface(pip, f, "grin")
     np_ = (3.25, 89.3)
     setp(nova, (np_[0], np_[1], 6), heading(np_, (1.3, 86.4)) - 25, armR=(65, 0, 35), head=(-8, 0, 0))
