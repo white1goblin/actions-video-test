@@ -188,8 +188,8 @@ M["void"] = mat_flat("void", (0.0, 0.0, 0.0), rough=1.0)
 M["white"] = mat_flat("white", (0.95, 0.95, 0.95))
 M["hand"] = mat_flat("hand", (0.97, 0.97, 0.97), emit=0.18, rough=0.8)
 M["rail"] = mat_flat("rail", (0.50, 0.50, 0.53), rough=0.4, metal=0.8)
-M["lamp"] = mat_flat("lamp", (1.0, 0.55, 0.15), emit=2.5)
-M["glow"] = mat_flat("glow", (1.0, 0.72, 0.12), emit=3.0)
+M["lamp"] = mat_flat("lamp", (1.0, 0.50, 0.10), emit=1.2)
+M["glow"] = mat_flat("glow", (1.0, 0.60, 0.05), emit=1.4)
 M["head"] = mat_flat("headl", (1.0, 0.88, 0.45), emit=12.0)
 M["paper"] = mat_flat("paper", (0.92, 0.86, 0.66), rough=0.9)
 M["ink"] = mat_flat("ink", (0.12, 0.06, 0.04), rough=0.9)
@@ -385,6 +385,7 @@ def proj_report(f):
     for ch in (boy, girl):
         if ch.get("on"):
             l = ch["loc"]; out.append("%s eyes%s top%s" % (ch["name"], pr((l[0], l[1], ch["htop"] - 0.27)), pr((l[0], l[1], ch["htop"]))))
+    if HEADPOS[2] > -100: out.append("monster%s" % (pr(HEADPOS),))
     print("PROJ %d %s" % (f, " | ".join(out)))
 
 # ---------------- render loop ----------------

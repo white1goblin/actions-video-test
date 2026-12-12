@@ -222,6 +222,7 @@ for i in range(NSEG):
             seg["spots"].append(sp)
     CENT.append(seg)
 
+HEADPOS = [0, 0, -500]
 def place_centipede(f, y_head, x=None, z=0.0, dirsign=1, scuttle=True, roar=0.0, tilt=None):
     """Head at y_head travelling along +y*dirsign through the tunnel; segments trail behind."""
     x = XC if x is None else x
@@ -230,6 +231,7 @@ def place_centipede(f, y_head, x=None, z=0.0, dirsign=1, scuttle=True, roar=0.0,
         wob = 0.18 * math.sin(0.35 * f - i * 0.9)
         bob = 0.05 * abs(math.sin(0.5 * f - i))
         seg["root"].location = (x + wob, y, z + bob)
+        if i == 0: HEADPOS[:] = [x + wob, y + 0.9, z + 1.05]
         rz = 0 if dirsign > 0 else 180
         seg["root"].rotation_euler = (R(roar * 6 if i == 0 else 0), 0, R(rz + 6 * math.cos(0.35 * f - i * 0.9)))
         if tilt: seg["root"].rotation_euler = tilt(i)
@@ -238,6 +240,7 @@ def place_centipede(f, y_head, x=None, z=0.0, dirsign=1, scuttle=True, roar=0.0,
             piv.rotation_euler = (R(30 * math.sin(ph) if scuttle else 0), 0, 0)
 
 def hide_centipede():
+    HEADPOS[:] = [0, 0, -500]
     for seg in CENT: seg["root"].location = HIDE
 
 def place_centipede_path(f, pts):
@@ -301,7 +304,7 @@ _tc = wd.node_tree.nodes.new("ShaderNodeTexCoord"); _sep = wd.node_tree.nodes.ne
 SKY = wd.node_tree.nodes.new("ShaderNodeValToRGB")
 wd.node_tree.links.new(_tc.outputs["Generated"], _sep.inputs["Vector"]); wd.node_tree.links.new(_sep.outputs["Z"], SKY.inputs["Fac"])
 wd.node_tree.links.new(SKY.outputs["Color"], BG.inputs["Color"])
-SKY.color_ramp.elements[0].position = 0.0; SKY.color_ramp.elements[1].position = 0.45
+SKY.color_ramp.elements[0].position = 0.0; SKY.color_ramp.elements[1].position = 0.3
 def sky(hor, zen, strength):
     SKY.color_ramp.elements[0].color = (*hor, 1); SKY.color_ramp.elements[1].color = (*zen, 1)
     BG.inputs["Strength"].default_value = strength

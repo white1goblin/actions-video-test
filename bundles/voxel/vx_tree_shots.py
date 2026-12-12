@@ -115,13 +115,13 @@ def mv(c0, t0, c1, t1, f, a, b):
 def lights(mode, key=0.0, near_lantern=None):
     sc.view_settings.exposure = {"day": 0.15, "sunset": 0.35, "mine": 0.9, "low": 0.95, "card": 0.0}[mode]
     if mode in ("day", "card"):
-        sky((0.55, 0.78, 1.0), (0.06, 0.26, 0.95), 1.0)
+        sky((0.40, 0.66, 1.0), (0.06, 0.26, 0.95), 1.0)
         sun.data.energy = 4.5; sun.data.color = (1.0, 0.96, 0.88); sun.rotation_euler = (R(40), R(12), R(28))
     elif mode == "sunset":
         sky((1.0, 0.40, 0.10), (0.20, 0.16, 0.55), 0.9)
         sun.data.energy = 3.6; sun.data.color = (1.0, 0.55, 0.28); sun.rotation_euler = (R(74), 0, R(-18))
     else:
-        sky((0.55, 0.78, 1.0), (0.06, 0.26, 0.95), 0.6)
+        sky((0.40, 0.66, 1.0), (0.06, 0.26, 0.95), 0.6)
         sun.data.energy = 3.0; sun.data.color = (1.0, 0.96, 0.88); sun.rotation_euler = (R(40), R(12), R(28))
     for k, lo in enumerate(LANTERNS):
         if mode == "mine": lo.data.energy = 70
@@ -201,6 +201,8 @@ HOOK_C = (XC + 1.2, GRAV_Y + 2.9, 1.5); HOOK_T = (XC + 0.55, GRAV_Y - 1.2, 0.95)
 def centipede_y(f):  # head position during the chase
     return cart_y(f) - 4.6 + 0.5 * math.sin(f * 0.07)
 
+def CHASE_C(cy): return (XC + 1.4, cy + 3.0, 3.2)
+def CHASE_T(cy): return (XC - 0.2, cy - 3.0, 0.5)
 def cart_y(f):
     return lerp(-58.5, -2.0, tt(f, 2941, 3360))
 
@@ -463,7 +465,7 @@ def s12(f, a, b):   # centipede bursts out (low angle), both jump in a minecart,
     if 3101 <= f <= 3200:
         setcam(f, (XC + 2.0, cy + 0.8, 1.3), (XC, cy - 0.6, 1.2), 22, shake=0.02)
     else:
-        setcam(f, (XC + 0.3, cy + 4.0, 2.45), (XC, cy - 2.2, 0.8), 26, shake=0.025)
+        setcam(f, CHASE_C(cy), CHASE_T(cy), 24, shake=0.025)
     floating(f, (boy, girl))
     lights("mine", key=16)
 
@@ -488,7 +490,7 @@ def s13(f, a, b):   # crash: cart derails, boy pinned (matches hook), 1 heart, m
         return
     boy_pinned(f, "sad")
     gt = tt(f, 3530, 3700)
-    kneelp(girl, (lerp(XC + 2.2, XC + 0.85, gt), lerp(GRAV_Y + 2.5, GRAV_Y + 0.55, gt)), 53, armL=(60, 0, 0), armR=(60, 0, 0)); setface(girl, f, "sad")
+    kneelp(girl, (lerp(XC + 2.0, XC - 0.95, gt), lerp(GRAV_Y + 2.5, GRAV_Y + 0.5, gt)), -30, armL=(60, 0, 0), armR=(60, 0, 0)); setface(girl, f, "sad")
     setcam(f, (XC + 1.2, GRAV_Y + 4.4, 2.4), (XC + 0.4, GRAV_Y + 0.4, 1.0), 28)
     floating(f, (boy, girl))
     lights("low", key=8, near_lantern=-0.35)
@@ -496,19 +498,19 @@ def s13(f, a, b):   # crash: cart derails, boy pinned (matches hook), 1 heart, m
 def s14(f, a, b):   # low point: quiet, high angle slow push-in, girl digs alone
     boy_pinned(f, "sad", head=(0, 0, 8), armL=(20, 0, -10), armR=(40, 0, 10))
     s = math.sin(f * 0.25)
-    kneelp(girl, (XC + 0.85, GRAV_Y + 0.55), 30, hip=(25, 0, 0), armL=(60 + 25 * s, 0, 0), armR=(60 - 25 * s, 0, 0))
+    kneelp(girl, (XC - 0.95, GRAV_Y + 0.5), -30, hip=(25, 0, 0), armL=(60 + 25 * s, 0, 0), armR=(60 - 25 * s, 0, 0))
     if not talk(boy, f, 3790, 3880, "sad", "n"): setface(boy, f, "hap" if f > 3995 else "sad")
     if not talk(girl, f, 3925, 3985, "smile", "n"): setface(girl, f, "smile" if f > 3925 else "sad")
-    if f > 3900: kneelp(girl, (XC + 0.85, GRAV_Y + 0.55), 25, hip=(5, 0, 0), armL=(20, 0, 0), armR=(20, 0, 0))
-    c, t = mv((XC + 0.6, GRAV_Y + 3.4, 2.75), (XC + 0.4, GRAV_Y + 0.2, 1.0), (XC + 0.5, GRAV_Y + 2.6, 2.35), (XC + 0.4, GRAV_Y + 0.25, 1.08), f, a, b)
-    setcam(f, c, t, lerp(30, 36, tt(f, a, b)))
+    if f > 3900: kneelp(girl, (XC - 0.95, GRAV_Y + 0.5), -25, hip=(5, 0, 0), armL=(20, 0, 0), armR=(20, 0, 0))
+    c, t = mv((XC + 0.7, GRAV_Y + 4.6, 3.4), (XC - 0.3, GRAV_Y + 0.2, 0.85), (XC + 0.6, GRAV_Y + 3.7, 2.95), (XC - 0.3, GRAV_Y + 0.25, 0.95), f, a, b)
+    setcam(f, c, t, lerp(28, 33, tt(f, a, b)))
     floating(f, (boy, girl))
     lights("low", key=18, near_lantern=-0.35)
 
 def s15(f, a, b):   # CU HUD: one heart refills, then a second
     boy_pinned(f, "sho" if f > 4085 else "sad", armL=(20, 0, -10), armR=(40, 0, 10))
-    kneelp(girl, (XC + 0.85, GRAV_Y + 0.55), 53); setface(girl, f, "hap" if f > 4085 else "smile")
-    setcam(f, (XC + 0.4, GRAV_Y + 2.7, 1.6), (XC + 0.4, GRAV_Y + 0.3, 1.15), 30)
+    kneelp(girl, (XC - 0.95, GRAV_Y + 0.5), -25); setface(girl, f, "hap" if f > 4085 else "smile")
+    setcam(f, (XC - 0.3, GRAV_Y + 2.9, 1.6), (XC - 0.3, GRAV_Y + 0.3, 1.15), 30)
     floating(f, (boy, girl))
     lights("low", key=10, near_lantern=-0.35)
 
@@ -519,14 +521,14 @@ def s16(f, a, b):   # climax: centipede returns; girl's plan; girl looks at came
     if f <= 4260:
         setcam(f, (XC + 1.2, GRAV_Y - 2.0, 0.4), (XC, hy, 1.4), 22, shake=0.03); off(girl); off(boy)
         lights("mine", key=6); return
-    setp(girl, (XC + 0.9, GRAV_Y + 0.6, 0), 30 if f < 4331 else 15, armR=(110, 0, 0) if f >= 4331 else (60, 0, -20))
+    setp(girl, (XC - 0.9, GRAV_Y + 0.6, 0), -30 if f < 4331 else -15, armR=(110, 0, 0) if f >= 4331 else (60, 0, -20))
     if f <= 4330:
         if not talk(girl, f, 4270, 4325, "yell", "n"): setface(girl, f, "n")
         setface(boy, f, "sho")
-        setcam(f, (XC + 0.5, GRAV_Y + 3.4, 1.75), (XC + 0.6, GRAV_Y + 0.3, 1.25), 30)
+        setcam(f, (XC - 0.5, GRAV_Y + 3.4, 1.75), (XC - 0.6, GRAV_Y + 0.3, 1.25), 30)
     elif f <= 4390:   # "Hey, you! The bouncy thing!" straight into the lens
         if not talk(girl, f, 4336, 4385, "yell", "sho"): setface(girl, f, "sho")
-        setcam(f, (XC + 1.25, GRAV_Y + 2.5, 1.85), (XC + 0.9, GRAV_Y + 0.6, 1.62), 38)
+        setcam(f, (XC - 1.25, GRAV_Y + 2.5, 1.85), (XC - 0.9, GRAV_Y + 0.6, 1.62), 38)
     elif f <= 4450:
         if not talk(boy, f, 4395, 4440, "yell", "ang"): setface(boy, f, "ang")
         setface(girl, f, "n")
@@ -541,7 +543,7 @@ def s17(f, a, b):   # POV slime drop, kids lever the gravel, centipede BOINGs ou
     if f <= 4640:
         hy = lerp(GRAV_Y - 9, GRAV_Y - 4.5, tt(f, a, 4640))
         place_centipede(f, hy, roar=1.0)
-        boy_pinned(f, "sho"); setp(girl, (XC + 0.9, GRAV_Y + 0.6, 0), 15); setface(girl, f, "sho")
+        boy_pinned(f, "sho"); setp(girl, (XC - 0.9, GRAV_Y + 0.6, 0), -15); setface(girl, f, "sho")
         setcam(f, (XC + 0.3, GRAV_Y + 1.8, 1.65), (XC, GRAV_Y - 4.0, 0.6), 24)
         dr = smooth(tt(f, 4575, 4600))
         handpose(HAND_R, (0.30 - 0.06 * dr, -0.30 + 0.05 * dr, -0.70 - 0.2 * dr), (22 + 30 * dr, 14, 0), show=True, held=f < 4602)
@@ -554,7 +556,7 @@ def s17(f, a, b):   # POV slime drop, kids lever the gravel, centipede BOINGs ou
         lev = smooth(tt(f, 4650, 4685))
         for k, o in enumerate(GRAVEL[:9]): o.hide_render = lev > 0.5 and k < 6
         sitp(boy, (XC, GRAV_Y + 0.1 * lev), 0, 0.3 + 0.45 * lev, legL=90 * (1 - lev), legR=90 * (1 - lev)); setface(boy, f, "yell" if (f // 4) % 2 else "hap")
-        setp(girl, (XC + 0.9, GRAV_Y + 0.6, 0), 30, hip=(30 * (1 - lev), 0, 0), armL=(70, 0, 0), armR=(70, 0, 0)); setface(girl, f, "yell" if (f // 4) % 2 else "hap")
+        setp(girl, (XC - 0.9, GRAV_Y + 0.6, 0), -30, hip=(30 * (1 - lev), 0, 0), armL=(70, 0, 0), armR=(70, 0, 0)); setface(girl, f, "yell" if (f // 4) % 2 else "hap")
         place_centipede(f, GRAV_Y - 4.4 + 0.8 * tt(f, 4641, 4700), roar=1.0)
         setcam(f, (XC + 1.9, GRAV_Y + 3.8, 2.2), (XC, GRAV_Y - 1.2, 1.0), 22, shake=0.04)
         floating(f, (boy, girl))
