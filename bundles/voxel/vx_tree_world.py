@@ -129,7 +129,7 @@ def bridge_sag(sag):
     """extra droop of the unsupported far end (sag 0..1) when someone stands out there"""
     for o, x, droop in GBRIDGE:
         ex = sag * max(0.0, x - (XB - 0.8)) * 0.32
-        o.location = (x, GB_Y, -0.06 - droop - ex * (x - (XB - 0.8)) * 0.5)
+        o.location = (x, GB_Y, -0.03 - droop - ex * (x - (XB - 0.8)) * 0.5)
         o.rotation_euler = (0, R((10 if droop > 0 else 0) + 22 * sag * min(1.0, max(0.0, x - (XB - 0.8)))), 0)
 box("bpost", (0.15, 0.15, 1.0), (XB - RW - 0.4, GB_Y - 0.55, 0.5), M["bark"])
 FALLPLANK = box("fallplank", (2.2, 0.5, 0.12), HIDE, M["planks"])
@@ -158,7 +158,7 @@ for k in range(int((TY1 - TY0) / 5)):
         lx = XC + sgn * (TW - 0.6)
         box("lanc", (0.26, 0.26, 0.32), (lx, y - 0.1, 2.7), M["lamp"])
         box("lancap", (0.32, 0.32, 0.06), (lx, y - 0.1, 2.9), M["iron"])
-        LANTERNS.append(light("lanL", "POINT", (lx, y - 0.35, 2.6), 70, (1.0, 0.6, 0.18), 0.25)); LANTERN_Y.append(y - 0.35)
+        LANTERNS.append(light("lanL", "POINT", (lx, y - 0.35, 2.6), 70, (1.0, 0.55, 0.12), 0.25)); LANTERN_Y.append(y - 0.35)
 for k in range(int((TY1 - TY0) / 0.6)): box("tieC", (1.3, 0.18, 0.06), (XC, TY1 - 0.3 - k * 0.6, 0.03), M["planks"])
 for sx in (-0.5, 0.5): box("railC", (0.06, TY1 - TY0, 0.06), (XC + sx, (TY0 + TY1) / 2, 0.09), M["rail"])
 # outside of the mouth: hillside, grass, trees
@@ -286,6 +286,8 @@ for hd in (HAND_R, HAND_L):
 card = empty("card", (0, 0, -1.0), parent=cam)
 box("cardbg", (4.0, 4.0, 0.01), (0, 0, -0.05), M["cardw"], card)
 cardtxt = text("cardtxt", "ONE HOUR EARLIER", 0.05, M["cardk"], (0, 0, 0), rot=(0, 0, 0), parent=card)
+for _o in [cardtxt] + list(card.children):
+    _o.visible_shadow = False
 
 # floating heart sprites (billboards) per kid
 def heart_sprites(tag):

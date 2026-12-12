@@ -586,7 +586,7 @@ def s17(f, a, b):   # POV slime drop, kids lever the gravel, centipede BOINGs ou
         x = lerp(XB - 22, XB + 2, di); z = 2 + 14 * math.sin(math.pi * min(1.0, di * 0.85)) - (18 * max(0, di - 0.7) ** 2) * 10
         pts.append((x, -2.0 + 0.3 * i, z, 30 * math.sin(f * 0.2 + i), -40 + 80 * di, -90 + 25 * math.sin(f * 0.1 + i)))
     place_centipede_path(f, pts)
-    setcam(f, (XB - 8, -18, 3.5), (XB - 6, 0, 7.0), 20)
+    setcam(f, (XB - 2, -22, 3.5), (XB - 5, 0, 6.8), 16)   # arc ends in the ravine
     lights("day")
 
 def s18(f, a, b):   # sunset, rebuilt treehouse, LEADER flag, 10 hearts; button: another slime block
@@ -608,7 +608,7 @@ def s18(f, a, b):   # sunset, rebuilt treehouse, LEADER flag, 10 hearts; button:
     flag.location = (gp[0] - 0.46, gp[1] + 0.21, 1.95); flag.rotation_euler = (0, 0, R(-90))
     if not talk(boy, f, 4950, 4995, "ang", "smug"): setface(boy, f, "smug" if f < 4935 else "ang")
     if not talk(girl, f, 4950, 4995, "ang", "smile"): setface(girl, f, "smile" if f < 4935 else "ang")
-    setcam(f, (0.0, -3.2, 1.78), (0.0, 0.4, 1.42), 30)
+    setcam(f, (0.0, -3.2, 1.78), (0.0, 0.4, 1.55), 26)
     up = smooth(tt(f, 4925, 4945))
     handpose(HAND_R, (0.36, -0.42 + 0.12 * up, -0.70), (22, 14, 0), show=f >= 4925, held=True)
     floating(f, (boy, girl))

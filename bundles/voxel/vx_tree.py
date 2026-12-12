@@ -205,8 +205,8 @@ def mat_emit(name, col, strength):
     e = N.new("ShaderNodeEmission"); e.inputs["Color"].default_value = (*col, 1); e.inputs["Strength"].default_value = strength
     o = N.new("ShaderNodeOutputMaterial"); L.new(e.outputs["Emission"], o.inputs["Surface"])
     return m
-M["lamp"] = mat_emit("lamp", (1.0, 0.52, 0.04), 0.65)
-M["glow"] = mat_emit("glow", (1.0, 0.66, 0.06), 0.85)
+M["lamp"] = mat_emit("lamp", (1.0, 0.30, 0.0), 0.7)    # AgX desaturates brights: push the hue to read as gold
+M["glow"] = mat_emit("glow", (1.0, 0.34, 0.0), 0.95)
 M["head"] = mat_flat("headl", (1.0, 0.88, 0.45), emit=12.0)
 M["paper"] = mat_flat("paper", (0.92, 0.86, 0.66), rough=0.9)
 M["ink"] = mat_flat("ink", (0.12, 0.06, 0.04), rough=0.9)
@@ -370,8 +370,9 @@ def post(path, f):
         ps = max(2, int(round(3 * w / 1280 * sc_)))
         sw = 9 * ps; gap = ps; n = 10
         total = n * sw + (n - 1) * gap
-        if ov.get("hud_center"):
-            x0 = (w - total) // 2; ytop = int(h * 0.62)
+        if ov.get("hud_center"):   # HUD close-up: dim the scene, big hearts dead centre
+            a[..., :3] *= 0.38
+            x0 = (w - total) // 2; ytop = h // 2 + 4 * ps
         else:
             x0 = w - int(18 * w / 1280) - total; ytop = h - 1 - int(18 * w / 1280)
         dx = ov.get("shake", 0) * ps
