@@ -121,7 +121,7 @@ NOVAF = {
  "hap":    ["HHHHHHHH", "HTTHsHHH", "Hsssssss", "HkksskkH", "HssssssH", "sossssos", "smssssms", "ssmmmmss"],
  "ang":    ["HHHHHHHH", "HTTHsHHH", "HkksskkH", "HwessewH", "HssssssH", "sossssos", "ssmmmmss", "smssssms"],
 }
-GHP = {"b": (0.30, 0.66, 1.0), "e": (1.0, 1.0, 1.0), "d": (0.12, 0.35, 0.85)}
+GHP = {"b": (0.03, 0.33, 1.0), "e": (1.0, 1.0, 1.0), "d": (0.01, 0.12, 0.6)}
 GHOSTF = {"n": ["bbbbbbbb", "bbbbbbbb", "bbbbbbbb", "beebbeeb", "beebbeeb", "bbbbbbbb", "bbbddbbb", "bbbbbbbb"]}
 
 HEART_ROWS = [".kk...kk.", "kWRk.kRRk", "kWRRkRRRk", "kRRRRRRDk", ".kRRRRDk.", "..kRRDk..", "...kDk...", "....k...."]
@@ -170,8 +170,9 @@ def mat_emit(name, col, strength):
     m["EMIT"] = e.name
     return m
 
-def mat_glass(name, col, strength, opacity, img=None):
-    """see-through glow: mix(transparent, emission). opacity 0 = invisible. Used for the ghost, beams, portal."""
+def mat_glass(name, col, strength, opacity, img=None, tint=(1, 1, 1)):
+    """see-through glow: mix(tinted transparent, emission). opacity 0 = invisible. Used for the ghost, beams, portal.
+    AgX turns bright emitters white, so keep strength low and the colour saturated."""
     m = bpy.data.materials.new(name); m.use_nodes = True
     N = m.node_tree.nodes; L = m.node_tree.links
     for n in list(N): N.remove(n)
@@ -179,7 +180,7 @@ def mat_glass(name, col, strength, opacity, img=None):
     e.inputs["Color"].default_value = (*col, 1); e.inputs["Strength"].default_value = strength; e.name = "EM"
     if img is not None:
         tx = N.new("ShaderNodeTexImage"); tx.image = img; tx.interpolation = "Closest"; L.new(tx.outputs["Color"], e.inputs["Color"])
-    mx.inputs["Fac"].default_value = opacity
+    mx.inputs["Fac"].default_value = opacity; tr.inputs["Color"].default_value = (*tint, 1)
     L.new(tr.outputs["BSDF"], mx.inputs[1]); L.new(e.outputs["Emission"], mx.inputs[2])
     o = N.new("ShaderNodeOutputMaterial"); L.new(mx.outputs["Shader"], o.inputs["Surface"])
     return m
@@ -199,23 +200,23 @@ M["fence"] = mat_box("fence", TX["planks"])
 M["ystripe"] = mat_flat("ystripe", (1.0, 0.86, 0.15), rough=0.7)
 M["teal"] = mat_flat("teal", (0.10, 0.78, 0.72), rough=0.6)
 M["cloud"] = mat_flat("cloud", (1.0, 1.0, 1.0), emit=0.25, rough=1.0)
-M["ghost"] = mat_glass("ghost", (0.25, 0.62, 1.0), 2.4, 0.55)
-M["ghostk"] = mat_glass("ghostk", (0.30, 0.66, 1.0), 2.8, 0.60)       # mini ghost kids at the end
-M["portal"] = mat_glass("portal", (0.30, 0.60, 1.0), 1.6, 0.35)
-M["beam"] = mat_glass("beam", (0.35, 0.95, 1.0), 4.0, 0.45)
-M["beamG"] = mat_glass("beamG", (1.0, 0.75, 0.25), 5.0, 0.55)
-M["beamB"] = mat_glass("beamB", (0.30, 0.60, 1.0), 6.0, 0.6)
-M["bglass"] = mat_emit("bglass", (0.35, 0.95, 1.0), 3.0)
+M["ghost"] = mat_glass("ghost", (0.02, 0.32, 1.0), 1.35, 0.6, tint=(0.45, 0.72, 1.0))
+M["ghostk"] = mat_glass("ghostk", (0.02, 0.36, 1.0), 1.6, 0.7, tint=(0.45, 0.72, 1.0))       # mini ghost kids at the end
+M["portal"] = mat_glass("portal", (0.03, 0.30, 1.0), 1.2, 0.35, tint=(0.5, 0.75, 1.0))
+M["beam"] = mat_glass("beam", (0.02, 0.75, 1.0), 1.6, 0.4, tint=(0.7, 0.95, 1.0))
+M["beamG"] = mat_glass("beamG", (1.0, 0.45, 0.02), 2.0, 0.5, tint=(1.0, 0.85, 0.6))
+M["beamB"] = mat_glass("beamB", (0.02, 0.30, 1.0), 2.4, 0.6, tint=(0.5, 0.7, 1.0))
+M["bglass"] = mat_emit("bglass", (0.05, 0.80, 1.0), 2.0)
 M["lamp"] = mat_emit("lamp", (1.0, 0.36, 0.02), 2.0)
 M["boardtxt"] = mat_emit("boardtxt", (1.0, 0.62, 0.05), 3.2)
 M["boardhot"] = mat_emit("boardhot", (1.0, 0.18, 0.08), 3.6)
 M["boardfin"] = mat_emit("boardfin", (0.35, 0.85, 1.0), 3.6)
 M["signink"] = mat_flat("signink", (0.05, 0.03, 0.02), rough=0.8)
-M["sun"] = mat_emit("sunm", (1.0, 0.62, 0.22), 9.0)
-M["sunhalo"] = mat_glass("sunhalo", (1.0, 0.45, 0.15), 3.0, 0.25)
-M["timer"] = mat_emit("timer", (1.0, 0.18, 0.10), 3.0)
+M["sun"] = mat_emit("sunm", (1.0, 0.40, 0.04), 3.2)
+M["sunhalo"] = mat_glass("sunhalo", (1.0, 0.30, 0.05), 1.2, 0.18)
+M["timer"] = mat_emit("timer", (1.0, 0.05, 0.02), 2.2)
 M["flash"] = mat_emit("flash", (1.0, 0.95, 0.85), 4.0)
-M["spark"] = mat_emit("spark", (0.55, 0.85, 1.0), 6.0)
+M["spark"] = mat_emit("spark", (0.10, 0.55, 1.0), 2.5)
 M["dustv"] = mat_emit("dustv", (1.0, 0.70, 0.35), 3.0)
 M["cardw"] = mat_flat("cardw", (1.0, 1.0, 1.0), emit=1.6, rough=1.0)
 M["cardk"] = mat_flat("cardk", (0.02, 0.02, 0.03), rough=1.0)
@@ -279,7 +280,7 @@ def faces_for(name, head, table, pal, mat_fn=None):
         fs[k].hide_render = (k != "n")
     return fs
 
-def ghost_face_mat(nm, img): return mat_glass(nm, (1, 1, 1), 3.0, 0.85, img=img)
+def ghost_face_mat(nm, img): return mat_glass(nm, (1, 1, 1), 1.4, 0.85, img=img, tint=(0.45, 0.72, 1.0))
 
 def human(name, kind, ghost=False, gmat=None):
     """kind: pip | nova | you. ghost=True builds the same silhouette in see-through glowing blue."""

@@ -51,11 +51,12 @@ def board_state(st):
     for k, objs in BOARD.items():
         for o in objs: o.hide_render = (k != st)
 # Pip-jump post (fence post on a lone block off the platform corner) + landing block
-PJ_POST = (5.5, 5.6)
+PJ_POST = (6.7, -2.2)
 block(PJ_POST[0], PJ_POST[1], 0, M["quartz"])
 box("pjfence", (0.25, 0.25, 1.5), (PJ_POST[0], PJ_POST[1], 0.75), M["fence"])
 box("pjfencecap", (0.32, 0.32, 0.12), (PJ_POST[0], PJ_POST[1], 1.5), M["fence"])
-block(5.5, 8.2, 0, M["quartz"])
+PJ_LAND = (6.7, 0.6)
+block(PJ_LAND[0], PJ_LAND[1], 0, M["quartz"])
 BUSH = (-4.4, -3.4)
 box("bush", (1.3, 1.3, 1.1), (BUSH[0], BUSH[1], 0.55), M["leaves"]); box("bush2", (0.8, 0.8, 0.5), (BUSH[0] + 0.1, BUSH[1], 1.3), M["leaves"])
 
@@ -68,7 +69,7 @@ def beacon(x, y, top, gold=False, beamlen=90.0):
     lt = light("blight", "POINT", (x, y, top + 2.0), 60 if not gold else 120, (0.45, 0.95, 1.0) if not gold else (1.0, 0.75, 0.3), 0.4)
     d = {"base": base, "cap": cap, "beam": beam, "light": lt, "pos": (x, y, top)}
     BEACONS.append(d); return d
-BC0 = beacon(-4.6, -4.6, 0)
+BC0 = beacon(-5.2, 0.0, 0)
 
 # =============== RAINBOW: single-block jumps (one is a sneaky carpet) ===============
 RAINBOW = [(0.0, 8.5, 0, "red"), (1.0, 11.5, 0, "orange"), (-0.5, 14.5, 1, "yellow"), (-1.0, 17.5, 1, "lime"), (0.0, 20.5, 1, "cyan"),
@@ -190,7 +191,7 @@ SUN_HS = 15.0            # half size of the square sun (about 2.6 degrees)
 LINE_Z = -1.0            # the red "reset line" in the sky (sun touching it = timer running out)
 sun_disc = box("sundisc", (2 * SUN_HS, 0.1, 2 * SUN_HS), HIDE, M["sun"])
 sun_halo = box("sunhalo", (2 * SUN_HS * 1.9, 0.1, 2 * SUN_HS * 1.9), HIDE, M["sunhalo"])
-timer_line = box("timerline", (900, 0.5, 1.6), (SUN_AZ[0] * (SUN_D + 8), SUN_AZ[1] * (SUN_D + 8), LINE_Z), M["timer"],
+timer_line = box("timerline", (900, 0.5, 3.2), (SUN_AZ[0] * (SUN_D + 8), SUN_AZ[1] * (SUN_D + 8), LINE_Z), M["timer"],
                  rot=(0, 0, math.atan2(-SUN_AZ[0], SUN_AZ[1])))
 for o in (sun_disc, sun_halo, timer_line):
     o.visible_shadow = False
@@ -208,7 +209,7 @@ def place_sun(elev_deg):
         sun_disc.location = (SUN_AZ[0] * SUN_D, SUN_AZ[1] * SUN_D, (top + bot) / 2); sun_disc.scale = (1, 1, (top - bot) / (2 * SUN_HS))
         sun_disc.rotation_euler = (0, 0, rz)
         hb = max(zc - SUN_HS * 1.9, LINE_Z + 0.8); ht = zc + SUN_HS * 1.9
-        if ht > hb:
+        if False and ht > hb:   # halo read as a pale box in r1: off
             sun_halo.location = (SUN_AZ[0] * (SUN_D + 4), SUN_AZ[1] * (SUN_D + 4), (ht + hb) / 2); sun_halo.scale = (1, 1, (ht - hb) / (2 * SUN_HS * 1.9))
             sun_halo.rotation_euler = (0, 0, rz)
         else: sun_halo.location = HIDE
