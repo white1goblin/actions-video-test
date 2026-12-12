@@ -140,6 +140,15 @@ BOY = {
 HEART_ROWS = [".kk...kk.", "kWRk.kRRk", "kWRRkRRRk", "kRRRRRRDk", ".kRRRRDk.", "..kRRDk..", "...kDk...", "....k...."]
 HC = {"k": (0.12, 0.02, 0.03, 1), "R": (0.95, 0.10, 0.12, 1), "W": (1.0, 0.85, 0.85, 1), "D": (0.62, 0.04, 0.06, 1), ".": (0, 0, 0, 0)}
 CRACK_ROWS = [".kk...kk.", "kWRk.kRRk", "kWRRkRRRk", "kRRkRRRDk", ".kRRkRDk.", "..kRkDk..", "...kDk...", "....k...."]
+def big_crack():
+    rows = [list("".join(c * 2 for c in r)) for r in HEART_ROWS for _ in (0, 1)]
+    path = [(2, 9), (3, 9), (4, 8), (5, 8), (6, 9), (7, 10), (8, 10), (9, 9), (10, 8), (11, 8), (12, 9), (13, 9)]
+    for (r, c) in path:
+        for cc in (c - 1, c):
+            if rows[r][cc] != ".": rows[r][cc] = "k"
+        if c + 1 < 18 and rows[r][c + 1] not in ".k": rows[r][c + 1] = "W"
+    return ["".join(r) for r in rows]
+CRACK_ROWS = big_crack()
 def sprite_img(name, rows, pal):
     return make_img(name, len(rows[0]), len(rows), lambda x, y: pal[rows[y][x]], alpha=True)
 
@@ -188,8 +197,16 @@ M["void"] = mat_flat("void", (0.0, 0.0, 0.0), rough=1.0)
 M["white"] = mat_flat("white", (0.95, 0.95, 0.95))
 M["hand"] = mat_flat("hand", (0.97, 0.97, 0.97), emit=0.18, rough=0.8)
 M["rail"] = mat_flat("rail", (0.50, 0.50, 0.53), rough=0.4, metal=0.8)
-M["lamp"] = mat_flat("lamp", (1.0, 0.50, 0.10), emit=1.2)
-M["glow"] = mat_flat("glow", (1.0, 0.60, 0.05), emit=1.4)
+def mat_emit(name, col, strength):
+    """pure emitter: no diffuse/specular, so nearby lights cannot wash it out to white"""
+    m = bpy.data.materials.new(name); m.use_nodes = True
+    N = m.node_tree.nodes; L = m.node_tree.links
+    for n in list(N): N.remove(n)
+    e = N.new("ShaderNodeEmission"); e.inputs["Color"].default_value = (*col, 1); e.inputs["Strength"].default_value = strength
+    o = N.new("ShaderNodeOutputMaterial"); L.new(e.outputs["Emission"], o.inputs["Surface"])
+    return m
+M["lamp"] = mat_emit("lamp", (1.0, 0.52, 0.04), 0.65)
+M["glow"] = mat_emit("glow", (1.0, 0.66, 0.06), 0.85)
 M["head"] = mat_flat("headl", (1.0, 0.88, 0.45), emit=12.0)
 M["paper"] = mat_flat("paper", (0.92, 0.86, 0.66), rough=0.9)
 M["ink"] = mat_flat("ink", (0.12, 0.06, 0.04), rough=0.9)

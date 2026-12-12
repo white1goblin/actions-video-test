@@ -120,10 +120,17 @@ for sgn in (-1, 1):
 box("ravfloor", (2 * RW, 300, 1.0), (XB, 0, -16.0), M["stone"])
 box("ravwater", (2 * RW, 300, 0.2), (XB, 0, -15.3), M["water"])
 GB_Y = 9.0   # girl's bridge
+GBRIDGE = []
 for k in range(9):
     x = XB - RW - 0.3 + k * 0.62
     droop = max(0.0, x - (XB + 0.5)) * 0.18
-    box("bplank", (0.6, 1.0, 0.12), (x, GB_Y, -0.06 - droop), M["planks"], rot=(0, R(10 if droop > 0 else 0), 0))
+    GBRIDGE.append((box("bplank", (0.6, 1.0, 0.12), (x, GB_Y, -0.06 - droop), M["planks"], rot=(0, R(10 if droop > 0 else 0), 0)), x, droop))
+def bridge_sag(sag):
+    """extra droop of the unsupported far end (sag 0..1) when someone stands out there"""
+    for o, x, droop in GBRIDGE:
+        ex = sag * max(0.0, x - (XB - 0.8)) * 0.32
+        o.location = (x, GB_Y, -0.06 - droop - ex * (x - (XB - 0.8)) * 0.5)
+        o.rotation_euler = (0, R((10 if droop > 0 else 0) + 22 * sag * min(1.0, max(0.0, x - (XB - 0.8)))), 0)
 box("bpost", (0.15, 0.15, 1.0), (XB - RW - 0.4, GB_Y - 0.55, 0.5), M["bark"])
 FALLPLANK = box("fallplank", (2.2, 0.5, 0.12), HIDE, M["planks"])
 for k in range(4): box("bstack", (1.6, 0.5, 0.1), (XB - RW - 2.0, -1.2, 0.05 + k * 0.11), M["planks"])
@@ -151,7 +158,7 @@ for k in range(int((TY1 - TY0) / 5)):
         lx = XC + sgn * (TW - 0.6)
         box("lanc", (0.26, 0.26, 0.32), (lx, y - 0.1, 2.7), M["lamp"])
         box("lancap", (0.32, 0.32, 0.06), (lx, y - 0.1, 2.9), M["iron"])
-        LANTERNS.append(light("lanL", "POINT", (lx, y - 0.35, 2.6), 70, (1.0, 0.62, 0.28), 0.25)); LANTERN_Y.append(y - 0.35)
+        LANTERNS.append(light("lanL", "POINT", (lx, y - 0.35, 2.6), 70, (1.0, 0.6, 0.18), 0.25)); LANTERN_Y.append(y - 0.35)
 for k in range(int((TY1 - TY0) / 0.6)): box("tieC", (1.3, 0.18, 0.06), (XC, TY1 - 0.3 - k * 0.6, 0.03), M["planks"])
 for sx in (-0.5, 0.5): box("railC", (0.06, TY1 - TY0, 0.06), (XC + sx, (TY0 + TY1) / 2, 0.09), M["rail"])
 # outside of the mouth: hillside, grass, trees
@@ -172,9 +179,11 @@ GRAVEL = []
 for (dx, dy, dz) in ((0, 0.75, 0), (-0.55, 0.75, 0), (0.55, 0.75, 0), (0, 1.35, 0), (-0.5, 1.3, 0), (0.5, 1.3, 0), (0, 1.0, 0.5), (-0.45, 1.05, 0.5),
                      (0.45, 1.05, 0.45), (-1.1, 0.4, 0), (1.15, 0.2, 0), (1.2, 1.1, 0), (-1.2, 1.4, 0), (0.0, -0.9, 0), (-1.4, -0.5, 0)):
     GRAVEL.append(box("gravel", (0.55, 0.55, 0.55), (XC + dx, GRAV_Y + dy, 0.27 + dz), M["gravel"]))
+for (dx, dy, dz) in ((-0.2, 0.68, 0.62), (0.25, 0.72, 0.58)):   # rubble resting on his lap (index 15+)
+    GRAVEL.append(box("gravel", (0.42, 0.42, 0.42), (XC + dx, GRAV_Y + dy, dz), M["gravel"], rot=(0, 0, R(20 if dx > 0 else -15))))
 DUST = [box("dust", (0.12, 0.12, 0.12), HIDE, M["dust"]) for _ in range(16)]
 glowitem = box("glowitem", (0.22, 0.22, 0.22), HIDE, M["glow"])
-glowL = light("glowL", "POINT", HIDE, 0, (1.0, 0.85, 0.45), 0.2)
+glowL = light("glowL", "POINT", HIDE, 0, (1.0, 0.62, 0.15), 0.2)
 
 # kids' minecart
 kcart = empty("kcart", HIDE)

@@ -164,10 +164,12 @@ def floating(f, kids, crack_at=None):
         o = CRACKS[j]
         if crack_at is None or not (0 <= f - crack_at < 60) or not (ch in kids and ch.get("on")):
             o.location = HIDE; continue
-        k = f - crack_at; cnt = min(5, n + 1); off_ = (n - (cnt - 1) / 2.0) * 0.23
-        lx, ly, _ = ch["loc"]
-        o.location = (lx + rgt[0] * (off_ + 0.004 * k), ly + rgt[1] * (off_ + 0.004 * k), ch["htop"] + 0.32 - 0.012 * k * k / 6.0)
-        s_ = max(0.0, 1.0 - k / 60.0); o.scale = (s_, s_, s_)
+        k = f - crack_at; lx, ly, _ = ch["loc"]
+        pop = 2.6 * smooth(k / 6.0) * (1.0 + 0.12 * math.exp(-k / 4.0) * math.sin(k * 1.6))
+        jit = 0.03 * math.sin(k * 2.7) if 6 <= k < 22 else 0.0
+        fall = max(0, k - 34); s_ = pop * max(0.0, 1.0 - fall / 26.0)
+        o.location = (lx + rgt[0] * jit, ly + rgt[1] * jit, ch["htop"] + 0.78 - 0.004 * fall * fall)
+        o.rotation_euler = (0, 0, 0); o.scale = (s_, s_, s_)
 
 # ---------------- props reset ----------------
 def reset(f):
@@ -181,6 +183,7 @@ def reset(f):
     for o in GRAVEL: o.hide_render = False
     handpose(HAND_R, REST_R[0], REST_R[1], show=False); handpose(HAND_L, REST_L[0], REST_L[1], show=False)
     vis(card, False)
+    bridge_sag(0.0)
     for o in FH["boy"] + FH["girl"] + CRACKS: o.location = HIDE
     if 690 <= f <= 1440: slime.location = SLIME_POS
     water.location = (0, (RIV0 + RIV1) / 2, -0.32 + 0.03 * math.sin(f * 0.1))
@@ -193,16 +196,17 @@ def dust(f, f0, center, spread=2.0, fall=3.5, n=16):
         z = 3.9 - (d * 0.08) % fall
         o.location = (center[0] + rr.uniform(-spread, spread), center[1] + rr.uniform(-spread, spread), z)
 
+BOY_Y = GRAV_Y + 0.4   # legs reach under the gravel pile
 def boy_pinned(f, face="scared", head=(0, 0, 0), armL=(70, 0, 15), armR=(45, 0, -10)):
-    sitp(boy, (XC, GRAV_Y), 0, 0.3, hip=(-8, 0, 0), head=head, armL=armL, armR=armR)
+    sitp(boy, (XC, BOY_Y), 0, 0.3, hip=(-8, 0, 0), head=head, armL=armL, armR=armR)
     setface(boy, f, face)
 
-HOOK_C = (XC + 1.2, GRAV_Y + 2.9, 1.5); HOOK_T = (XC + 0.55, GRAV_Y - 1.2, 0.95)
+HOOK_C = (XC + 1.8, GRAV_Y + 3.6, 1.6); HOOK_T = (XC - 0.5, GRAV_Y - 2.0, 0.8)
 def centipede_y(f):  # head position during the chase
     return cart_y(f) - 4.6 + 0.5 * math.sin(f * 0.07)
 
-def CHASE_C(cy): return (XC + 1.4, cy + 3.0, 3.2)
-def CHASE_T(cy): return (XC - 0.2, cy - 3.0, 0.5)
+def CHASE_C(cy): return (XC + 1.9, cy + 2.4, 1.9)
+def CHASE_T(cy): return (XC - 1.25, cy - 3.0, 1.45)
 def cart_y(f):
     return lerp(-58.5, -2.0, tt(f, 2941, 3360))
 
@@ -333,14 +337,14 @@ def s07(f, a, b):   # the fight: shot / reverse, hearts drop, treehouse collapse
     if who == "two":
         setcam(f, (0, -5.4, 1.9), (0, 0, 1.45), 28)
     elif who == "boy":
-        setcam(f, (2.6, -2.6, 1.95), (bp[0], bp[1], 1.38), lerp(30, 38, tt(f, x0, x1)))
+        setcam(f, (2.4, -4.2, 2.0), (-0.6, -0.2, 1.3), lerp(30, 34, tt(f, x0, x1)))
     elif who == "girl":
-        setcam(f, (-2.6, -2.6, 1.95), (gp[0], gp[1], 1.38), lerp(30, 38, tt(f, x0, x1)))
+        setcam(f, (-2.4, -4.2, 2.0), (0.6, -0.2, 1.3), lerp(30, 34, tt(f, x0, x1)))
     else:
         setcam(f, (1.5, -9.0, 3.0), (0, 1.5, 3.0), 22, shake=0.05 if f < 1340 else 0)
     lights("day")
 
-def s08(f, a, b):   # ravine: boy's lone attempt, girl's bridge with no one at the far end
+def s08(f, a, b):   # ravine: boy's lone attempt (plank drops into the chasm), girl crosses her bridge with no one at the far end
     edge = XB - RW
     if f <= 1600 or 1701 <= f <= 1780:
         wob = math.sin(f * 0.9) * (1 if 1500 <= f <= 1560 else 0)
@@ -355,24 +359,37 @@ def s08(f, a, b):   # ravine: boy's lone attempt, girl's bridge with no one at t
         if f > 1600: FALLPLANK.location = HIDE
         if not talk(boy, f, 1455, 1500, "n", "smug") and not talk(boy, f, 1508, 1545, "scared", "yell"):
             setface(boy, f, "sad" if f > 1700 else ("scared" if f > 1500 else "smug"))
-        if f <= 1600:
+        if f <= 1500:   # medium: boy pushes the plank out over the gap
             setcam(f, (XB + RW + 1.4, -3.4, 1.5), (edge - 0.3, 0.3, 0.1), 24)
+        elif f <= 1600:   # high angle down the chasm: the plank tumbles all the way to the water
+            setcam(f, (XB + 0.6, 8.0, 3.6), (XB - 1.0, -1.0, -2.6), 18)
         else:   # boy glances back to where the girl was
             setp(boy, (edge - 0.45, 0.0, 0), -100, head=(0, 0, 70 * smooth(tt(f, 1715, 1735)))); setface(boy, f, "sad")
             setcam(f, (edge + 1.5, -2.6, 1.85), (edge - 0.45, 0.0, 1.45), 32)
         lights("day")
         return
-    # girl
-    gx = edge - 0.6
+    # girl: walks out on her own bridge; the unsupported far end sags under her; she backs off
     if f <= 1700:
-        s = math.sin(f * 0.6)
-        setp(girl, (gx, GB_Y + 0.6, 0), -90, hip=(30 + 10 * s, 0, 0), armL=(70 + 20 * s, 0, 0), armR=(70 - 20 * s, 0, 0))
-        setface(girl, f, "n")
-        setcam(f, (edge - 1.2, GB_Y - 4.6, 1.7), (XB - 0.5, GB_Y, 0.3), 24)
+        x0, x1, x2 = edge - 0.8, XB + 0.2, XB - 1.0
+        if f <= 1640:
+            walkp(girl, f, 1601, 1640, (x0, GB_Y), (x1, GB_Y), rz=-90)
+            setface(girl, f, "n")
+        elif f <= 1676:
+            sag = smooth(tt(f, 1640, 1652)); w = math.sin(f * 1.1)
+            setp(girl, (x1, GB_Y, -0.16 * sag), -90, hip=(-10, 0, 0), armL=(110 + 40 * w, 0, -40), armR=(110 - 40 * w, 0, 40))
+            setface(girl, f, "sho")
+        else:
+            walkp(girl, f, 1676, 1700, (x1, GB_Y), (x2, GB_Y), rz=-90, extra={"armL": (40, 0, -20), "armR": (40, 0, 20)})
+            setface(girl, f, "sad")
+        sag = smooth(tt(f, 1640, 1652)) * (1 - 0.6 * smooth(tt(f, 1676, 1700))) + (0.05 * math.sin(f * 1.3) if 1640 <= f <= 1690 else 0)
+        bridge_sag(sag)
+        setcam(f, (XB + 0.3, GB_Y - 5.0, 6.0), (XB + 0.2, GB_Y, -4.0), lerp(16, 19, tt(f, 1601, 1700)))
     else:
-        setp(girl, (gx, GB_Y + 0.6, 0), -90, head=(0, 0, 80 * smooth(tt(f, 1790, 1815))))
+        gx = XB - 1.0
+        bridge_sag(0.4)
+        setp(girl, (gx, GB_Y, 0), -90, head=(0, 0, 80 * smooth(tt(f, 1790, 1815))))
         if not talk(girl, f, 1830, 1890, "sad", "n"): setface(girl, f, "sad")
-        setcam(f, (gx + 1.6, GB_Y - 1.9, 1.85), (gx, GB_Y + 0.6, 1.42), 34)
+        setcam(f, (gx + 1.6, GB_Y - 1.9, 1.85), (gx, GB_Y, 1.42), 34)
     lights("day")
 
 def s09(f, a, b):   # mine mouth wide: both arrive from opposite sides
@@ -554,8 +571,8 @@ def s17(f, a, b):   # POV slime drop, kids lever the gravel, centipede BOINGs ou
     if f <= 4700:  # GO GO GO: lever the gravel together
         slime2.location = (XC, GRAV_Y - 2.6, 0.45)
         lev = smooth(tt(f, 4650, 4685))
-        for k, o in enumerate(GRAVEL[:9]): o.hide_render = lev > 0.5 and k < 6
-        sitp(boy, (XC, GRAV_Y + 0.1 * lev), 0, 0.3 + 0.45 * lev, legL=90 * (1 - lev), legR=90 * (1 - lev)); setface(boy, f, "yell" if (f // 4) % 2 else "hap")
+        for k, o in enumerate(GRAVEL): o.hide_render = lev > 0.5 and (k < 6 or k >= 15)
+        sitp(boy, (XC, BOY_Y + 0.1 * lev), 0, 0.3 + 0.45 * lev, legL=90 * (1 - lev), legR=90 * (1 - lev)); setface(boy, f, "yell" if (f // 4) % 2 else "hap")
         setp(girl, (XC - 0.9, GRAV_Y + 0.6, 0), -30, hip=(30 * (1 - lev), 0, 0), armL=(70, 0, 0), armR=(70, 0, 0)); setface(girl, f, "yell" if (f // 4) % 2 else "hap")
         place_centipede(f, GRAV_Y - 4.4 + 0.8 * tt(f, 4641, 4700), roar=1.0)
         setcam(f, (XC + 1.9, GRAV_Y + 3.8, 2.2), (XC, GRAV_Y - 1.2, 1.0), 22, shake=0.04)
@@ -583,9 +600,9 @@ def s18(f, a, b):   # sunset, rebuilt treehouse, LEADER flag, 10 hearts; button:
         flag.location = (gp[0] - 0.31, gp[1] + 0.21, 1.95); flag.rotation_euler = (0, 0, R(-90))
     setface(boy, f, "hap"); setface(girl, f, "lau" if 4860 <= f < 4880 else "hap")
     if f <= 4900:
-        setcam(f, (0.9, -7.2, 1.9), (0, 1.5, 3.55), 20)
+        setcam(f, (1.5, -3.9, 1.0), (1.6, 1.5, 1.0), 17)
         floating(f, (boy, girl))
-        lights("sunset"); return
+        lights("sunset", key=6); return
     # CU: both stare into the camera; the hand brings another slime block
     setp(boy, (bp[0] + 0.15, bp[1], 0), 190); setp(girl, (gp[0] - 0.15, gp[1], 0), 170)
     flag.location = (gp[0] - 0.46, gp[1] + 0.21, 1.95); flag.rotation_euler = (0, 0, R(-90))
