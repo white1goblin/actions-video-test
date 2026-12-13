@@ -1,0 +1,278 @@
+# Sets for "Knock Knock": Mila's small blocky house at the forest edge (exterior + interior + unfinished lantern),
+# the forest with a small cave, torches, the glowing crystal, the Shadow, particles, fog volume, sky, camera.
+# exec'd inside vx_knock.py (shared globals). House front (door) faces -y; the forest wraps the back and sides; cave to the north-west.
+HIDE = (0, 0, -500)
+rng = random.Random(11)
+
+def dyn(o):
+    for x in [o] + list(o.children_recursive): x["dyn"] = 1
+    return o
+
+def block(x, y, z, mat, name="blk"):
+    """unit block with its bottom at z"""
+    return box(name, (1, 1, 1), (x, y, z + 0.5), mat)
+
+# =============== ground + path ===============
+box("ground", (240, 240, 1), (0, 0, -0.5), M["grass"])
+for y in range(-14, -2): box("path", (1.0, 1.0, 0.04), (0, y + 0.5, 0.02), M["path"])
+
+# =============== MILA'S HOUSE (outer x -3.5..3.5, y -3..3; interior x -2.5..2.5, y -2..2; walls z 0..4) ===============
+HX, HY = 3, 2.5
+WALL = {"front": [], "back": [], "left": [], "right": []}
+DOOR_HOLE = {(0, 0), (0, 1)}
+FRONT_WIN = {(-2, 1), (2, 1)}
+BACK_WIN = {(1, 1), (1, 2)}
+SIDE_WIN = {(0, 1)}
+WINDOWS = []
+for xi in range(-3, 4):
+    for z in range(4):
+        corner = xi in (-3, 3)
+        mat = M["log"] if corner else (M["cobble"] if z == 0 else M["oak"])
+        if (xi, z) not in DOOR_HOLE and (xi, z) not in FRONT_WIN: WALL["front"].append(block(xi, -2.5, z, mat, "wf"))
+        if (xi, z) not in BACK_WIN: WALL["back"].append(block(xi, 2.5, z, mat, "wb"))
+for yi in (-1.5, -0.5, 0.5, 1.5):
+    for z in range(4):
+        mat = M["cobble"] if z == 0 else M["oak"]
+        for side, x in (("left", -3), ("right", 3)):
+            if (round(yi + 0.5), z) in SIDE_WIN and yi == -0.5: continue
+            WALL[side].append(block(x, yi, z, mat, "ws"))
+for (xi, z) in FRONT_WIN: WINDOWS.append(box("win", (1.0, 0.08, 1.0), (xi, -2.5, z + 0.5), M["glass"]))
+WINDOWS.append(box("winb", (1.0, 0.08, 2.0), (1, 2.5, 2.0), M["glass"]))
+for x in (-3, 3): WINDOWS.append(box("wins", (0.08, 1.0, 1.0), (x, -0.5, 1.5), M["glass"]))
+for w in WINDOWS: w.visible_shadow = False
+# window frames (spruce) so the panes read
+for (xi, z) in FRONT_WIN:
+    box("wfr", (1.0, 0.14, 0.1), (xi, -3.02, z + 0.05), M["spruce"]); box("wfr", (0.1, 0.14, 1.0), (xi, -3.02, z + 0.5), M["spruce"])
+# roof: stepped spruce gable along x, eave overhang; solid attic
+ROOF = []
+for k in range(4):
+    ROOF.append(box("roof", (8.2, 7.4 - 2 * k, 1.0), (0, 0, 4.5 + k), M["spruce"]))
+ROOF.append(box("ridge", (8.4, 0.9, 0.5), (0, 0, 8.2), M["log"]))
+CEIL = box("ceil", (6.0, 5.0, 0.12), (0, 0, 3.94), M["spruce"])
+CHIMNEY = [block(2, 1.5, z, M["cobble"], "chim") for z in range(4, 9)]
+box("floor", (6.0, 5.0, 0.05), (0, 0, 0.025), M["oak"])
+box("rug", (2.4, 1.6, 0.03), (0.2, -0.6, 0.06), M["wool_r"])
+box("step", (1.0, 0.6, 0.12), (0, -3.3, 0.06), M["cobble"])
+# door (old, spruce) with a peephole; the new door (oak + gold knocker) is for the morning
+DOOR = empty("door", (0, -2.5, 0))
+box("doorp", (0.98, 0.16, 1.98), (0, 0, 1.0), M["spruce"], DOOR)
+for z in (0.55, 1.45): box("doorx", (0.86, 0.2, 0.08), (0, 0, z), M["log"], DOOR)
+box("peep", (0.11, 0.24, 0.11), (0, 0, 1.52), M["iron"], DOOR); box("peepg", (0.06, 0.25, 0.06), (0, 0, 1.52), M["black"], DOOR)
+box("knob", (0.08, 0.3, 0.08), (0.36, 0, 1.0), M["iron"], DOOR)
+NEWDOOR = empty("newdoor", HIDE)          # origin on the hinge (x = -0.5); rotate z to open
+box("ndoorp", (0.98, 0.16, 1.98), (0.5, 0, 1.0), M["oak"], NEWDOOR)
+for z in (0.35, 1.0, 1.65): box("ndband", (0.9, 0.2, 0.06), (0.5, 0, z), M["spruce"], NEWDOOR)
+box("ndknock", (0.26, 0.05, 0.26), (0.5, -0.12, 1.42), M["gold"], NEWDOOR); box("ndknockh", (0.12, 0.06, 0.12), (0.5, -0.12, 1.42), M["spruce"], NEWDOOR)
+box("ndknob", (0.08, 0.3, 0.08), (0.86, 0, 1.0), M["gold"], NEWDOOR)
+# boards for the barricade montage (hidden until used)
+BOARDS = [box("board", (1.15, 0.1, 0.22), HIDE, M["oak"]) for _ in range(6)]
+
+# =============== interior props ===============
+box("table", (1.0, 1.0, 0.12), (-1.8, 1.3, 0.94), M["oak"]); box("tleg", (0.16, 0.16, 0.9), (-1.8, 1.3, 0.45), M["spruce"])
+box("chest", (0.9, 0.8, 0.8), (1.9, 1.4, 0.4), M["spruce"]); box("chestl", (0.92, 0.82, 0.08), (1.9, 1.4, 0.72), M["log"])
+box("chestk", (0.14, 0.05, 0.16), (1.9, 0.98, 0.6), M["iron"])
+box("shelf", (0.3, 1.6, 0.08), (-2.35, -0.3, 2.3), M["spruce"])
+for k, c in enumerate(((0.2, 0.5, 0.8), (0.8, 0.3, 0.2), (0.3, 0.7, 0.3))):
+    box("jar", (0.18, 0.18, 0.24), (-2.35, -0.85 + k * 0.4, 2.46), mat_flat("jar%d" % k, c, emit=0.02, rough=0.3))
+# hanging frying pan on the left wall (setup for the gag)
+def pan(name, parent=None):
+    e = empty(name, HIDE, parent=parent)
+    box(name + "_disc", (0.46, 0.46, 0.05), (0, 0, 0), M["iron"], e)
+    for (w, d, dx, dy) in ((0.5, 0.05, 0, 0.24), (0.5, 0.05, 0, -0.24), (0.05, 0.5, 0.24, 0), (0.05, 0.5, -0.24, 0)):
+        box(name + "_rim", (w, d, 0.1), (dx, dy, 0.03), M["iron"], e)
+    box(name + "_handle", (0.08, 0.45, 0.06), (0, -0.46, 0.02), M["spruce"], e)
+    return e
+PAN_WALL = pan("panwall"); PAN_WALL.location = (-2.44, 1.0, 1.9); PAN_WALL.rotation_euler = (0, R(90), 0)
+PAN = dyn(pan("pan"))
+# THE LANTERN (big, unfinished): stone pedestal, iron frame, gold plates, two amber panes, one side open + a leaning plank, empty socket
+LAN = (-0.6, 1.1)
+box("lped", (1.0, 1.0, 0.8), (LAN[0], LAN[1], 0.4), M["sbrick"])
+for dx in (-0.42, 0.42):
+    for dy in (-0.42, 0.42): box("lpost", (0.1, 0.1, 1.6), (LAN[0] + dx, LAN[1] + dy, 1.6), M["iron"])
+box("lbase", (0.98, 0.98, 0.1), (LAN[0], LAN[1], 0.85), M["gold"]); box("ltop", (1.0, 1.0, 0.1), (LAN[0], LAN[1], 2.42), M["gold"])
+box("lroof1", (0.72, 0.72, 0.2), (LAN[0], LAN[1], 2.56), M["iron"]); box("lroof2", (0.4, 0.4, 0.2), (LAN[0], LAN[1], 2.74), M["iron"])
+box("lring", (0.2, 0.05, 0.2), (LAN[0], LAN[1], 2.95), M["gold"])
+LPANES = [box("lpane", (0.84, 0.03, 1.48), (LAN[0], LAN[1] + 0.42, 1.64), M["amberglass"]),
+          box("lpane", (0.03, 0.84, 1.48), (LAN[0] - 0.42, LAN[1], 1.64), M["amberglass"]),
+          box("lpane", (0.84, 0.03, 0.55), (LAN[0], LAN[1] - 0.42, 1.18), M["amberglass"])]     # front: only the lower half fitted
+noshadow(LPANES)
+box("lplank", (0.14, 0.05, 1.7), (LAN[0] + 0.62, LAN[1] - 0.3, 0.88), M["oak"], rot=(R(-8), R(14), 0))
+box("lrod", (0.08, 0.08, 0.62), (LAN[0], LAN[1], 1.2), M["gold"])
+box("lcup", (0.3, 0.3, 0.06), (LAN[0], LAN[1], 1.52), M["gold"])
+for dx, dy in ((0.13, 0), (-0.13, 0), (0, 0.13), (0, -0.13)):
+    box("lprong", (0.05, 0.05, 0.26), (LAN[0] + dx, LAN[1] + dy, 1.66), M["gold"], rot=(R(-20 * dy / 0.13), R(20 * dx / 0.13), 0))
+SOCKET = (LAN[0], LAN[1], 1.7)
+LAN_L = light("lanL", "POINT", (LAN[0], LAN[1], 1.7), 0, (0.8, 0.95, 1.0), 0.15)
+
+# =============== torches ===============
+TORCHES = []
+def torch(name, pos, tilt=(0, 0), stick=0.6, power=25):
+    e = empty(name, pos, rot=(R(tilt[0]), R(tilt[1]), 0))
+    box(name + "_stick", (0.11, 0.11, stick), (0, 0, stick / 2), M["spruce"], e)
+    fl = empty(name + "_fl", (0, 0, stick + 0.06), parent=e)
+    o1 = box(name + "_flo", (0.17, 0.17, 0.2), (0, 0, 0), M["flame"], fl); o2 = box(name + "_flc", (0.09, 0.09, 0.12), (0, 0, 0.0), M["flamecore"], fl)
+    noshadow([o1, o2])
+    lt = light(name + "_L", "POINT", (0, 0, 0), power, (1.0, 0.55, 0.22), 0.08); lt.parent = fl; lt.location = (0, 0, 0.12)
+    d = {"e": e, "fl": fl, "L": lt, "power": power, "pos": pos, "top": (pos[0], pos[1], pos[2] + stick + 0.06), "seed": len(TORCHES) * 7 + 3}
+    TORCHES.append(d); return d
+T_WALL_L = torch("twl", (-1.05, -3.05, 1.7), tilt=(-22, 0), stick=0.45, power=18)
+T_WALL_R = torch("twr", (1.05, -3.05, 1.7), tilt=(-22, 0), stick=0.45, power=18)
+POSTS = [(-1.7, -6.0), (1.7, -6.0), (-1.7, -9.5), (1.7, -9.5)]
+for (x, y) in POSTS:
+    box("tpost", (0.26, 0.26, 1.1), (x, y, 0.55), M["spruce"]); box("tpcap", (0.34, 0.34, 0.1), (x, y, 1.12), M["log"])
+T_POSTS = [torch("tp%d" % i, (x, y, 1.17), stick=0.5, power=22) for i, (x, y) in enumerate(POSTS)]
+T_IN = torch("tin", (2.44, -0.9, 1.7), tilt=(0, 22), stick=0.45, power=14)       # interior wall torch (right wall)
+T_HAND = dyn(torch("thand", HIDE, stick=0.5, power=22)["e"])                   # the torch Mila is placing
+T_HANDD = TORCHES[-1]
+T_FOREST = torch("tforest", (-6.5, 9.0, 0), stick=1.6, power=30)               # a torch on a tall pole by the forest path (the Shadow eats it)
+
+def flicker(f, td, scale=1.0, on=True):
+    if not on:
+        td["fl"].scale = (0.001, 0.001, 0.001); td["L"].data.energy = 0; return
+    rr = math.sin(f * 0.9 + td["seed"]) * 0.5 + math.sin(f * 2.3 + td["seed"] * 1.7) * 0.3
+    s = scale * (1.0 + 0.10 * rr)
+    td["fl"].scale = (s, s, s * (1.0 + 0.15 * rr)); td["L"].data.energy = td["power"] * scale * (1.0 + 0.18 * rr)
+
+# =============== forest ===============
+TREES = []
+def tree(x, y, h, big=False):
+    for z in range(h): block(x, y, z, M["log"], "trunk")
+    lm = M["leaves"] if rng.random() < 0.6 else M["leaves2"]
+    w = 5 if not big else 7
+    box("leafA", (w, w, 2), (x, y, h - 0.6 + 1), lm)
+    box("leafB", (w - 2, w - 2, 1.4), (x, y, h + 1.1), lm)
+    box("leafC", (w - 1, 1.0, 1.0), (x, y + (w - 1) / 2 + 0.3, h - 1.0), lm)
+    TREES.append((x, y, h))
+CAVE = (-12.0, 12.0)
+def clear(x, y):
+    if abs(x) < 6.0 and -16 < y < 6.0: return False              # house + yard + path
+    if -18 < x < -6 and 7 < y < 20: return False                   # cave hill
+    if abs(x - CAVE[0]) < 4 and CAVE[1] - 9 < y < CAVE[1]: return False   # clearing in front of the cave
+    return True
+placed = 0
+while placed < 70:
+    x = round(rng.uniform(-46, 46)); y = round(rng.uniform(-30, 52))
+    if not clear(x, y): continue
+    if y < -6 and rng.random() < 0.75: continue                     # keep the front meadow open
+    if any((x - a) ** 2 + (y - b) ** 2 < 20 for (a, b, _) in TREES): continue
+    tree(x, y, rng.choice((4, 5, 5, 6)), big=rng.random() < 0.2); placed += 1
+for (x, y) in ((-6, 4), (6, 5), (-7, -1), (7, 0), (-9, 8), (5, 9)):     # framing trees right at the forest edge
+    if not any((x - a) ** 2 + (y - b) ** 2 < 9 for (a, b, _) in TREES): tree(x, y, 5)
+BUSHES = [(-4.6, -4.0), (4.4, -3.6), (-8.5, 3.0), (-9.0, 6.5)]
+for (x, y) in BUSHES: box("bush", (1.2, 1.2, 1.0), (x, y, 0.5), M["leaves2"])
+FLOWERS = []
+for i in range(40):
+    x, y = rng.uniform(-14, 14), rng.uniform(-14, 6)
+    if abs(x) < 4 and y > -4: continue
+    if abs(x) < 1.2: continue
+    c = M["petal"] if rng.random() < 0.5 else M["yellow"]
+    box("fstem", (0.05, 0.05, 0.3), (x, y, 0.15), M["stem"]); FLOWERS.append(box("fpet", (0.16, 0.16, 0.12), (x, y, 0.34), c))
+
+# =============== the cave (hollow stone hill, mouth on -y) ===============
+cx, cy = CAVE
+for (x0, x1, y0, y1, z0, z1, m) in (
+        (-4, 4, 4, 5, 0, 5, "stone"), (-4, -2, -2, 4, 0, 5, "stone"), (2, 4, -2, 4, 0, 5, "stone"), (-2, 2, -2, 4, 3, 5, "stone"),
+        (-2, -1, -2, -0.5, 0, 3, "stone"), (1, 2, -2, -0.5, 0, 3, "stone"), (-1, 1, -2, -0.5, 2.6, 3, "stone"),
+        (-3.5, 3.5, -1.5, 4.5, 5, 6, "grass"), (-2, 2, 0, 3.5, 6, 7, "grass"), (-4, 4, -2.5, -2, 0, 1.0, "cobble")):
+    box("cave", (x1 - x0, y1 - y0, z1 - z0), (cx + (x0 + x1) / 2, cy + (y0 + y1) / 2, (z0 + z1) / 2), M[m])
+box("cavefloor", (4, 6, 0.05), (cx, cy + 1, 0.03), M["dirt"])
+CAVE_GEMS = []
+for (dx, dy, dz) in ((-1.85, 2.5, 1.4), (1.85, 1.2, 0.9), (-1.0, 3.85, 2.2), (1.2, 3.85, 0.5), (-1.85, 0.6, 2.4)):
+    g = box("cgem", (0.16, 0.16, 0.3), (cx + dx, cy + dy, dz), M["crystal"], rot=(R(25), R(15), R(45))); CAVE_GEMS.append(g)
+box("cstub", (0.6, 0.6, 0.5), (cx, cy + 2.6, 0.25), M["stone"])
+CAVE_L = light("caveL", "POINT", (cx, cy + 2.4, 1.2), 0, (0.55, 0.95, 1.0), 0.3)
+
+# =============== crystal prop ===============
+def crystal(name):
+    e = empty(name, HIDE)
+    box(name + "_c", (0.16, 0.16, 0.34), (0, 0, 0), M["crystalc"], e, rot=(0, 0, R(45)))
+    box(name + "_o", (0.22, 0.22, 0.24), (0, 0, 0), M["crystal"], e, rot=(0, 0, R(45)))
+    box(name + "_t", (0.10, 0.10, 0.12), (0, 0, 0.21), M["crystal"], e, rot=(0, 0, R(45)))
+    box(name + "_b", (0.10, 0.10, 0.12), (0, 0, -0.21), M["crystal"], e, rot=(0, 0, R(45)))
+    for o in e.children: o.visible_shadow = False
+    lt = light(name + "_L", "POINT", (0, 0, 0), 0, (0.6, 0.95, 1.0), 0.12); lt.parent = e
+    return {"e": dyn(e), "L": lt}
+CRY = crystal("crystal")
+
+# =============== flower (for the morning knock) ===============
+FLOWER = empty("flower", HIDE)
+box("fl_stem", (0.06, 0.06, 0.5), (0, 0, 0.25), M["stem"], FLOWER); box("fl_leaf", (0.18, 0.05, 0.08), (0.08, 0, 0.2), M["stem"], FLOWER)
+for dx, dz in ((0.09, 0), (-0.09, 0), (0, 0.09), (0, -0.09)): box("fl_pet", (0.12, 0.06, 0.12), (dx, 0, 0.56 + dz), M["petal"], FLOWER)
+box("fl_mid", (0.08, 0.08, 0.08), (0, 0, 0.56), M["yellow"], FLOWER)
+dyn(FLOWER)
+
+# =============== the SHADOW: swirling black smoke cubes + two faint glowing eyes ===============
+SH = empty("shadow", HIDE)
+SH_CUBES = []
+srng = random.Random(5)
+for i in range(70):
+    h = srng.random() ** 0.8 * 2.1
+    rad = 0.55 * (1.0 - 0.45 * abs(h - 1.0)) * srng.uniform(0.3, 1.0)
+    a = srng.uniform(0, 2 * math.pi); s = srng.uniform(0.16, 0.42) * (1.0 - 0.3 * h / 2.1)
+    o = box("shc", (s, s, s), (0, 0, 0), M["smoke"] if srng.random() < 0.7 else M["smoke2"], SH)
+    SH_CUBES.append({"o": o, "a": a, "r": rad, "h": h, "w": srng.uniform(0.6, 1.6), "ph": srng.uniform(0, 6.3)})
+SH_EYES = [box("sheye", (0.13, 0.04, 0.06), (sx * 0.14, 0.52, 1.55), M["sheye"], SH) for sx in (1, -1)]
+SH_EYEL = light("sheyeL", "POINT", (0, 0.7, 1.55), 0, (1.0, 0.8, 0.45), 0.05); SH_EYEL.parent = SH
+noshadow(SH_EYES)
+dyn(SH)
+STREAM = [box("stream", (0.12, 0.12, 0.12), HIDE, M["flame"]) for _ in range(16)]
+noshadow(STREAM); [dyn(o) for o in STREAM]
+
+# =============== particles ===============
+MOTES = [box("mote", (0.035, 0.035, 0.035), HIDE, M["mote"]) for _ in range(60)]
+STARS = [box("star", (0.07, 0.03, 0.07), HIDE, M["star"]) for _ in range(6)]
+DEBRIS = [box("debris", (0.18, 0.18, 0.18), HIDE, M["oak"]) for _ in range(30)]
+SHARDS = [box("shard", (0.2, 0.2, 0.2), HIDE, M["smoke"]) for _ in range(40)]
+noshadow(MOTES + STARS)
+for o in MOTES + STARS + DEBRIS + SHARDS: dyn(o)
+BLAST = box("blast", (1, 1, 1), HIDE, M["blast"]); BLAST.visible_shadow = False; dyn(BLAST)
+BLAST_L = light("blastL", "POINT", HIDE, 0, (1.0, 0.98, 0.92), 0.3); dyn(BLAST_L)
+
+# =============== fog volume (colour + density set per shot) ===============
+FOG = box("fog", (160, 160, 40), (0, 0, 19.9), M["black"])
+fm = bpy.data.materials.new("fogm"); fm.use_nodes = True
+_N = fm.node_tree.nodes; _L = fm.node_tree.links
+for n in list(_N): _N.remove(n)
+FOGV = _N.new("ShaderNodeVolumePrincipled"); FOGV.inputs["Density"].default_value = 0.02; FOGV.inputs["Anisotropy"].default_value = 0.45
+_o = _N.new("ShaderNodeOutputMaterial"); _L.new(FOGV.outputs["Volume"], _o.inputs["Volume"])
+FOG.data.materials[0] = fm
+FOG.visible_shadow = False
+def fog(col, dens, aniso=0.45):
+    FOGV.inputs["Color"].default_value = (*col, 1); FOGV.inputs["Density"].default_value = dens; FOGV.inputs["Anisotropy"].default_value = aniso
+
+# =============== sky + sun/moon ===============
+sun = light("sun", "SUN", (0, 0, 30), 3.0, (1.0, 0.6, 0.3)); sun.data.angle = R(1.5)
+wd = bpy.data.worlds.new("w"); sc.world = wd; wd.use_nodes = True
+WN = wd.node_tree.nodes; WL = wd.node_tree.links
+BG = WN["Background"]
+_tc = WN.new("ShaderNodeTexCoord"); _sep = WN.new("ShaderNodeSeparateXYZ"); _ma = WN.new("ShaderNodeMath"); _ma.operation = "MULTIPLY_ADD"
+_ma.inputs[1].default_value = 0.5; _ma.inputs[2].default_value = 0.5
+SKY = WN.new("ShaderNodeValToRGB")
+WL.new(_tc.outputs["Generated"], _sep.inputs["Vector"]); WL.new(_sep.outputs["Z"], _ma.inputs[0]); WL.new(_ma.outputs["Value"], SKY.inputs["Fac"])
+WL.new(SKY.outputs["Color"], BG.inputs["Color"])
+SKY_POS = [0.0, 0.48, 0.52, 0.62, 0.95]
+for _ in range(max(0, len(SKY_POS) - len(SKY.color_ramp.elements))): SKY.color_ramp.elements.new(0.5)
+for i, p in enumerate(SKY_POS): SKY.color_ramp.elements[i].position = p
+def sky(cols, strength):
+    for i, c in enumerate(cols): SKY.color_ramp.elements[i].color = (*c, 1)
+    BG.inputs["Strength"].default_value = strength
+def sun_dir(az_deg, elev_deg):
+    """az: compass direction the light comes FROM (0 = +y north, 90 = +x east)"""
+    sun.rotation_euler = (R(90 - elev_deg), 0, R(180 - az_deg))
+
+# =============== characters ===============
+mila = human("mila", "mila"); dyn(mila["root"])
+groan = human("groan", "groan"); dyn(groan["root"])
+CHARS = [mila, groan]
+PROJ_EXTRA = {}
+
+# =============== camera (rotation computed directly so a dutch roll is possible; keyed for motion blur) ===============
+cd = bpy.data.cameras.new("cam"); cd.lens = 35; cd.clip_end = 400; cd.clip_start = 0.03
+cd.sensor_fit = "HORIZONTAL"; cd.sensor_width = 36
+cam = bpy.data.objects.new("cam", cd); sc.collection.objects.link(cam); sc.camera = cam; cam["dyn"] = 1
+keyL = light("keyL", "AREA", HIDE, 0, (1.0, 0.85, 0.7), 1.0); keyL.data.size = 1.2
+rimL = light("rimL", "AREA", HIDE, 0, (0.6, 0.75, 1.0), 1.0); rimL.data.size = 1.0
+for _l in (keyL, rimL):
+    _l["dyn"] = 1
+    try: _l.data.cycles.cast_shadow = True
+    except Exception: pass
