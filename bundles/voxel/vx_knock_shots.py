@@ -343,7 +343,7 @@ def s10(f, a, b):   # PEEPHOLE POV: Groan's green face right up against the lens
     gp = (0.0, -3.98, 0)
     lean = smooth(tt(k, 0, 20))
     setp(groan, gp, 0, scale=GROAN_S, hip=(-24 - 6 * lean, 0, 3 * math.sin(f * 0.1)), head=(12, 0, -6 + 4 * math.sin(f * 0.13)),
-         armL=(40, 0, 10), armR=(70, 0, -10))
+         armL=(40, 0, 10), armR=(32, 0, -12))
     face(groan, f, look=(0.0, 0.25), open_=1.0, brow=(-0.3, -10), mouth="open", blink=False)
     CRY["e"].location = hold_pt(groan, "R"); CRY["L"].data.energy = 25
     e = eyes_of(groan)
