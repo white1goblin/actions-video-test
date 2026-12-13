@@ -1086,7 +1086,7 @@ def s25(f, a, b):   # the wall caves in: blocks tumble, moonlit dust; Groan stan
     setp(mila, mp, heading(mp, (-3.5, -1.0)), scale=MILA_S, hip=(lerp(0, 14, back), 0, 0), head=(8, 0, 0), armL=(lerp(30, 80, back), 0, 20))
     setarm(mila, "R", (140, 0, -10)); grip(mila, "R", PAN, (0, 0, 0.3)); PAN.rotation_euler = (R(20), 0, R(80))
     face(mila, f, look=(0, 0.1), open_=1.0, brow=(1.2, 20), mouth="scream" if k > 12 else "o", blink=False)
-    setcam(f, (lerp(0.8, 0.7, u), -1.75, 0.6), L3((-3.4, -1.0, 1.7), eyes_of(mila), 0.45), 20, focus=(-3.4, -1.0, 1.6), fstop=4.0,
+    setcam(f, (lerp(0.8, 0.7, u), -1.75, 0.98), L3((-3.4, -1.0, 1.7), eyes_of(mila), 0.45), 20, focus=(-3.4, -1.0, 1.6), fstop=4.0,
            shake=0.035 * math.exp(-max(0, k - 8) / 6.0) if k >= 8 else 0)
     area(rimL, (-6.0, -1.0, 2.8), (-3.4, -1.0, 1.4), 220, (0.5, 0.65, 1.0), 2.5)
     L_int_night(f, eyes_of(mila), key=35, expo=1.0, fogd=0.03)
@@ -1404,12 +1404,12 @@ def s55(f, a, b):   # ground level: Groan shoves the crystal across the floorboa
     for o in TABLE: o.hide_render = True
     gp = (-2.3, -1.1, -10 * P * GROAN_S + 0.02)
     shove = smooth(tt(k, 4, 12))
-    setp(groan, gp, heading(gp, (1.2, -1.3)), scale=GROAN_S, hip=(-60, 0, 0), head=(40, 0, 0), legL=85, legR=85, armL=(lerp(60, 95, shove), 0, 0), armR=(lerp(60, 95, shove), 0, 0))
+    setp(groan, gp, heading(gp, (1.2, -0.7)), scale=GROAN_S, hip=(-60, 0, 0), head=(40, 0, 0), legL=85, legR=85, armL=(lerp(60, 95, shove), 0, 0), armR=(lerp(60, 95, shove), 0, 0))
     face(groan, f, look=(0, 0.2), open_=1.0, brow=(0.6, 14), mouth="grit")
     sl = 1 - (1 - tt(k, 10, 50)) ** 2
-    cp = L3((-1.75, -1.12, 0.14), (1.0, -1.3, 0.14), sl)
+    cp = L3((-1.75, -1.0, 0.14), (1.0, -0.82, 0.14), sl)
     CRY["e"].location = cp; CRY["e"].rotation_euler = (R(90), 0, R(sl * 900)); CRY["L"].data.energy = 6
-    mp = (1.25, -1.15, 0)
+    mp = (1.25, -0.62, 0)
     reach = smooth(tt(k, 46, 62))
     setp(mila, mp, heading(mp, gp), scale=MILA_S, hip=(lerp(0, 40, reach), 0, 0), head=(lerp(0, -20, reach), 0, 0), armL=(lerp(30, 70, reach), 0, 0), armR=(lerp(30, 70, reach), 0, 0),
          legL=lerp(0, 30, reach), legR=lerp(0, 30, reach))
@@ -1422,7 +1422,7 @@ def s55(f, a, b):   # ground level: Groan shoves the crystal across the floorboa
 def s56(f, a, b):   # she snatches it and RUNS for the lantern; fast follow; the Shadow swings after her
     k = f - a; u = tt(k, 0, b - a)
     for o in TABLE: o.hide_render = True
-    path = [(1.25, -1.15, 0), (1.6, 0.3, 0), (0.7, 1.35, 0), (-0.1, 0.9, 0)]
+    path = [(1.25, -0.62, 0), (1.6, 0.3, 0), (0.7, 1.35, 0), (-0.1, 0.9, 0)]
     mp, hd = along(path, smooth(tt(k, 6, b - a + 30)))
     w, bz = runp(k)
     setp(mila, (mp[0], mp[1], bz), hd, scale=MILA_S, hip=(18, 0, 0), head=(-6, 0, 0), legL=w["legL"], legR=w["legR"], armL=w["armL"], armR=(70, 0, -10))
@@ -1474,8 +1474,8 @@ def s59(f, a, b):   # silence. ECU: the crystal slides into the socket -- click 
     CRY["e"].location = cp; CRY["e"].rotation_euler = (0, 0, R(45)); CRY["L"].data.energy = 3 + (25 * math.exp(-(k - 30) / 6) if k >= 30 else 0)
     LRING.hide_render = False
     face(mila, f, look=(0, 0.8), mouth="o")
-    c = (SOCKET[0] + lerp(0.6, 0.55, u), SOCKET[1] - lerp(0.38, 0.33, u), SOCKET[2] + 0.2)
-    setcam(f, c, SOCKET, 60, focus=SOCKET, fstop=2.0)
+    c = (SOCKET[0] + lerp(0.95, 0.88, u), SOCKET[1] - lerp(0.5, 0.45, u), SOCKET[2] + 0.3)
+    setcam(f, c, SOCKET, 70, focus=SOCKET, fstop=2.8)
     L_crimson(f, SOCKET, key=30, fogd=0.02); area(SPOTA, (SOCKET[0] + 0.6, SOCKET[1] - 0.9, SOCKET[2] + 0.5), SOCKET, 20, (0.6, 0.9, 1.0), 0.5)
     if k >= 30: motes(f, SOCKET, (0.12, 0.12, 0.15), n=12, seed=59, mat=M["crystalc"], size=0.4, drift=0.02)
 
