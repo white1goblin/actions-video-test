@@ -124,7 +124,7 @@ T_POSTS = [torch("tp%d" % i, (x, y, 1.17), stick=0.5, power=22) for i, (x, y) in
 T_IN = torch("tin", (2.44, -0.9, 1.7), tilt=(0, 22), stick=0.45, power=14)       # interior wall torch (right wall)
 T_HAND = dyn(torch("thand", HIDE, stick=0.5, power=22)["e"])                   # the torch Mila is placing
 T_HANDD = TORCHES[-1]
-T_FOREST = torch("tforest", (-6.5, 9.0, 0), stick=1.6, power=30)               # a torch on a tall pole by the forest path (the Shadow eats it)
+T_FOREST = torch("tforest", (-9.0, 5.2, 0), stick=1.6, power=30)               # a torch on a tall pole by the forest path (the Shadow eats it)
 
 def flicker(f, td, scale=1.0, on=True):
     if not on:

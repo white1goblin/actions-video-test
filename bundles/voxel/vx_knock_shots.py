@@ -39,6 +39,11 @@ def _mm(A, B): return tuple(tuple(sum(A[i][k] * B[k][j] for k in range(3)) for j
 def _mv(A, v): return tuple(sum(A[i][k] * v[k] for k in range(3)) for i in range(3))
 def _mt(A): return tuple(tuple(A[j][i] for j in range(3)) for i in range(3))
 
+def basis_euler(X, Y, Z):
+    Mx = [[X[0], Y[0], Z[0]], [X[1], Y[1], Z[1]], [X[2], Y[2], Z[2]]]
+    return (math.atan2(Mx[2][1], Mx[2][2]), math.asin(max(-1, min(1, -Mx[2][0]))), math.atan2(Mx[1][0], Mx[0][0]))
+def cross(a, b): return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+
 def look_euler(c, t, roll=0.0):
     """euler XYZ that points an object's -Z from c to t with +Y up (camera / area light), optional roll (deg)"""
     fw = norm([t[i] - c[i] for i in range(3)])
@@ -99,7 +104,7 @@ def breathe(f, ch, amp=1.0):
     s = ch["seed"]
     return (amp * 1.5 * math.sin(f * 0.13 + s), amp * 1.2 * math.sin(f * 0.09 + s * 0.7), amp * 2.0 * math.sin(f * 0.07 + s * 1.3))
 
-def face(ch, f, look=(0.0, 0.0), open_=1.0, brow=(0.0, 0.0), mouth="n", blink=True, blush=False, browin=0.0):
+def face(ch, f, look=(0.0, 0.0), open_=1.0, brow=(0.0, 0.0), mouth="n", blink=True, blush=False, browin=0.0, ps=1.0):
     """look: pupil offset -1..1 (x: +1 = toward the character's +x side, i.e. viewer's LEFT when facing the camera; y: +1 up)
     brow: (raise in face pixels, tilt deg: + = inner ends up = worried/kind, - = angry)"""
     F = ch["F"]; ew, eh, ex, ez, pw, ph = F["ew"], F["eh"], F["ex"], F["ez"], F["pw"], F["ph"]
@@ -107,6 +112,7 @@ def face(ch, f, look=(0.0, 0.0), open_=1.0, brow=(0.0, 0.0), mouth="n", blink=Tr
     fy = 4 * P + 0.004
     for i, sx in enumerate((1, -1)):
         lx = max(-1, min(1, look[0])); ly = max(-1, min(1, look[1]))
+        F["pup"][i].scale = (ps, 1, ps)
         F["pup"][i].location = (sx * ex + lx * (ew - pw) / 2 * 0.9, fy + 0.003, ez + eh / 2 + ly * (eh - ph) / 2 * 0.9)
         F["gl"][i].location = (0.28 * pw, 0.002, 0.28 * ph); F["gl2"][i].location = (-0.28 * pw, 0.002, -0.26 * ph)
         c = 1.0 - max(0.0, min(1.0, open_))
@@ -164,7 +170,7 @@ def area(l, pos, target, energy, col, size=1.0):
 GRADE = {}
 LOOKS = {
     #           sky: ground, horizon, glow, mid, zenith | strength | sun az, elev, energy, colour | fog colour, density | exposure | grade
-    "sunset":  (((0.05, 0.02, 0.01), (1.0, 0.40, 0.10), (1.0, 0.55, 0.28), (0.55, 0.32, 0.42), (0.10, 0.12, 0.36)), 1.0, (250, 7, 3.6, (1.0, 0.52, 0.22)),
+    "sunset":  (((0.05, 0.02, 0.01), (1.0, 0.36, 0.06), (1.0, 0.50, 0.18), (0.70, 0.36, 0.30), (0.16, 0.14, 0.38)), 1.2, (305, 6, 4.0, (1.0, 0.50, 0.18)),
                 ((1.0, 0.72, 0.48), 0.010), 0.25, dict(lift=(0.035, 0.012, 0.0), gain=(1.05, 0.98, 0.88), sat=1.12, vig=0.32)),
     "night":   (((0.002, 0.003, 0.008), (0.03, 0.05, 0.12), (0.03, 0.05, 0.12), (0.015, 0.025, 0.07), (0.005, 0.01, 0.035)), 1.0, (200, 38, 0.45, (0.45, 0.6, 1.0)),
                 ((0.45, 0.6, 1.0), 0.016), 0.85, dict(lift=(0.0, 0.012, 0.045), gain=(0.9, 0.97, 1.12), sat=0.9, vig=0.38)),
@@ -205,7 +211,7 @@ def shadow(f, loc, rz=0.0, scale=1.0, lean=0.0, eyes=1.0, mouth=0.0, burst=0.0, 
     for i, c in enumerate(SH_CUBES):
         a = c["a"] + f * 0.035 * c["w"]; r = c["r"] * (1 + 0.18 * math.sin(f * 0.11 * c["w"] + c["ph"]))
         x, y, z = r * math.cos(a), r * math.sin(a), c["h"] + 0.06 * math.sin(f * 0.15 + c["ph"])
-        y -= lean * (z / 2.1) ** 1.5 * 0.8 + lean * 0.25 * (1 - r / 0.6)
+        y -= lean * (max(0.0, z) / 2.1) ** 1.5 * 0.8 + lean * 0.25 * (1 - r / 0.6)
         if mouth and y > 0.15 and 1.0 < z < 1.5: x *= 1 + mouth * 1.2
         if burst > 0:
             rr = random.Random(i * 3); d = burst * rr.uniform(1.5, 4.0)
@@ -252,7 +258,7 @@ def reset(f):
     for o in MOTES + STARS + DEBRIS + SHARDS + STREAM: o.location = HIDE; o.scale = (1, 1, 1); o.rotation_euler = (0, 0, 0)
     SH.location = HIDE
     CRY["e"].location = HIDE; CRY["L"].data.energy = 0
-    PAN.location = HIDE; PAN_WALL.location = (-2.44, 1.0, 1.9)
+    PAN.location = HIDE; PAN.scale = (1, 1, 1); PAN_WALL.location = (-2.44, 1.0, 1.9)
     FLOWER.location = HIDE; T_HAND.location = HIDE
     BLAST.location = HIDE; BLAST_L.location = HIDE; BLAST_L.data.energy = 0
     DOOR.location = (0, -2.5, 0); NEWDOOR.location = HIDE
@@ -293,20 +299,20 @@ def s01(f, a, b):   # HOOK: Mila's eyes in the dark, a slit of cold moonlight ac
     setcam(f, (e[0] + 0.02, e[1] - lerp(1.05, 0.95, push), e[2] + 0.01), (e[0], e[1], e[2] + 0.005), 85, focus=e, fstop=1.8)
     # spot from camera-left-front, slats leave a 0.14 m band at eye height
     sp = (e[0] - 1.1, e[1] - 1.2, e[2] + 0.05)
-    SPOT.location = sp; SPOT.rotation_euler = look_euler(sp, e); SPOT.data.energy = 120; SPOT.data.color = (0.5, 0.68, 1.0)
+    SPOT.location = sp; SPOT.rotation_euler = look_euler(sp, e); SPOT.data.energy = 45; SPOT.data.color = (0.5, 0.68, 1.0)
     mid = L3(sp, e, 0.45)
-    OCC_A.location = (mid[0], mid[1], mid[2] + 0.07 + 0.5); OCC_B.location = (mid[0], mid[1], mid[2] - 0.07 - 0.5)
+    OCC_A.location = (mid[0], mid[1], mid[2] + 0.05 + 0.5); OCC_B.location = (mid[0], mid[1], mid[2] - 0.05 - 0.5)
     for o in (OCC_A, OCC_B): o.rotation_euler = (0, 0, math.atan2(e[1] - sp[1], e[0] - sp[0]))
-    area(rimL, (e[0] + 0.9, e[1] + 0.8, e[2] + 0.4), e, 6, (0.35, 0.5, 1.0), 0.6)
+    area(rimL, (e[0] + 0.9, e[1] + 0.8, e[2] + 0.4), e, 1.2, (0.35, 0.5, 1.0), 0.6)
     all_torches(False)
-    look("night", fogd=0.03, expo=0.6)
+    look("night", fogd=0.004, expo=0.2)
     motes(f, (e[0], e[1] - 0.5, e[2]), (0.5, 0.3, 0.3), n=14, seed=3, mat=M["mote"], size=0.5)
     PROJ_EXTRA["eyeL"] = fk(mila, (2 * P, 4 * P, 4.6 * P)); PROJ_EXTRA["eyeR"] = fk(mila, (-2 * P, 4 * P, 4.6 * P))
 
 def s05(f, a, b):   # SUNSET: Mila sets the last torch on its post, hums, satisfied; house + forest edge behind (slow crane down)
     k = f - a; u = tt(k, 0, b - a)
     post = POSTS[1]; top = (post[0], post[1], 1.17)
-    mp = (post[0] + 0.55, post[1] - 0.55, 0)
+    mp = (post[0] - 0.2, post[1] + 0.6, 0)
     setp(mila, mp, heading(mp, post) + 10, scale=MILA_S, hip=breathe(f, mila))
     place = smooth(tt(k, 30, 44))
     tgt_ = (top[0], top[1], lerp(1.75, 1.32, place))
@@ -325,14 +331,14 @@ def s05(f, a, b):   # SUNSET: Mila sets the last torch on its post, hums, satisf
 
 def s06(f, a, b):   # INSIDE: the big unfinished lantern, empty crystal socket; Mila sighs at it. Sun shaft through the west window.
     k = f - a; u = tt(k, 0, b - a)
-    mp = (-1.55, 0.15, 0)
+    mp = (0.75, -0.8, 0)
     sigh = math.sin(math.pi * tt(k, 30, 66))
     setp(mila, mp, heading(mp, LAN) + 5, scale=MILA_S, hip=(-4 * sigh, 0, 0), head=(-14 * sigh - 4, 0, 8), armL=(8, 0, 4 + 6 * sigh), armR=(8, 0, -4 - 6 * sigh))
     face(mila, f, look=(-0.2, 0.3 - 0.5 * sigh), open_=1.0 - 0.45 * sigh, brow=(0.2, 12 + 6 * sigh), mouth="sigh" if sigh > 0.4 else "n")
-    c = (lerp(2.0, 1.85, u), lerp(-1.75, -1.6, u), 1.4)
-    setcam(f, c, (-0.3, 0.95, 1.72), 24, focus=SOCKET, fstop=2.8)
+    c = (lerp(-1.65, -1.5, u), lerp(1.75, 1.65, u), 1.95)
+    setcam(f, c, (0.45, -0.55, 1.45), 26, focus=SOCKET, fstop=5.6)
     flicker(f, T_IN, scale=0.6)
-    area(keyL, (1.6, -1.2, 2.2), (0.2, 0.6, 1.5), 25, (1.0, 0.75, 0.55), 1.0)
+    area(keyL, (-0.6, -0.2, 2.6), eyes_of(mila), 25, (1.0, 0.75, 0.55), 1.0)
     look("sunset", fogd=0.07, expo=0.65)
     sun_dir(262, 9)
     motes(f, (-0.6, 0.0, 1.5), (1.6, 1.4, 0.8), n=45, seed=6, mat=M["mote"], size=0.6, drift=0.002)
@@ -344,13 +350,14 @@ def s10(f, a, b):   # PEEPHOLE POV: Groan's green face right up against the lens
     lean = smooth(tt(k, 0, 20))
     setp(groan, gp, 0, scale=GROAN_S, hip=(-24 - 6 * lean, 0, 3 * math.sin(f * 0.1)), head=(12, 0, -6 + 4 * math.sin(f * 0.13)),
          armL=(40, 0, 10), armR=(32, 0, -12))
-    face(groan, f, look=(0.0, 0.25), open_=1.0, brow=(-0.3, -10), mouth="open", blink=False)
-    CRY["e"].location = hold_pt(groan, "R"); CRY["L"].data.energy = 25
+    face(groan, f, look=(0.0, 0.25), open_=1.0, brow=(-0.6, -20), mouth="open", blink=False, ps=0.55)
+    CRY["e"].location = hold_pt(groan, "R"); CRY["L"].data.energy = 45
     e = eyes_of(groan)
     c = (0.0, -2.66, 1.52)
     setcam(f, c, (e[0], e[1], e[2] - 0.04), 15)
     area(rimL, (1.2, -5.0, 3.2), e, 30, (0.4, 0.55, 1.0), 2.0)
-    look("night", expo=0.75)
+    area(keyL, (0.0, -3.0, 0.7), e, 6, (0.4, 1.0, 0.8), 0.4)
+    look("night", expo=1.0)
     GRADE["g"]["peep"] = True
     PROJ_EXTRA["crystal"] = tuple(CRY["e"].location)
 
@@ -372,15 +379,20 @@ def s23(f, a, b):   # FRYING PAN: the green hand comes through the left wall -> 
     mp = (-1.25, 0.95, 0)
     setp(mila, mp, heading(mp, hand) + 10, scale=MILA_S, hip=(lerp(4, -16, smooth(tt(k, hit - 6, hit))), 0, 0), head=(-8, 0, 0))
     sw = smooth(tt(k, hit - 6, hit))
-    target = (hand[0], hand[1], hand[2] + lerp(0.9, 0.08, sw))
-    for sd in ("L", "R"): setarm(mila, sd, aim(mila, sd, target))
-    PAN.location = (target[0] + 0.05, target[1] - 0.05, target[2] + 0.1); PAN.rotation_euler = (R(lerp(-60, 0, sw)), R(20), R(heading(mp, hand)))
+    pc = (hand[0] + 0.12, hand[1] - 0.05, hand[2] + lerp(0.9, 0.24, sw))
+    c = (-2.15, -1.85, 1.35)
+    sh = fk(mila, (0, 0, -3 * P))
+    hdir = norm([pc[i] - sh[i] for i in range(3)])
+    cdir = norm([c[i] - pc[i] for i in range(3)]); dn = sum(cdir[i] * hdir[i] for i in range(3))
+    Z = norm([cdir[i] - dn * hdir[i] for i in range(3)]); Y = hdir; X = cross(Y, Z)
+    PAN.location = pc; PAN.rotation_euler = basis_euler(X, Y, Z); PAN.scale = (1.3, 1.3, 1.3)
+    grip = tuple(pc[i] - hdir[i] * 0.72 for i in range(3))
+    for sd in ("L", "R"): setarm(mila, sd, aim(mila, sd, grip))
     face(mila, f, look=(0, -0.3), open_=0.15 if k < hit + 6 else 0.55, brow=(-0.2, -16), mouth="grit")
     if k >= hit:
         stars(f, (hand[0], hand[1], hand[2] + 0.32))
         debris(f, hit - 14, (-2.5, 0.5, 1.5), n=12, seed=4, speed=1.4, mat=M["oak"], dirv=(1, 0, 0))
-    c = (-2.1, -1.75, 1.3)
-    setcam(f, c, (-1.85, 0.6, 1.25), 28, roll=14, focus=hand, fstop=3.5, shake=0.02 * math.exp(-max(0, k - hit) / 5.0) if k >= hit else 0)
+    setcam(f, c, (-2.05, 0.6, 1.3), 26, roll=12, focus=hand, fstop=3.5, shake=0.02 * math.exp(-max(0, k - hit) / 5.0) if k >= hit else 0)
     flicker(f, T_IN)
     area(keyL, (0.4, -1.6, 2.6), (-1.8, 0.3, 1.2), 30, (0.6, 0.72, 1.0), 1.2)
     look("night", fogd=0.05, expo=1.0)
@@ -391,14 +403,14 @@ def s32(f, a, b):   # GROAN FINDS THE CRYSTAL (cave): lifts it, its light fills 
     k = f - a; u = tt(k, 0, b - a)
     lift = smooth(tt(k, 4, 30))
     setp(groan, (GP_CAVE[0], GP_CAVE[1], 0), 0, scale=GROAN_S, hip=(lerp(-34, -10, lift), 0, 0), head=(lerp(-10, 6, lift), 0, 4 * math.sin(f * 0.1)))
-    cp = (GP_CAVE[0], GP_CAVE[1] + lerp(0.95, 0.42, lift), lerp(0.55, 1.42, lift))
+    cp = (GP_CAVE[0], GP_CAVE[1] + lerp(0.95, 0.5, lift), lerp(0.55, 1.32, lift))
     for sd in ("L", "R"): setarm(groan, sd, aim(groan, sd, (cp[0] + (0.08 if sd == "L" else -0.08), cp[1], cp[2] - 0.05)))
-    CRY["e"].location = cp; CRY["e"].rotation_euler = (0, 0, f * 0.03); CRY["L"].data.energy = 18
+    CRY["e"].location = cp; CRY["e"].rotation_euler = (0, 0, f * 0.03); CRY["L"].data.energy = 9
     wonder = smooth(tt(k, 30, 40))
     face(groan, f, look=(0.0, lerp(-0.6, -0.35, lift)), open_=1.0, brow=(lerp(0.0, 0.8, wonder), lerp(4, 14, wonder)), mouth="bigsmile" if wonder > 0.5 else "o")
     e = eyes_of(groan)
-    c = (GP_CAVE[0] - 0.3 + 0.1 * u, GP_CAVE[1] + 2.35 - 0.15 * u, 1.5)
-    setcam(f, c, (e[0], e[1], e[2] - 0.2), 35, focus=e, fstop=2.0)
+    c = (GP_CAVE[0] - 0.3 + 0.1 * u, GP_CAVE[1] + 2.4 - 0.15 * u, 1.45)
+    setcam(f, c, (e[0], e[1], e[2] - 0.2), 28, focus=e, fstop=2.0)
     CAVE_L.data.energy = 15
     area(rimL, (GP_CAVE[0] + 0.6, GP_CAVE[1] - 2.4, 2.2), e, 60, (1.0, 0.75, 0.35), 1.5)
     look("act2", fogd=0.03, expo=0.55)
@@ -409,7 +421,7 @@ def s34(f, a, b):   # BEHIND HIM: the Shadow swallows the forest torch (flame su
     k = f - a
     tp = T_FOREST["top"]
     sp = (tp[0] + 0.55, tp[1] + 0.75, 0)
-    gp = (-8.75, 11.05, 0)
+    gp = (-11.1, 6.1, 0)
     turn = smooth(tt(k, 30, 40))
     setp(groan, gp, lerp(heading(gp, (-12, 13)), heading(gp, sp) - 30, turn), scale=GROAN_S, hip=(-14, 0, 0), head=(4, 0, lerp(0, 25, turn)),
          armL=(25 * turn, 0, 10), armR=(35 * turn, 0, -10))
@@ -421,12 +433,12 @@ def s34(f, a, b):   # BEHIND HIM: the Shadow swallows the forest torch (flame su
     mouthp = (sp[0] + (tp[0] - sp[0]) * 0.25, sp[1] + (tp[1] - sp[1]) * 0.25, 1.55)
     stream(f, (tp[0], tp[1], tp[2] + 0.1), mouthp, n=16, phase_speed=0.05, curve=0.15)
     all_torches(True)
-    c = (-10.5, 13.6, 1.2)
-    setcam(f, c, (-6.9, 9.5, 1.7), 40, focus=(sp[0], sp[1], 1.3), fstop=2.2)
-    area(rimL, (-4.5, 7.5, 3.0), (sp[0], sp[1], 1.0), 40, (0.85, 0.9, 0.5), 2.0)
-    area(keyL, (-10.0, 11.0, 1.6), eyes_of(groan), 10, (0.8, 0.85, 0.6), 1.0)
+    c = (-12.6, 8.5, 1.4)
+    setcam(f, c, (-9.0, 5.4, 1.65), 40, focus=(sp[0], sp[1], 1.3), fstop=2.2)
+    area(rimL, (-7.0, 3.5, 3.0), (sp[0], sp[1], 1.0), 40, (0.85, 0.9, 0.5), 2.0)
+    area(keyL, (-12.0, 6.5, 1.8), eyes_of(groan), 12, (0.8, 0.85, 0.6), 1.0)
     look("act2dusk")
-    motes(f, (-7.5, 10.0, 1.0), (2.5, 2.5, 1.0), n=30, seed=9, mat=M["firefly"], size=0.7)
+    motes(f, (-9.5, 6.0, 1.0), (2.5, 2.5, 1.0), n=30, seed=9, mat=M["firefly"], size=0.7)
     PROJ_EXTRA["shadow_eyes"] = (sp[0], sp[1], 1.55 * 1.05); PROJ_EXTRA["torch"] = tp
 
 def s48(f, a, b):   # LOW POINT: Groan sits alone against the outside wall under her warm window, crystal in his lap. High angle, slow pull back.
@@ -440,10 +452,11 @@ def s48(f, a, b):   # LOW POINT: Groan sits alone against the outside wall under
     for sd in ("L", "R"): setarm(groan, sd, aim(groan, sd, (CRY["e"].location[0], CRY["e"].location[1] + (0.06 if sd == "L" else -0.06), 0.45)))
     all_torches(False)
     flicker(f, T_IN, scale=1.6)
-    c = (lerp(-7.4, -8.2, u), lerp(-3.4, -3.9, u), lerp(4.2, 4.7, u))
-    setcam(f, c, (-3.75, -0.85, 0.7), 35, focus=eyes_of(groan), fstop=4.0)
-    area(rimL, (-2.6, 1.8, 5.0), (-4.0, -1.0, 0.6), 22, (0.45, 0.65, 0.9), 2.5)
-    look("act2night")
+    c = (lerp(-6.6, -7.1, u), lerp(-3.0, -3.35, u), lerp(3.3, 3.7, u))
+    setcam(f, c, (-3.85, -0.9, 0.65), 35, focus=eyes_of(groan), fstop=4.0)
+    area(rimL, (-2.6, 1.8, 5.0), (-4.0, -1.0, 0.6), 45, (0.45, 0.65, 0.9), 2.5)
+    area(keyL, (-2.75, -0.5, 1.5), (-4.6, -0.9, 0.2), 45, (1.0, 0.62, 0.3), 0.8)
+    look("act2night", expo=1.35)
     motes(f, (-4.6, -1.0, 1.2), (2.0, 2.0, 1.0), n=16, seed=10, mat=M["firefly"], size=0.6)
     PROJ_EXTRA["window"] = (-3.0, -0.5, 1.5)
 
@@ -458,14 +471,14 @@ def s54(f, a, b):   # CLIMAX: Mila's eyes only, crimson fog: she sees the Shadow
     c = (e[0] - 0.02, e[1] - lerp(1.05, 0.98, tt(k, 0, b - a)), e[2] + 0.005)
     setcam(f, c, e, 85, focus=e, fstop=1.8)
     sp = (e[0] + 1.0, e[1] - 1.1, e[2] + 0.1)
-    SPOT.location = sp; SPOT.rotation_euler = look_euler(sp, e); SPOT.data.energy = 90; SPOT.data.color = (1.0, 0.25, 0.18)
+    SPOT.location = sp; SPOT.rotation_euler = look_euler(sp, e); SPOT.data.energy = 40; SPOT.data.color = (1.0, 0.3, 0.22)
     mid = L3(sp, e, 0.45)
     OCC_A.location = (mid[0], mid[1], mid[2] + 0.085 + 0.5); OCC_B.location = (mid[0], mid[1], mid[2] - 0.085 - 0.5)
     for o in (OCC_A, OCC_B): o.rotation_euler = (0, 0, math.atan2(e[1] - sp[1], e[0] - sp[0]))
-    area(rimL, (e[0] - 0.9, e[1] + 0.9, e[2] + 0.3), e, 10, (1.0, 0.15, 0.1), 0.8)
-    area(keyL, (e[0], e[1] - 1.2, e[2] - 0.6), e, 4, (1.0, 0.45, 0.4), 0.8)
+    area(rimL, (e[0] - 1.6, e[1] + 2.5, e[2] + 0.3), (e[0], e[1] + 4, e[2]), 120, (1.0, 0.12, 0.06), 2.0)
+    area(keyL, (e[0], e[1] - 1.2, e[2] - 0.6), e, 0.8, (1.0, 0.45, 0.4), 0.8)
     all_torches(False)
-    look("crimson", fogd=0.08)
+    look("crimson", fogd=0.035, expo=0.35)
     motes(f, (e[0], e[1] - 0.4, e[2]), (0.4, 0.2, 0.25), n=16, seed=11, mat=M["ember"], size=0.5)
 
 def s60(f, a, b):   # WHITE LIGHT BLAST: the crystal clicks in, the lantern detonates with white light, the Shadow is torn into cubes
