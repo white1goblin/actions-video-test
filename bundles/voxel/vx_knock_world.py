@@ -58,7 +58,7 @@ DOOR = empty("door", (0, -2.5, 0))
 box("doorp", (0.98, 0.16, 1.98), (0, 0, 1.0), M["spruce"], DOOR)
 for z in (0.55, 1.45): box("doorx", (0.86, 0.2, 0.08), (0, 0, z), M["log"], DOOR)
 box("peep", (0.11, 0.24, 0.11), (0, 0, 1.52), M["iron"], DOOR); box("peepg", (0.06, 0.25, 0.06), (0, 0, 1.52), M["black"], DOOR)
-box("knob", (0.08, 0.3, 0.08), (0.36, 0, 1.0), M["iron"], DOOR)
+KNOB = box("knob", (0.08, 0.3, 0.08), (0.36, 0, 1.0), M["iron"], DOOR)
 NEWDOOR = empty("newdoor", HIDE)          # origin on the hinge (x = -0.5); rotate z to open
 box("ndoorp", (0.98, 0.16, 1.98), (0.5, 0, 1.0), M["oak"], NEWDOOR)
 for z in (0.35, 1.0, 1.65): box("ndband", (0.9, 0.2, 0.06), (0.5, 0, z), M["spruce"], NEWDOOR)
@@ -69,8 +69,9 @@ BOARDS = [box("board", (1.15, 0.1, 0.22), HIDE, M["oak"]) for _ in range(6)]
 
 # =============== interior props ===============
 TABLE = [box("table", (1.0, 1.0, 0.12), (-1.8, 1.3, 0.94), M["oak"]), box("tleg", (0.16, 0.16, 0.9), (-1.8, 1.3, 0.45), M["spruce"])]
-box("chest", (0.9, 0.8, 0.8), (1.9, 1.4, 0.4), M["spruce"]); box("chestl", (0.92, 0.82, 0.08), (1.9, 1.4, 0.72), M["log"])
-box("chestk", (0.14, 0.05, 0.16), (1.9, 0.98, 0.6), M["iron"])
+CHEST = [box("chest", (0.9, 0.8, 0.8), (1.9, 1.4, 0.4), M["spruce"]), box("chestl", (0.92, 0.82, 0.08), (1.9, 1.4, 0.72), M["log"]),
+         box("chestk", (0.14, 0.05, 0.16), (1.9, 0.98, 0.6), M["iron"])]
+CHEST_HOME0 = [(1.9, 1.4, 0.4), (1.9, 1.4, 0.72), (1.9, 0.98, 0.6)]
 box("shelf", (0.3, 1.6, 0.08), (-2.35, -0.3, 2.3), M["spruce"])
 for k, c in enumerate(((0.2, 0.5, 0.8), (0.8, 0.3, 0.2), (0.3, 0.7, 0.3))):
     box("jar", (0.18, 0.18, 0.24), (-2.35, -0.85 + k * 0.4, 2.46), mat_flat("jar%d" % k, c, emit=0.02, rough=0.3))
@@ -102,8 +103,9 @@ box("lrod", (0.08, 0.08, 0.62), (LAN[0], LAN[1], 1.2), M["gold"])
 box("lcup", (0.3, 0.3, 0.06), (LAN[0], LAN[1], 1.52), M["gold"])
 LRING = box("lringglow", (0.2, 0.2, 0.012), (LAN[0], LAN[1], 1.556), M["sockglow"])     # faint cool glow in the empty socket
 LRING.visible_shadow = False
-for dx, dy in ((0.12, 0), (-0.12, 0), (0, 0.12), (0, -0.12)):     # short, nearly upright prongs (r1-r3 long splayed ones read as a claw)
-    box("lprong", (0.05, 0.05, 0.15), (LAN[0] + dx, LAN[1] + dy, 1.61), M["gold"], rot=(R(-10 * dy / 0.12), R(10 * dx / 0.12), 0))
+# socket = a low square gold collar (r1-r6 prongs could read as fingers / a hand)
+for (w, d, dx, dy) in ((0.30, 0.05, 0, 0.125), (0.30, 0.05, 0, -0.125), (0.05, 0.20, 0.125, 0), (0.05, 0.20, -0.125, 0)):
+    box("lcollar", (w, d, 0.07), (LAN[0] + dx, LAN[1] + dy, 1.585), M["gold"])
 SOCKET = (LAN[0], LAN[1], 1.7)
 LAN_L = light("lanL", "POINT", (LAN[0], LAN[1], 1.7), 0, (0.8, 0.95, 1.0), 0.15)
 
@@ -294,3 +296,31 @@ for _l in (keyL, rimL):
     _l["dyn"] = 1
     try: _l.data.cycles.cast_shadow = True
     except Exception: pass
+
+# =============== production props (shots 2-66) ===============
+CURTAIN = dyn(box("curtain", (1.15, 0.05, 2.05), HIDE, M["wool_r"]))           # back window, inside; slides along x
+CURT_OPEN = (2.05, 1.93, 2.0); CURT_SHUT = (1.0, 1.93, 2.0)
+HAMMER = empty("hammer", HIDE)
+box("hm_h", (0.05, 0.05, 0.34), (0, 0, 0.17), M["spruce"], HAMMER); box("hm_hd", (0.16, 0.07, 0.07), (0, 0, 0.34), M["iron"], HAMMER)
+dyn(HAMMER)
+BOARDS += [box("board", (1.15, 0.1, 0.22), HIDE, M["oak"]) for _ in range(6)]
+for b_ in BOARDS: dyn(b_)
+GIFTS = []
+for nm, parts in (("cake", [((0.34, 0.34, 0.16), (0, 0, 0.08), "white"), ((0.36, 0.36, 0.05), (0, 0, 0.18), "wool_r")]),
+                  ("fish", [((0.12, 0.42, 0.12), (0, 0, 0), "steel"), ((0.12, 0.12, 0.16), (0, -0.25, 0), "steel")]),
+                  ("melon", [((0.3, 0.3, 0.3), (0, 0, 0), "leaves2")]),
+                  ("bread", [((0.16, 0.4, 0.12), (0, 0, 0), "path")])):
+    g_ = empty("gift_" + nm, HIDE)
+    for (sz, lc, mt) in parts: box("g_" + nm, sz, lc, M[mt], g_)
+    GIFTS.append(dyn(g_))
+SMOKE = [box("smk", (0.09, 0.09, 0.09), HIDE, M["smoke2"]) for _ in range(14)]
+noshadow(SMOKE); [dyn(o) for o in SMOKE]
+# the other zombies of the button joke: Groan's body plan, different sweaters
+ZOMBIES = []
+for zi, col in enumerate(((0.75, 0.55, 0.10), (0.15, 0.35, 0.55), (0.55, 0.12, 0.15), (0.25, 0.45, 0.25))):
+    z_ = human("zomb%d" % zi, "groan"); dyn(z_["root"]); z_["seed"] = 11 + 13 * zi
+    zm = mat_flat("zsw%d" % zi, col)
+    for o in z_["root"].children_recursive:
+        if any(t_ in o.name for t_ in ("_body", "_hem", "_slvrag")) or (o.name.startswith("zomb%d_arm" % zi)): setmat(o, zm)
+    ZOMBIES.append(z_)
+CHARS += ZOMBIES

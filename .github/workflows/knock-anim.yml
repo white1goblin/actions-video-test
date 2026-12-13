@@ -1,0 +1,104 @@
+name: knock-anim
+run-name: "knock anim ${{ inputs.tag }}"
+# "Knock Knock" renders: N shards (dynamic matrix), per-shard frame ranges, then ffmpeg assembly (+ optional sound script).
+on:
+  workflow_dispatch:
+    inputs:
+      profile: { required: false, default: "auto" }
+      samp: { required: false, default: "16" }
+      rx: { required: false, default: "1280" }
+      ry: { required: false, default: "720" }
+      bounces: { required: false, default: "4" }
+      vstep: { required: false, default: "4" }
+      total: { required: false, default: "5040" }
+      shards: { required: false, default: "40" }
+      tag: { required: false, default: "knock" }
+      script: { required: false, default: "vx_knock.py" }
+      sound: { required: false, default: "" }
+      outname: { required: false, default: "knock.mp4" }
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    outputs:
+      m: ${{ steps.m.outputs.m }}
+    steps:
+      - id: m
+        run: echo "m=$(python3 -c 'import json;print(json.dumps(list(range(${{ inputs.shards }}))))')" >> $GITHUB_OUTPUT
+  render:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 175
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.prep.outputs.m) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: bundles/voxel }
+      - name: Install Blender 4.3
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 > /dev/null
+          F=blender-4.3.2-linux-x64.tar.xz
+          for i in 1 2 3 4; do
+            for U in https://download.blender.org/release/Blender4.3/$F https://mirrors.ocf.berkeley.edu/blender/release/Blender4.3/$F https://mirror.clarkson.edu/blender/release/Blender4.3/$F; do
+              wget -q -O $F "$U" && tar -tf $F > /dev/null 2>&1 && break 2
+              sleep $((5 * i))
+            done
+          done
+          tar -xf $F
+      - name: Render frames (retries missing ones)
+        env:
+          SAMP: ${{ inputs.samp }}
+          RX: ${{ inputs.rx }}
+          RY: ${{ inputs.ry }}
+          BOUNCES: ${{ inputs.bounces }}
+          VSTEP: ${{ inputs.vstep }}
+          PROFILE: ${{ inputs.profile }}
+        run: |
+          T=${{ inputs.total }}; N=${{ inputs.shards }}; C=$(( (T + N - 1) / N )); A=$(( ${{ matrix.part }} * C + 1 )); B=$(( A + C - 1 )); [ $B -gt $T ] && B=$T
+          echo "shard ${{ matrix.part }}: frames $A-$B"; date
+          mkdir -p out
+          for attempt in 1 2 3; do
+            M=$(for f in $(seq $A $B); do [ -s out/$(printf %04d $f).png ] || printf "%d," $f; done | sed 's/,$//')
+            [ -z "$M" ] && break
+            echo "attempt $attempt"
+            FRAMES=$M ./blender-4.3.2-linux-x64/blender -b -P bundles/voxel/${{ inputs.script }} -- $PWD/out 2>&1 | grep -E "RENDER_SECONDS|Error|Traceback" || true
+          done
+          ls out | wc -l; date
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frames-${{ matrix.part }}
+          path: out/
+          retention-days: 7
+  assemble:
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: bundles/voxel }
+      - run: |
+          for i in 1 2 3 4 5; do sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null && break; sleep 15; done
+          python3 -m pip install -q numpy scipy
+      - uses: actions/download-artifact@v4
+        with: { pattern: 'frames-*', merge-multiple: true, path: all }
+      - name: Mux
+        run: |
+          T=${{ inputs.total }}; echo "frames: $(ls all | wc -l) of $T"
+          for f in $(seq 1 $T); do p=all/$(printf %04d $f).png; if [ ! -s $p ]; then echo "missing $f"; [ $f -gt 1 ] && cp all/$(printf %04d $((f-1))).png $p; fi; done
+          mkdir -p final
+          if [ -n "${{ inputs.sound }}" ]; then
+            python3 bundles/voxel/${{ inputs.sound }} final/sound.wav
+            ffmpeg -y -loglevel error -framerate 24 -start_number 1 -i all/%04d.png -i final/sound.wav -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart final/${{ inputs.outname }}
+          else
+            ffmpeg -y -loglevel error -framerate 24 -start_number 1 -i all/%04d.png -c:v libx264 -preset slow -crf 19 -pix_fmt yuv420p -movflags +faststart final/${{ inputs.outname }}
+          fi
+          ls -lh final
+      - uses: actions/upload-artifact@v4
+        with:
+          name: knock-final-${{ inputs.tag }}
+          path: final/

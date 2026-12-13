@@ -1,6 +1,6 @@
 # "Knock Knock" (taq-taq) - 3:30 voxel short (5040 frames @ 24 fps). Blender 4.3, Cycles.
 # blender -b -P vx_knock.py -- OUTDIR   (env FRAMES=1,2,3 or START/END; SAMP, RX, RY, BOUNCES, VSTEP, PROJ=1, NORENDER=1, MBLUR=0/1/auto)
-# Speed profiles (PROFILE env, default "fast"; BENCH="old,fog,fast" renders every frame once per profile in the same process -> NNNN_<profile>.png):
+# Speed profiles (PROFILE env, default "auto" = film default; "preview" = animatic: 4 samples, no fog volume, no motion blur; BENCH="old,fog,fast" renders every frame once per profile in the same process -> NNNN_<profile>.png):
 #   old  = r1-r3 settings: Principled Volume fog (attribute-dependent -> ray-marched), motion blur on every shot, samples 16, every torch light on
 #   fog  = old, but the fog is Volume Scatter + Volume Absorption (homogeneous -> no ray marching, same look)
 #   fast = fog + motion blur only on shots in MB_SHOTS (fast action), samples 12, torch lights > 16 m from the camera off (flames stay emissive),
@@ -370,7 +370,7 @@ def mist_setup():
 MIST_NT = None
 def mist_apply(f):
     global MIST_NT
-    on = MIST["on"] and not (PROF == "auto" and (shot_of(f)[0] + 1) in FOG_VOL_SHOTS)
+    on = MIST["on"] and not (PROF == "auto" and (shot_of(src_frame(f))[0] + 1) in FOG_VOL_SHOTS)
     if not on:
         FOG.hide_render = FOG.hide_render
         sc.use_nodes = False; return
@@ -388,22 +388,23 @@ def set_profile(name):
     """old / fog / fast / fast2 / lite (see header)"""
     global PROF
     PROF = name
-    sc.cycles.samples = 16 if name in ("old", "fog") else min(SAMP, 12)
+    sc.cycles.samples = 16 if name in ("old", "fog") else (min(SAMP, 4) if name == "preview" else min(SAMP, 12))
     fog_nodes(homog=(name != "old"))
-    lean = name in ("fast2", "lite", "auto")
+    lean = name in ("fast2", "lite", "auto", "preview")
     for m in bpy.data.materials:
         try: m.cycles.emission_sampling = "NONE" if lean else "AUTO"
         except Exception: pass
-    sc.cycles.max_bounces = 3 if lean else int(os.environ.get("BOUNCES", "4"))
+    sc.cycles.max_bounces = (2 if name == "preview" else 3) if lean else int(os.environ.get("BOUNCES", "4"))
     sc.cycles.transparent_max_bounces = 8 if lean else 16
-    MIST["on"] = name in ("lite", "auto")
+    MIST["on"] = name in ("lite", "auto", "preview")
     try: sc.cycles.denoising_quality = "HIGH" if name in ("old", "fog") else "BALANCED"
     except Exception: pass
 
 def mblur_on(f):
     if MBLUR_ENV in ("0", "1"): return MBLUR_ENV == "1"
+    if PROF == "preview": return False
     if PROF in ("old", "fog"): return True
-    return (shot_of(f)[0] + 1) in MB_SHOTS
+    return (shot_of(f)[0] + 1) in MB_SHOTS or whip_amt(f) != 0.0
 
 def cull_torches():
     if PROF in ("old", "fog"): return
@@ -426,6 +427,7 @@ def bake_motion(f):
 
 # ---------------- post pass (numpy on the saved PNG): grade, vignette, peephole lens, flash ----------------
 import numpy as np
+TITLE = None
 def post(path, f):
     g = GRADE.get("g")
     if not g: return
@@ -461,6 +463,29 @@ def post(path, f):
     if g.get("contrast"):
         c = g["contrast"]; piv = g.get("pivot", 0.4); rgb = np.clip(rgb, 0, None); rgb = piv * (rgb / piv) ** c
     if g.get("white", 0) > 0: k = g["white"]; rgb = rgb * (1 - k) + k
+    if g.get("vhs"):
+        v = g["vhs"]; fr_ = g.get("vhs_f", f); rr_ = np.random.default_rng(int(fr_))
+        sh_ = max(1, int(6 * v * w / 1280))
+        rgb = np.stack([np.roll(rgb[..., 0], sh_, 1), rgb[..., 1], np.roll(rgb[..., 2], -sh_, 1)], -1)     # chroma split
+        band = (yy / h + fr_ * 0.037) % 1.0
+        for b0 in (0.18, 0.71):                                                                          # rolling tracking bars
+            m_ = np.clip(1 - np.abs(band - b0) / 0.025, 0, 1)[..., None]
+            rgb = np.roll(rgb, int(18 * v * w / 1280), 1) * m_ + rgb * (1 - m_) + 0.25 * v * m_
+        rgb = rgb * (1 - 0.18 * v * (yy.astype(np.int32) % 4 < 2))[..., None]                            # scanlines
+        rgb = rgb + v * 0.08 * rr_.standard_normal((h, w))[..., None]
+        lum2 = (rgb[..., 0] * 0.2126 + rgb[..., 1] * 0.7152 + rgb[..., 2] * 0.0722)[..., None]
+        rgb = lum2 + (rgb - lum2) * (1 - 0.35 * v)
+    if g.get("tint"):
+        tc, tk = g["tint"]; rgb = rgb * (1 - tk) + rgb * np.array(tc, np.float32) * tk
+    if g.get("title", 0) > 0:
+        global TITLE
+        if TITLE is None:
+            ti = bpy.data.images.load(os.path.join(HERE, "knock_title.png")); tw, th = ti.size
+            ta = np.empty(tw * th * 4, np.float32); ti.pixels.foreach_get(ta); TITLE = ta.reshape(th, tw, 4)
+        ty = (np.arange(h) * TITLE.shape[0] // h); tx = (np.arange(w) * TITLE.shape[1] // w)
+        T_ = TITLE[ty][:, tx]; al = T_[..., 3:4] * g["title"]
+        rgb = rgb * (1 - al) + T_[..., :3] * al
+    if g.get("fade", 0) > 0: rgb = rgb * (1 - g["fade"])
     a[..., :3] = np.clip(rgb, 0, 1); a[..., 3] = 1.0
     im.pixels.foreach_set(a.ravel()); im.filepath_raw = path; im.file_format = "PNG"; im.save()
     bpy.data.images.remove(im)
