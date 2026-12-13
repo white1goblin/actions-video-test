@@ -325,8 +325,11 @@ def human(name, kind):
 # ---------------- world, rigs, shots ----------------
 def run(fn): exec(open(os.path.join(HERE, fn)).read(), globals())
 _n0 = len(bpy.data.objects)
+run("vx_knock_mc_tex.py")
+run("vx_knock_mc_world.py")
 run("vx_knock_world.py")
 run("vx_knock_shots.py")
+run("vx_knock_mc_post.py")
 
 # ---------------- render settings ----------------
 sc.render.engine = "CYCLES"; sc.cycles.device = "CPU"; sc.cycles.samples = SAMP
@@ -563,7 +566,7 @@ for fi, f in enumerate(frames):
         sc.render.filepath = pth
         bpy.ops.render.render(write_still=True)
         t2 = time.time()
-        post(pth, f)
+        post(pth, f); mc_bloom(pth)
         t3 = time.time()
         print("FRAME %d SHOT %d PROFILE %s MB %d RENDER_SECONDS %.1f (setup %.1f render %.1f post %.1f)" % (
             f, shot_of(f)[0] + 1, pr, int(sc.render.use_motion_blur), t3 - t0, t1 - t0, t2 - t1, t3 - t2), flush=True)

@@ -13,7 +13,39 @@ def block(x, y, z, mat, name="blk"):
     return box(name, (1, 1, 1), (x, y, z + 0.5), mat)
 
 # =============== ground + path ===============
-box("ground", (240, 240, 1), (0, 0, -0.5), M["grass"])
+# block terrain (mc1): whole 1 m blocks, flat where the story happens, terraced hills out to the horizon
+FLAT = (-20, 20, -24, 26)
+def terrain_h(x, y):
+    e = max(FLAT[0] - x, x - FLAT[1], FLAT[2] - y, y - FLAT[3], 0)
+    if e <= 0: return 0
+    n = 2.6 * math.sin(x * 0.11 + 1.3) + 2.2 * math.cos(y * 0.093 + 0.4) + 1.6 * math.sin((x + y) * 0.051) + 1.2 * math.sin(x * 0.27 - y * 0.19)
+    return int(max(0, min(16, math.floor(e * 0.32 + n * min(1.0, e / 10.0) + 0.3))))
+TR = 100
+_H = {}
+for _x in range(-TR, TR + 1):
+    for _y in range(-TR, TR + 1): _H[(_x, _y)] = terrain_h(_x, _y)
+def build_terrain():
+    V, Fc, MI = [], [], []
+    def quad(a, b, c, d, mi):
+        k = len(V); V.extend([a, b, c, d]); Fc.append((k, k + 1, k + 2, k + 3)); MI.append(mi)
+    for (x, y), h in _H.items():
+        x0, x1, y0, y1 = x - 0.5, x + 0.5, y - 0.5, y + 0.5
+        quad((x0, y0, h), (x1, y0, h), (x1, y1, h), (x0, y1, h), 0)
+        for (dx, dy) in ((1, 0), (-1, 0), (0, 1), (0, -1)):
+            hn = _H.get((x + dx, y + dy), -1)
+            for z in range(max(hn, -1), h):
+                mi = 0 if z == h - 1 else 1
+                if dx == 1: quad((x1, y0, z), (x1, y1, z), (x1, y1, z + 1), (x1, y0, z + 1), mi)
+                if dx == -1: quad((x0, y1, z), (x0, y0, z), (x0, y0, z + 1), (x0, y1, z + 1), mi)
+                if dy == 1: quad((x1, y1, z), (x0, y1, z), (x0, y1, z + 1), (x1, y1, z + 1), mi)
+                if dy == -1: quad((x0, y0, z), (x1, y0, z), (x1, y0, z + 1), (x0, y0, z + 1), mi)
+    me = bpy.data.meshes.new("terrain"); me.from_pydata(V, [], Fc); me.update()
+    me.materials.append(M["grassblk"]); me.materials.append(M["dirtw"])
+    me.polygons.foreach_set("material_index", MI); me.update()
+    ob = bpy.data.objects.new("terrain", me); sc.collection.objects.link(ob)
+    return ob
+TERRAIN = build_terrain()
+box("ground", (1200, 1200, 1), (0, 0, -0.52), M["grassblk"])
 for y in range(-14, -2): box("path", (1.0, 1.0, 0.04), (0, y + 0.5, 0.02), M["path"])
 
 # =============== MILA'S HOUSE (outer x -3.5..3.5, y -3..3; interior x -2.5..2.5, y -2..2; walls z 0..4) ===============
@@ -27,7 +59,7 @@ WINDOWS = []
 for xi in range(-3, 4):
     for z in range(4):
         corner = xi in (-3, 3)
-        mat = M["log"] if corner else (M["cobble"] if z == 0 else M["oak"])
+        mat = M["logv"] if corner else (M["cobble"] if z == 0 else M["oak"])
         if (xi, z) not in DOOR_HOLE and (xi, z) not in FRONT_WIN: WALL["front"].append(block(xi, -2.5, z, mat, "wf"))
         if (xi, z) not in BACK_WIN: WALL["back"].append(block(xi, 2.5, z, mat, "wb"))
 for yi in (-1.5, -0.5, 0.5, 1.5):
@@ -55,21 +87,19 @@ box("rug", (2.4, 1.6, 0.03), (0.2, -0.6, 0.06), M["wool_r"])
 box("step", (1.0, 0.6, 0.12), (0, -3.3, 0.06), M["cobble"])
 # door (old, spruce) with a peephole; the new door (oak + gold knocker) is for the morning
 DOOR = empty("door", (0, -2.5, 0))
-box("doorp", (0.98, 0.16, 1.98), (0, 0, 1.0), M["spruce"], DOOR)
-for z in (0.55, 1.45): box("doorx", (0.86, 0.2, 0.08), (0, 0, z), M["log"], DOOR)
+box("doorp", (0.98, 0.1875, 1.98), (0, 0, 1.0), M["sdoor"], DOOR)
 box("peep", (0.11, 0.24, 0.11), (0, 0, 1.52), M["iron"], DOOR); box("peepg", (0.06, 0.25, 0.06), (0, 0, 1.52), M["black"], DOOR)
 KNOB = box("knob", (0.08, 0.3, 0.08), (0.36, 0, 1.0), M["iron"], DOOR)
 NEWDOOR = empty("newdoor", HIDE)          # origin on the hinge (x = -0.5); rotate z to open
-box("ndoorp", (0.98, 0.16, 1.98), (0.5, 0, 1.0), M["oak"], NEWDOOR)
-for z in (0.35, 1.0, 1.65): box("ndband", (0.9, 0.2, 0.06), (0.5, 0, z), M["spruce"], NEWDOOR)
+box("ndoorp", (0.98, 0.1875, 1.98), (0.5, 0, 1.0), M["odoor"], NEWDOOR)
 box("ndknock", (0.26, 0.05, 0.26), (0.5, -0.12, 1.42), M["gold"], NEWDOOR); box("ndknockh", (0.12, 0.06, 0.12), (0.5, -0.12, 1.42), M["spruce"], NEWDOOR)
 box("ndknob", (0.08, 0.3, 0.08), (0.86, 0, 1.0), M["gold"], NEWDOOR)
 # boards for the barricade montage (hidden until used)
 BOARDS = [box("board", (1.15, 0.1, 0.22), HIDE, M["oak"]) for _ in range(6)]
 
 # =============== interior props ===============
-TABLE = [box("table", (1.0, 1.0, 0.12), (-1.8, 1.3, 0.94), M["oak"]), box("tleg", (0.16, 0.16, 0.9), (-1.8, 1.3, 0.45), M["spruce"])]
-CHEST = [box("chest", (0.9, 0.8, 0.8), (1.9, 1.4, 0.4), M["spruce"]), box("chestl", (0.92, 0.82, 0.08), (1.9, 1.4, 0.72), M["log"]),
+TABLE = [box("table", (1.0, 1.0, 0.12), (-1.8, 1.3, 0.94), M["craft"]), box("tleg", (0.16, 0.16, 0.9), (-1.8, 1.3, 0.45), M["spruce"])]
+CHEST = [box("chest", (0.875, 0.875, 0.75), (1.9, 1.4, 0.4), M["chest"]), box("chestl", (0.9, 0.9, 0.1), (1.9, 1.4, 0.72), M["chest"]),
          box("chestk", (0.14, 0.05, 0.16), (1.9, 0.98, 0.6), M["iron"])]
 CHEST_HOME0 = [(1.9, 1.4, 0.4), (1.9, 1.4, 0.72), (1.9, 0.98, 0.6)]
 box("shelf", (0.3, 1.6, 0.08), (-2.35, -0.3, 2.3), M["spruce"])
@@ -113,9 +143,9 @@ LAN_L = light("lanL", "POINT", (LAN[0], LAN[1], 1.7), 0, (0.8, 0.95, 1.0), 0.15)
 TORCHES = []
 def torch(name, pos, tilt=(0, 0), stick=0.6, power=25):
     e = empty(name, pos, rot=(R(tilt[0]), R(tilt[1]), 0))
-    box(name + "_stick", (0.11, 0.11, stick), (0, 0, stick / 2), M["spruce"], e)
+    box(name + "_stick", (0.125, 0.125, stick), (0, 0, stick / 2), M["spruce"], e)
     fl = empty(name + "_fl", (0, 0, stick + 0.06), parent=e)
-    o1 = box(name + "_flo", (0.17, 0.17, 0.2), (0, 0, 0), M["flame"], fl); o2 = box(name + "_flc", (0.09, 0.09, 0.12), (0, 0, 0.0), M["flamecore"], fl)
+    o1 = box(name + "_flo", (0.125, 0.125, 0.125), (0, 0, 0), M["flamepx"], fl); o2 = box(name + "_flc", (0.0625, 0.0625, 0.0625), (0, 0, 0.07), M["flamecore"], fl)
     noshadow([o1, o2])
     lt = light(name + "_L", "POINT", (0, 0, 0), power, (1.0, 0.55, 0.22), 0.08); lt.parent = fl; lt.location = (0, 0, 0.12)
     d = {"e": e, "fl": fl, "L": lt, "power": power, "pos": pos, "top": (pos[0], pos[1], pos[2] + stick + 0.06), "seed": len(TORCHES) * 7 + 3}
@@ -124,12 +154,15 @@ T_WALL_L = torch("twl", (-1.05, -3.05, 1.7), tilt=(-22, 0), stick=0.45, power=18
 T_WALL_R = torch("twr", (1.05, -3.05, 1.7), tilt=(-22, 0), stick=0.45, power=18)
 POSTS = [(-1.7, -6.0), (1.7, -6.0), (-1.7, -9.5), (1.7, -9.5)]
 for (x, y) in POSTS:
-    box("tpost", (0.26, 0.26, 1.1), (x, y, 0.55), M["spruce"]); box("tpcap", (0.34, 0.34, 0.1), (x, y, 1.12), M["log"])
+    box("tpost", (0.25, 0.25, 1.17), (x, y, 0.585), M["oak"])
+for x in (-1.7, 1.7):           # oak fence rails between the torch posts (MC fence)
+    for z in (0.45, 0.9): box("frail", (0.125, 3.25, 0.19), (x, -7.75, z), M["oak"])
 T_POSTS = [torch("tp%d" % i, (x, y, 1.17), stick=0.5, power=22) for i, (x, y) in enumerate(POSTS)]
 T_IN = torch("tin", (2.44, -0.9, 1.7), tilt=(0, 22), stick=0.45, power=14)       # interior wall torch (right wall)
 T_HAND = dyn(torch("thand", HIDE, stick=0.5, power=22)["e"])                   # the torch Mila is placing
 T_HANDD = TORCHES[-1]
-T_FOREST = torch("tforest", (-9.0, 5.2, 0), stick=1.6, power=30)               # a torch on a tall pole by the forest path (the Shadow eats it)
+box("tfpost", (0.25, 0.25, 1.2), (-9.0, 5.2, 0.6), M["oak"])
+T_FOREST = torch("tforest", (-9.0, 5.2, 1.2), stick=0.4, power=30)               # a torch on a tall pole by the forest path (the Shadow eats it)
 
 def flicker(f, td, scale=1.0, on=True):
     if not on:
@@ -141,12 +174,15 @@ def flicker(f, td, scale=1.0, on=True):
 # =============== forest ===============
 TREES = []
 def tree(x, y, h, big=False):
-    for z in range(h): block(x, y, z, M["log"], "trunk")
+    """classic MC oak: log trunk h high, two 5x5 layers (corners cut), a 3x3 layer, a plus on top"""
+    z0 = _H.get((int(x), int(y)), 0)
+    for z in range(h): block(x, y, z0 + z, M["logv"], "trunk")
     lm = M["leaves"] if rng.random() < 0.6 else M["leaves2"]
     w = 5 if not big else 7
-    box("leafA", (w, w, 2), (x, y, h - 0.6 + 1), lm)
-    box("leafB", (w - 2, w - 2, 1.4), (x, y, h + 1.1), lm)
-    box("leafC", (w - 1, 1.0, 1.0), (x, y + (w - 1) / 2 + 0.3, h - 1.0), lm)
+    for zl in (z0 + h - 2, z0 + h - 1):
+        box("leafA", (w, w - 2, 1), (x, y, zl + 0.5), lm); box("leafA", (w - 2, w, 1), (x, y, zl + 0.5), lm)
+    box("leafB", (3, 3, 1) if not big else (5, 5, 1), (x, y, z0 + h + 0.5), lm)
+    box("leafC", (3, 1, 1), (x, y, z0 + h + 1.5), lm); box("leafC", (1, 3, 1), (x, y, z0 + h + 1.5), lm)
     TREES.append((x, y, h))
 CAVE = (-12.0, 12.0)
 def clear(x, y):
@@ -161,17 +197,26 @@ while placed < 70:
     if y < -6 and rng.random() < 0.75: continue                     # keep the front meadow open
     if any((x - a) ** 2 + (y - b) ** 2 < 20 for (a, b, _) in TREES): continue
     tree(x, y, rng.choice((4, 5, 5, 6)), big=rng.random() < 0.2); placed += 1
+_far = 0
+while _far < 170:           # distant forest on the hills, out to the horizon
+    x = round(rng.uniform(-95, 95)); y = round(rng.uniform(-95, 95))
+    if max(abs(x), abs(y)) < 30 or not clear(x, y): continue
+    if y < -40 and abs(x) < 25 and rng.random() < 0.7: continue
+    if any((x - a) ** 2 + (y - b) ** 2 < 16 for (a, b, _) in TREES): continue
+    tree(x, y, rng.choice((4, 5, 5, 6)), big=rng.random() < 0.15); _far += 1
 for (x, y) in ((-6, 4), (6, 5), (-7, -1), (7, 0), (-9, 8), (5, 9)):     # framing trees right at the forest edge
     if not any((x - a) ** 2 + (y - b) ** 2 < 9 for (a, b, _) in TREES): tree(x, y, 5)
 BUSHES = [(-4.6, -4.0), (4.4, -3.6), (-8.5, 3.0), (-9.0, 6.5)]
-BUSH_OBJ = [box("bush", (1.2, 1.2, 1.0), (x, y, 0.5), M["leaves2"]) for (x, y) in BUSHES]
+BUSH_OBJ = [box("bush", (1.0, 1.0, 1.0), (x, y, 0.5), M["leavesO"]) for (x, y) in BUSHES]
 FLOWERS = []
-for i in range(40):
-    x, y = rng.uniform(-14, 14), rng.uniform(-14, 6)
-    if abs(x) < 4 and y > -4: continue
-    if abs(x) < 1.2: continue
-    c = M["petal"] if rng.random() < 0.5 else M["yellow"]
-    box("fstem", (0.05, 0.05, 0.3), (x, y, 0.15), M["stem"]); FLOWERS.append(box("fpet", (0.16, 0.16, 0.12), (x, y, 0.34), c))
+def no_sprite(x, y):
+    if -5.5 < x < 5.5 and -6.5 < y < 4.5: return True           # house, porch, the wall Groan sits against
+    if abs(x) < 1.4 and -16 < y < -3: return True                 # path
+    if abs(x - CAVE[0]) < 5 and CAVE[1] - 10 < y < CAVE[1] + 6: return True
+    if math.dist((x, y), (-9.0, 5.2)) < 2.2 or math.dist((x, y), (-9.7, 2.1)) < 1.5: return True     # forest torch / shot 34
+    if math.dist((x, y), (-7.4, 1.0)) < 1.6: return True          # shot 31
+    return False
+SPRITES = build_sprites(no_sprite, _H, rng)
 
 # =============== the cave (hollow stone hill, mouth on -y) ===============
 cx, cy = CAVE
@@ -206,25 +251,28 @@ for dx, dz in ((0.09, 0), (-0.09, 0), (0, 0.09), (0, -0.09)): box("fl_pet", (0.1
 box("fl_mid", (0.08, 0.08, 0.08), (0, 0, 0.56), M["yellow"], FLOWER)
 dyn(FLOWER)
 
-# =============== the SHADOW: swirling black smoke cubes + two faint glowing eyes ===============
+CLOUDS = build_clouds()
+# =============== the SHADOW (mc1): a tall MC-style mob (8 px head with a jaw, long thin limbs) + a few smoke-cube particles ===============
 SH = empty("shadow", HIDE)
+SHM = build_shadow_mob(SH)
 SH_CUBES = []
 srng = random.Random(5)
-for i in range(70):
+for i in range(26):
     h = srng.random() ** 0.8 * 2.1
     rad = 0.55 * (1.0 - 0.45 * abs(h - 1.0)) * srng.uniform(0.3, 1.0)
     a = srng.uniform(0, 2 * math.pi); s = srng.uniform(0.16, 0.42) * (1.0 - 0.3 * h / 2.1)
-    o = box("shc", (s, s, s), (0, 0, 0), M["smoke"] if srng.random() < 0.7 else M["smoke2"], SH)
+    s *= 0.4
+    o = box("shc", (s, s, s), (0, 0, 0), M["smoke"] if srng.random() < 0.5 else M["smoke2"], SH)
     SH_CUBES.append({"o": o, "a": a, "r": rad, "h": h, "w": srng.uniform(0.6, 1.6), "ph": srng.uniform(0, 6.3)})
-SH_EYES = [box("sheye", (0.17, 0.05, 0.085), (sx * 0.15, 0.56, 1.55), M["sheye"], SH) for sx in (1, -1)]
-SH_EYEL = light("sheyeL", "POINT", (0, 0.75, 1.55), 0, (1.0, 0.7, 0.3), 0.05); SH_EYEL.parent = SH
+SH_EYES = [box("sheye", (2 * P, 0.004, 1 * P), (sx * 2 * P, 4 * P + 0.002, 2 * P), M["sheye"], SHM["head"]) for sx in (1, -1)]
+SH_EYEL = light("sheyeL", "POINT", (0, 0.45, 1.66), 0, (1.0, 0.7, 0.3), 0.05); SH_EYEL.parent = SH
 noshadow(SH_EYES)
 dyn(SH)
 STREAM = [box("stream", (0.12, 0.12, 0.12), HIDE, M["flame"]) for _ in range(16)]
 noshadow(STREAM); [dyn(o) for o in STREAM]
 
 # =============== particles ===============
-MOTES = [box("mote", (0.035, 0.035, 0.035), HIDE, M["mote"]) for _ in range(60)]
+MOTES = [box("mote", (0.05, 0.05, 0.05), HIDE, M["mote"]) for _ in range(60)]
 STARS = []
 for _ in range(6):        # 4-point cartoon star: two crossed bars
     st = box("star", (0.16, 0.03, 0.05), HIDE, M["star"]); box("starb", (0.05, 0.03, 0.16), (0, 0, 0), M["star"], st); STARS.append(st)
@@ -269,7 +317,7 @@ _tc = WN.new("ShaderNodeTexCoord"); _sep = WN.new("ShaderNodeSeparateXYZ"); _ma 
 _ma.inputs[1].default_value = 0.5; _ma.inputs[2].default_value = 0.5
 SKY = WN.new("ShaderNodeValToRGB")
 WL.new(_tc.outputs["Generated"], _sep.inputs["Vector"]); WL.new(_sep.outputs["Z"], _ma.inputs[0]); WL.new(_ma.outputs["Value"], SKY.inputs["Fac"])
-WL.new(SKY.outputs["Color"], BG.inputs["Color"])
+SKYADD = sky_extras(WN, WL, _tc, SKY.outputs["Color"], BG.inputs["Color"])
 SKY_POS = [0.0, 0.48, 0.52, 0.62, 0.95]
 for _ in range(max(0, len(SKY_POS) - len(SKY.color_ramp.elements))): SKY.color_ramp.elements.new(0.5)
 for i, p in enumerate(SKY_POS): SKY.color_ramp.elements[i].position = p
@@ -318,9 +366,6 @@ noshadow(SMOKE); [dyn(o) for o in SMOKE]
 # the other zombies of the button joke: Groan's body plan, different sweaters
 ZOMBIES = []
 for zi, col in enumerate(((0.75, 0.55, 0.10), (0.15, 0.35, 0.55), (0.55, 0.12, 0.15), (0.25, 0.45, 0.25))):
-    z_ = human("zomb%d" % zi, "groan"); dyn(z_["root"]); z_["seed"] = 11 + 13 * zi
-    zm = mat_flat("zsw%d" % zi, col)
-    for o in z_["root"].children_recursive:
-        if any(t_ in o.name for t_ in ("_body", "_hem", "_slvrag")) or (o.name.startswith("zomb%d_arm" % zi)): setmat(o, zm)
+    z_ = human("zomb%d" % zi, "groan", sweater=(col[0], col[1], col[2], 1.0)); dyn(z_["root"]); z_["seed"] = 11 + 13 * zi
     ZOMBIES.append(z_)
 CHARS += ZOMBIES
