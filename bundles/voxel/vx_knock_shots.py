@@ -626,7 +626,7 @@ def puff(f, f0, pos, n=7, base=0):
 def world_state(f):
     for o, h0 in zip(CHEST, CHEST_HOME0): o.location = h0
     c1 = S(14)[0]
-    mv_ = smooth(tt(f, c1 + 8, c1 + 44)) if f <= A1_END else (1.0 if f >= S(39)[0] and f < MORNING else 0.0)
+    mv_ = smooth(tt(f, c1 + 8, c1 + 44)) if f <= A1_END else (1.0 if S(39)[0] <= f < S(52)[0] else 0.0)
     if f < c1 + 8 and f <= A1_END: mv_ = 0.0
     if mv_ > 0:
         h = CHEST_HOME0[0]
@@ -725,9 +725,9 @@ def s02(f, a, b):   # the door knob trembles in cold slit light. silence.
     DOOR.location = (0.004 * math.sin(k * 3.1) * tr, -2.5, 0)
     kn = (0.36, -2.36, 1.0)
     setcam(f, (lerp(0.02, 0.06, u), lerp(-1.62, -1.75, u), 1.12), (0.36, -2.4, 0.99), 50, focus=kn, fstop=2.0)
-    sp = (1.4, -1.2, 1.5); SPOT.location = sp; SPOT.rotation_euler = look_euler(sp, kn); SPOT.data.energy = 25; SPOT.data.color = (0.5, 0.68, 1.0)
-    area(rimL, (-0.6, -1.4, 2.0), kn, 4, (0.4, 0.55, 1.0), 0.8)
-    look("night", fogd=0.01, expo=0.9)
+    sp = (0.15, -1.25, 1.65); SPOT.location = sp; SPOT.rotation_euler = look_euler(sp, kn); SPOT.data.energy = 30; SPOT.data.color = (0.5, 0.68, 1.0)
+    area(rimL, (-0.6, -1.4, 2.0), kn, 10, (0.4, 0.55, 1.0), 0.8)
+    look("night", fogd=0.01, expo=1.2)
     if int(k) % 22 < 12: debris(f, a + 22 * (int(k) // 22), (0.0, -2.3, 2.05), n=4, seed=int(k) // 22, speed=0.1, mat=M["dark"], dirv=(0, 1, 0))
     for o in DEBRIS[:4]: o.scale = tuple(v * 0.12 for v in o.scale)
     motes(f, kn, (0.4, 0.3, 0.4), n=12, seed=2, mat=M["mote"], size=0.35, drift=0.002)
@@ -768,15 +768,15 @@ def s04(f, a, b):   # aerial crane down onto the little house at the forest edge
 
 def s07(f, a, b):   # CU of the empty socket; focus racks to the back window: something green moves between the trees
     k = f - a; u = tt(k, 0, b - a)
-    c = (lerp(-1.27, -1.22, u), lerp(0.48, 0.54, u), 1.85)
-    gp, hd = along([(6.6, 9.2, 0), (9.4, 9.6, 0)], tt(k, 10, 88))
+    c = (lerp(0.34, 0.3, u), lerp(1.8, 1.76, u), 1.86)
+    gp, hd = along([(-8.2, -5.6, 0), (-7.6, -3.6, 0)], tt(k, 10, 88))
     w, bz = walk(k, 0.3, 20, 16)
-    setp(groan, (gp[0], gp[1], bz), hd - 40, scale=GROAN_S, hip=(-12, 0, 0), head=(0, 0, 35), **w)
+    setp(groan, (gp[0], gp[1], bz), hd - 50, scale=GROAN_S, hip=(-30, 0, 0), head=(16, 0, 35), **w)
     face(groan, f, look=(0.4, 0), mouth="n")
     rack = smooth(tt(k, 26, 44))
     far = eyes_of(groan)
     fd = L3(SOCKET, far, rack)
-    setcam(f, c, L3(SOCKET, (1.0, 2.6, 1.95), 0.3), 40, focus=fd, fstop=2.0)
+    setcam(f, c, L3(SOCKET, (-3.0, -0.55, 1.55), 0.3), 40, focus=fd, fstop=2.0)
     LRING.hide_render = False; LAN_L.data.energy = 2.0; LAN_L.data.color = (0.45, 0.8, 1.0)
     flicker(f, T_IN, scale=0.6)
     area(keyL, (-1.6, -0.6, 2.4), SOCKET, 20, (1.0, 0.7, 0.45), 1.2)
@@ -1086,7 +1086,7 @@ def s25(f, a, b):   # the wall caves in: blocks tumble, moonlit dust; Groan stan
     setp(mila, mp, heading(mp, (-3.5, -1.0)), scale=MILA_S, hip=(lerp(0, 14, back), 0, 0), head=(8, 0, 0), armL=(lerp(30, 80, back), 0, 20))
     setarm(mila, "R", (140, 0, -10)); grip(mila, "R", PAN, (0, 0, 0.3)); PAN.rotation_euler = (R(20), 0, R(80))
     face(mila, f, look=(0, 0.1), open_=1.0, brow=(1.2, 20), mouth="scream" if k > 12 else "o", blink=False)
-    setcam(f, (lerp(0.35, 0.25, u), -1.8, 0.55), L3((-3.4, -1.0, 1.7), eyes_of(mila), 0.45), 20, focus=(-3.4, -1.0, 1.6), fstop=4.0,
+    setcam(f, (lerp(0.8, 0.7, u), -1.75, 0.6), L3((-3.4, -1.0, 1.7), eyes_of(mila), 0.45), 20, focus=(-3.4, -1.0, 1.6), fstop=4.0,
            shake=0.035 * math.exp(-max(0, k - 8) / 6.0) if k >= 8 else 0)
     area(rimL, (-6.0, -1.0, 2.8), (-3.4, -1.0, 1.4), 220, (0.5, 0.65, 1.0), 2.5)
     L_int_night(f, eyes_of(mila), key=35, expo=1.0, fogd=0.03)
@@ -1144,7 +1144,7 @@ def s33(f, a, b):   # forest edge: he looks from the crystal to Mila's glowing w
     c = orbit((gp[0], gp[1]), 1.9, ang, 1.95)
     dw = norm([win[i] - e[i] for i in range(3)]); ww = smooth(min(1.0, u * 1.5))
     tgt = tuple(e[i] + dw[i] * 1.2 * (1 - ww) + (0, 0, -0.05)[i] for i in range(3))
-    setcam(f, c, tgt, lerp(30, 45, u), focus=L3(win, e, smooth(tt(k, 40, 70))), fstop=2.8)
+    setcam(f, c, tgt, lerp(30, 40, u), focus=e, fstop=4.0)
     _gn = M["glass"].node_tree.nodes; _gn["EM"].inputs["Color"].default_value = (1.0, 0.62, 0.2, 1); _gn["EM"].inputs["Strength"].default_value = 2.0
     _gn["MIX"].inputs["Fac"].default_value = 0.6
     L_act2(f, e, kind="act2dusk", key=25)
@@ -1220,7 +1220,8 @@ def bonk_shot(f, a, b, gp, win, boards, t_hit, c, lens=38, roll=0.0, fall=False)
     if jerk > 0.2: stars(f, fk(groan, (0, 0, 9 * P)), r=0.25)
     for i in boards: BOARDS[i].location, BOARDS[i].rotation_euler = BOARD_SPOT[i][0], BOARD_SPOT[i][1]
     setcam(f, c(u), (L3(win, eyes_of(groan), 0.5)), lens, roll=roll, focus=eyes_of(groan), fstop=3.2, shake=0.015 * jerk)
-    L_ext_night(f, eyes_of(groan), key=30, expo=1.15, kind="act2night")
+    L_ext_night(f, eyes_of(groan), key=45, expo=1.45, kind="act2night")
+    area(SPOTA, L3(c(u), eyes_of(groan), 0.4), eyes_of(groan), 25, (0.8, 1.0, 0.85), 0.6)
     flicker(f, T_IN, scale=0.6)
 
 def s39(f, a, b):
@@ -1246,7 +1247,7 @@ def s42(f, a, b):   # crane up the back wall: Groan clambers onto the roof; the 
     shadow(f, (CHIM_TOP[0], CHIM_TOP[1], CHIM_TOP[2] - 1.0), heading(CHIM_TOP, gp), scale=0.8, lean=0.3, eyes=1.0)
     c = (lerp(-3.5, -4.2, u), lerp(7.0, 8.5, u), lerp(2.0, 7.5, u))
     setcam(f, c, (1.0, 2.0, lerp(3.5, 7.0, u)), 26)
-    L_ext_night(f, (1.0, 2.0, 6.5), key=25, expo=1.05, kind="act2night")
+    L_ext_night(f, (1.0, 2.0, 6.5), key=60, expo=1.5, kind="act2night")
 
 ST43 = (14, 22, 30)
 def s43(f, a, b):   # on the roof: STOMP STOMP STOMP (= the knock Mila heard in the ceiling) as he swats at the Shadow
@@ -1260,7 +1261,7 @@ def s43(f, a, b):   # on the roof: STOMP STOMP STOMP (= the knock Mila heard in 
     hitk = max([math.exp(-(k - t) / 3.0) if k >= t else 0 for t in ST43])
     c = (lerp(3.7, 3.5, u), lerp(3.7, 3.5, u), 6.9)
     setcam(f, c, (1.2, 2.0, 7.2), 24, focus=eyes_of(groan), fstop=4.0, shake=0.02 * hitk)
-    L_ext_night(f, eyes_of(groan), key=28, expo=1.05, kind="act2night")
+    L_ext_night(f, eyes_of(groan), key=55, expo=1.5, kind="act2night")
 
 def s44(f, a, b):   # the Shadow lets go of the chimney; he grins -- then slips, slides down the roof steps and hangs off the eave
     k = f - a; u = tt(k, 0, b - a)
@@ -1273,7 +1274,7 @@ def s44(f, a, b):   # the Shadow lets go of the chimney; he grins -- then slips,
     shadow(f, (lerp(2.0, 5.0, tt(k, 0, 40)), lerp(1.5, 0.5, tt(k, 0, 40)), lerp(8.2, 6.0, tt(k, 0, 40))), -60, scale=0.7, lean=0.8, eyes=1.0)
     c = (lerp(-2.2, -2.6, u), lerp(8.6, 9.2, u), lerp(5.0, 4.3, u))
     setcam(f, c, (1.0, 3.0, lerp(5.6, 4.2, sl)), 30, focus=eyes_of(groan), fstop=4.0, shake=0.02 if 30 < k < 50 else 0)
-    L_ext_night(f, eyes_of(groan), key=28, expo=1.05, kind="act2night")
+    L_ext_night(f, eyes_of(groan), key=55, expo=1.5, kind="act2night")
 
 def torch_chase(f, a, b, td, path, t_eat, c, lens, shadow_at, dive=False):
     k = f - a; u = tt(k, 0, b - a)
@@ -1394,7 +1395,7 @@ def s53(f, a, b):   # both versions meet: Mila turns -- eyes first, then head, t
     SH_EYEL.data.energy = 8
     setp(groan, (-2.4, -1.0, -10 * P * GROAN_S + 0.02), -70, scale=GROAN_S, hip=(-20, 0, 0), head=(20, 0, 0), legL=80, legR=80, armL=(80, 0, 0), armR=(80, 0, 0))
     face(groan, f, look=jit(f, groan), brow=(1.0, 20), mouth="o")
-    c = (lerp(0.45, 0.35, u), lerp(-1.8, -1.85, u), 0.6)
+    c = (lerp(0.8, 0.7, u), lerp(-1.8, -1.85, u), 0.6)
     setcam(f, c, (-0.35, -0.3, lerp(1.5, 1.8, u)), 20, focus=eyes_of(mila), fstop=4.0)
     L_crimson(f, eyes_of(mila), key=30)
 
@@ -1473,7 +1474,7 @@ def s59(f, a, b):   # silence. ECU: the crystal slides into the socket -- click 
     CRY["e"].location = cp; CRY["e"].rotation_euler = (0, 0, R(45)); CRY["L"].data.energy = 3 + (25 * math.exp(-(k - 30) / 6) if k >= 30 else 0)
     LRING.hide_render = False
     face(mila, f, look=(0, 0.8), mouth="o")
-    c = (SOCKET[0] + lerp(0.62, 0.55, u), SOCKET[1] - lerp(0.62, 0.55, u), SOCKET[2] + 0.12)
+    c = (SOCKET[0] + lerp(0.6, 0.55, u), SOCKET[1] - lerp(0.38, 0.33, u), SOCKET[2] + 0.2)
     setcam(f, c, SOCKET, 60, focus=SOCKET, fstop=2.0)
     L_crimson(f, SOCKET, key=30, fogd=0.02); area(SPOTA, (SOCKET[0] + 0.6, SOCKET[1] - 0.9, SOCKET[2] + 0.5), SOCKET, 20, (0.6, 0.9, 1.0), 0.5)
     if k >= 30: motes(f, SOCKET, (0.12, 0.12, 0.15), n=12, seed=59, mat=M["crystalc"], size=0.4, drift=0.02)
@@ -1541,7 +1542,7 @@ def s62(f, a, b):   # in the table's shadow, close: "merci." he answers with a s
     mid = L3(eyes_of(mila), eyes_of(groan), 0.5)
     c = (lerp(-1.55, -1.62, u), lerp(-0.75, -0.55, u), 1.0)
     focus = eyes_of(mila) if k < 46 else eyes_of(groan)
-    setcam(f, c, (mid[0], mid[1], mid[2] - 0.05), 32, focus=focus, fstop=2.0)
+    setcam(f, c, (mid[0], mid[1], mid[2] - 0.05), 26, focus=focus, fstop=2.4)
     L_after(f, mid, key=22)
     area(SPOTA, (-1.0, 0.0, 1.1), mid, 12, (1.0, 0.7, 0.45), 0.6)
 
