@@ -520,6 +520,7 @@ for fi, f in enumerate(frames):
     profs = BENCH or [PROFILE]
     if BENCH and fi % 2: profs = profs[::-1]      # alternate the order so no profile always gets the cold first render
     for pr in profs:
+      try:
         t0 = time.time()
         set_profile(pr)
         sc.frame_set(f)
@@ -534,3 +535,6 @@ for fi, f in enumerate(frames):
         t3 = time.time()
         print("FRAME %d SHOT %d PROFILE %s MB %d RENDER_SECONDS %.1f (setup %.1f render %.1f post %.1f)" % (
             f, shot_of(f)[0] + 1, pr, int(sc.render.use_motion_blur), t3 - t0, t1 - t0, t2 - t1, t3 - t2), flush=True)
+      except Exception as ex:
+        import traceback; traceback.print_exc(); print("Error: profile %s frame %d failed: %s" % (pr, f, ex), flush=True)
+        if not BENCH: raise
