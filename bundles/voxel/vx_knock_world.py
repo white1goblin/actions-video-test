@@ -162,7 +162,7 @@ while placed < 70:
 for (x, y) in ((-6, 4), (6, 5), (-7, -1), (7, 0), (-9, 8), (5, 9)):     # framing trees right at the forest edge
     if not any((x - a) ** 2 + (y - b) ** 2 < 9 for (a, b, _) in TREES): tree(x, y, 5)
 BUSHES = [(-4.6, -4.0), (4.4, -3.6), (-8.5, 3.0), (-9.0, 6.5)]
-for (x, y) in BUSHES: box("bush", (1.2, 1.2, 1.0), (x, y, 0.5), M["leaves2"])
+BUSH_OBJ = [box("bush", (1.2, 1.2, 1.0), (x, y, 0.5), M["leaves2"]) for (x, y) in BUSHES]
 FLOWERS = []
 for i in range(40):
     x, y = rng.uniform(-14, 14), rng.uniform(-14, 6)
@@ -228,7 +228,7 @@ for _ in range(6):        # 4-point cartoon star: two crossed bars
     st = box("star", (0.16, 0.03, 0.05), HIDE, M["star"]); box("starb", (0.05, 0.03, 0.16), (0, 0, 0), M["star"], st); STARS.append(st)
 # wall-hole dressing for the frying-pan gag: crack lines + jagged chunks round the broken block (hidden until used)
 CRACKS = [box("crack", (0.012, 0.03, 0.03), HIDE, M["black"]) for _ in range(10)]
-CHUNKS = [box("chunk", (0.22, 0.22, 0.22), HIDE, M["oak"]) for _ in range(6)]
+CHUNKS = [box("chunk", (0.14, 0.14, 0.14), HIDE, M["oak"]) for _ in range(6)]
 DEBRIS = [box("debris", (0.18, 0.18, 0.18), HIDE, M["oak"]) for _ in range(30)]
 SHARDS = [box("shard", (0.2, 0.2, 0.2), HIDE, M["smoke"]) for _ in range(40)]
 noshadow(MOTES + STARS)

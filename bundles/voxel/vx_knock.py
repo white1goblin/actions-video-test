@@ -5,6 +5,9 @@
 #   fog  = old, but the fog is Volume Scatter + Volume Absorption (homogeneous -> no ray marching, same look)
 #   fast = fog + motion blur only on shots in MB_SHOTS (fast action), samples 12, torch lights > 16 m from the camera off (flames stay emissive),
 #          OIDN quality BALANCED
+#   fast2 = fast + emissive materials not sampled as lights (emission_sampling NONE: tiny emitters such as eye glints, motes, gold trim,
+#           flames, all already backed by a real light), max bounces 3, transparent bounces 8
+#   lite  = fast2 + fake fog: the volume box is removed and fog is composited from the mist pass (1 - exp(-density * distance)), no light shafts
 # Files: vx_knock.py (core: textures, materials, MILA/GROAN rigs with 3D faces, SHADOW, render loop, motion-blur bake, DOF, post grade)
 #        vx_knock_world.py (Mila's house + interior + unfinished lantern, forest, cave, torches, crystal, fog, sky, camera)
 #        vx_knock_shots.py (66-shot timeline, per-frame direction, colour per act)
@@ -190,7 +193,7 @@ M["sockglow"] = mat_emit("sockglow", (0.3, 0.8, 1.0), 0.6)
 M["steel"] = mat_flat("steel", (0.62, 0.64, 0.68), rough=0.3, metal=0.85)
 M["firefly"] = mat_emit("firefly", (0.85, 1.0, 0.45), 8.0)
 M["mote"] = mat_emit("mote", (1.0, 0.85, 0.6), 3.0)
-M["sheye"] = mat_emit("sheye", (1.0, 0.62, 0.12), 7.0)
+M["sheye"] = mat_emit("sheye", (1.0, 0.42, 0.04), 4.5)
 M["smoke"] = mat_smoke("smoke", (0.004, 0.003, 0.006), 0.92)
 M["smoke2"] = mat_smoke("smoke2", (0.01, 0.005, 0.015), 0.6, (0.10, 0.0, 0.16), 0.12)
 M["star"] = mat_flat("star", (1.0, 0.75, 0.02), emit=0.9, rough=0.5)      # yellow (strong emission clipped to white in r1)
@@ -346,13 +349,50 @@ sc.view_settings.view_transform = "AgX"
 try: sc.view_settings.look = "AgX - Punchy"
 except Exception: sc.view_settings.look = "AgX - Medium High Contrast"
 
+# ---------------- fake fog for the "lite" profile: mist pass -> 1 - exp(-density * distance) -> mix toward a flat fog colour ----------------
+MIST = {"on": False}
+def mist_setup():
+    vl = bpy.context.view_layer; vl.use_pass_mist = True
+    ms = sc.world.mist_settings; ms.start = 0.0; ms.depth = 80.0; ms.falloff = "LINEAR"
+    sc.use_nodes = True; nt = sc.node_tree; N = nt.nodes; L = nt.links
+    for n in list(N): N.remove(n)
+    rl = N.new("CompositorNodeRLayers"); comp = N.new("CompositorNodeComposite")
+    m1 = N.new("CompositorNodeMath"); m1.operation = "MULTIPLY"; m1.name = "MDENS"
+    m2 = N.new("CompositorNodeMath"); m2.operation = "EXPONENT"
+    m3 = N.new("CompositorNodeMath"); m3.operation = "SUBTRACT"; m3.inputs[0].default_value = 1.0; m3.use_clamp = True
+    mix = N.new("CompositorNodeMixRGB"); mix.blend_type = "MIX"; mix.name = "MMIX"
+    L.new(rl.outputs["Mist"], m1.inputs[0]); L.new(m1.outputs[0], m2.inputs[0]); L.new(m2.outputs[0], m3.inputs[1])
+    L.new(m3.outputs[0], mix.inputs[0]); L.new(rl.outputs["Image"], mix.inputs[1]); L.new(mix.outputs[0], comp.inputs["Image"])
+    return nt
+MIST_NT = None
+def mist_apply():
+    global MIST_NT
+    if not MIST["on"]:
+        FOG.hide_render = FOG.hide_render
+        sc.use_nodes = False; return
+    if MIST_NT is None: MIST_NT = mist_setup()
+    sc.use_nodes = True
+    col = FOGS.inputs["Color"].default_value; d = FOGS.inputs["Density"].default_value
+    hz = SKY.color_ramp.elements[1].color; st = BG.inputs["Strength"].default_value
+    lum = (0.2126 * hz[0] + 0.7152 * hz[1] + 0.0722 * hz[2]) * st * 0.9 + 0.02 * sun.data.energy * math.sin(max(0.05, math.radians(90) - sun.rotation_euler[0]))
+    MIST_NT.nodes["MDENS"].inputs[1].default_value = -d * 80.0 * MIST.get("k", 1.0)
+    MIST_NT.nodes["MMIX"].inputs[2].default_value = (col[0] * lum, col[1] * lum, col[2] * lum, 1)
+    FOG.hide_render = True
+
 # ---------------- motion blur: key every moving object at f-0.25, f+0.25, f (procedural poses -> fcurves Cycles can sample) ----------------
 def set_profile(name):
-    """old / fog / fast (see header)"""
+    """old / fog / fast / fast2 / lite (see header)"""
     global PROF
     PROF = name
     sc.cycles.samples = 16 if name in ("old", "fog") else min(SAMP, 12)
     fog_nodes(homog=(name != "old"))
+    lean = name in ("fast2", "lite")
+    for m in bpy.data.materials:
+        try: m.cycles.emission_sampling = "NONE" if lean else "AUTO"
+        except Exception: pass
+    sc.cycles.max_bounces = 3 if lean else int(os.environ.get("BOUNCES", "4"))
+    sc.cycles.transparent_max_bounces = 8 if lean else 16
+    MIST["on"] = name == "lite"
     try: sc.cycles.denoising_quality = "HIGH" if name in ("old", "fog") else "BALANCED"
     except Exception: pass
 
@@ -373,12 +413,12 @@ def bake_motion(f):
         try: o.animation_data_clear()
         except Exception: pass
     mb = mblur_on(f); sc.render.use_motion_blur = mb
-    if not mb: apply(f); cull_torches(); return
+    if not mb: apply(f); cull_torches(); mist_apply(); return
     for sub in (f - 0.25, f + 0.25, f):
         apply(sub)
         for o in DYN:
             o.keyframe_insert("location", frame=sub); o.keyframe_insert("rotation_euler", frame=sub); o.keyframe_insert("scale", frame=sub)
-    cull_torches()
+    cull_torches(); mist_apply()
 
 # ---------------- post pass (numpy on the saved PNG): grade, vignette, peephole lens, flash ----------------
 import numpy as np
