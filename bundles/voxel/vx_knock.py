@@ -191,7 +191,7 @@ M["ember"] = mat_emit("ember", (1.0, 0.45, 0.08), 6.0)
 M["crystal"] = mat_emit("crystal", (0.25, 0.85, 1.0), 1.6)        # r1-r3: 3.5 / 6.0 bloomed into a white blob
 M["crystalc"] = mat_emit("crystalc", (0.45, 0.95, 1.0), 2.4)
 M["sockglow"] = mat_emit("sockglow", (0.3, 0.8, 1.0), 0.6)
-M["steel"] = mat_flat("steel", (0.62, 0.64, 0.68), rough=0.3, metal=0.85)
+M["steel"] = mat_flat("steel", (0.72, 0.74, 0.78), rough=0.5, metal=0.45)
 M["firefly"] = mat_emit("firefly", (0.85, 1.0, 0.45), 8.0)
 M["mote"] = mat_emit("mote", (1.0, 0.85, 0.6), 3.0)
 M["sheye"] = mat_emit("sheye", (1.0, 0.42, 0.04), 4.5)
@@ -477,6 +477,7 @@ def post(path, f):
         rgb = lum2 + (rgb - lum2) * (1 - 0.35 * v)
     if g.get("tint"):
         tc, tk = g["tint"]; rgb = rgb * (1 - tk) + rgb * np.array(tc, np.float32) * tk
+    if g.get("fade", 0) > 0: rgb = rgb * (1 - g["fade"])
     if g.get("title", 0) > 0:
         global TITLE
         if TITLE is None:
@@ -485,7 +486,7 @@ def post(path, f):
         ty = (np.arange(h) * TITLE.shape[0] // h); tx = (np.arange(w) * TITLE.shape[1] // w)
         T_ = TITLE[ty][:, tx]; al = T_[..., 3:4] * g["title"]
         rgb = rgb * (1 - al) + T_[..., :3] * al
-    if g.get("fade", 0) > 0: rgb = rgb * (1 - g["fade"])
+
     a[..., :3] = np.clip(rgb, 0, 1); a[..., 3] = 1.0
     im.pixels.foreach_set(a.ravel()); im.filepath_raw = path; im.file_format = "PNG"; im.save()
     bpy.data.images.remove(im)
@@ -525,7 +526,9 @@ def proj_report(f):
     out = []
     for ch in CHARS:
         if ch.get("on"):
-            out.append("%s eyes%s top%s feet%s" % (ch["name"], proj_pt(fk(ch, (0, 4 * P, 4.6 * P))), proj_pt(fk(ch, (0, 0, 8.6 * P))), proj_pt(ch["loc"])))
+            e1 = fk(ch, (0, 4 * P, 4.6 * P)); e0 = fk(ch, (0, 0, 4.6 * P)); nv = [e1[i] - e0[i] for i in range(3)]; cv = [CAMSTATE["c"][i] - e1[i] for i in range(3)]
+            fa = math.degrees(math.acos(max(-1, min(1, sum(nv[i] * cv[i] for i in range(3)) / (math.sqrt(sum(v * v for v in nv)) * math.sqrt(sum(v * v for v in cv)) + 1e-9)))))
+            out.append("%s eyes%s top%s fa=%d" % (ch["name"], proj_pt(e1), proj_pt(fk(ch, (0, 0, 8.6 * P))), fa))
     for nm, p in PROJ_EXTRA.items(): out.append("%s%s" % (nm, proj_pt(p)))
     print("PROJ %d %s focus=%.2f" % (f, " | ".join(out), CAMSTATE.get("focus", 0)), flush=True)
     occ = []
