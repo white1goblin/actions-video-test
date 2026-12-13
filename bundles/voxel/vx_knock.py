@@ -1,5 +1,10 @@
 # "Knock Knock" (taq-taq) - 3:30 voxel short (5040 frames @ 24 fps). Blender 4.3, Cycles.
-# blender -b -P vx_knock.py -- OUTDIR   (env FRAMES=1,2,3 or START/END; SAMP, RX, RY, BOUNCES, VSTEP, PROJ=1, NORENDER=1, MBLUR=0)
+# blender -b -P vx_knock.py -- OUTDIR   (env FRAMES=1,2,3 or START/END; SAMP, RX, RY, BOUNCES, VSTEP, PROJ=1, NORENDER=1, MBLUR=0/1/auto)
+# Speed profiles (PROFILE env, default "fast"; BENCH="old,fog,fast" renders every frame once per profile in the same process -> NNNN_<profile>.png):
+#   old  = r1-r3 settings: Principled Volume fog (attribute-dependent -> ray-marched), motion blur on every shot, samples 16, every torch light on
+#   fog  = old, but the fog is Volume Scatter + Volume Absorption (homogeneous -> no ray marching, same look)
+#   fast = fog + motion blur only on shots in MB_SHOTS (fast action), samples 12, torch lights > 16 m from the camera off (flames stay emissive),
+#          OIDN quality BALANCED
 # Files: vx_knock.py (core: textures, materials, MILA/GROAN rigs with 3D faces, SHADOW, render loop, motion-blur bake, DOF, post grade)
 #        vx_knock_world.py (Mila's house + interior + unfinished lantern, forest, cave, torches, crystal, fog, sky, camera)
 #        vx_knock_shots.py (66-shot timeline, per-frame direction, colour per act)
@@ -14,7 +19,8 @@ argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = argv[0] if argv else "/tmp/knock"
 SAMP = int(os.environ.get("SAMP", "16"))
 RX = int(os.environ.get("RX", "1280")); RY = int(os.environ.get("RY", "720"))
-MBLUR = os.environ.get("MBLUR", "1") == "1"
+PROFILE = os.environ.get("PROFILE", "fast")
+MBLUR_ENV = os.environ.get("MBLUR", "")
 FPS = 24; NFRAMES = 5040
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -178,14 +184,16 @@ M["amberglass"] = mat_glass("amberglass", (1.0, 0.6, 0.2), 0.15, 0.15, tint=(1.0
 M["flame"] = mat_emit("flame", (1.0, 0.55, 0.10), 9.0)
 M["flamecore"] = mat_emit("flamecore", (1.0, 0.85, 0.45), 14.0)
 M["ember"] = mat_emit("ember", (1.0, 0.45, 0.08), 6.0)
-M["crystal"] = mat_emit("crystal", (0.35, 0.90, 1.0), 3.5)
-M["crystalc"] = mat_emit("crystalc", (0.75, 1.0, 1.0), 6.0)
+M["crystal"] = mat_emit("crystal", (0.25, 0.85, 1.0), 1.6)        # r1-r3: 3.5 / 6.0 bloomed into a white blob
+M["crystalc"] = mat_emit("crystalc", (0.45, 0.95, 1.0), 2.4)
+M["sockglow"] = mat_emit("sockglow", (0.3, 0.8, 1.0), 0.6)
+M["steel"] = mat_flat("steel", (0.62, 0.64, 0.68), rough=0.3, metal=0.85)
 M["firefly"] = mat_emit("firefly", (0.85, 1.0, 0.45), 8.0)
 M["mote"] = mat_emit("mote", (1.0, 0.85, 0.6), 3.0)
-M["sheye"] = mat_emit("sheye", (1.0, 0.75, 0.30), 4.0)
+M["sheye"] = mat_emit("sheye", (1.0, 0.62, 0.12), 7.0)
 M["smoke"] = mat_smoke("smoke", (0.004, 0.003, 0.006), 0.92)
 M["smoke2"] = mat_smoke("smoke2", (0.01, 0.005, 0.015), 0.6, (0.10, 0.0, 0.16), 0.12)
-M["star"] = mat_emit("star", (1.0, 0.78, 0.08), 2.2)
+M["star"] = mat_flat("star", (1.0, 0.75, 0.02), emit=0.9, rough=0.5)      # yellow (strong emission clipped to white in r1)
 M["petal"] = mat_flat("petal", (0.92, 0.12, 0.10), emit=0.05)
 M["stem"] = mat_flat("stem", (0.15, 0.50, 0.12))
 M["blast"] = mat_emit("blast", (1.0, 1.0, 1.0), 30.0)
@@ -201,7 +209,10 @@ def box(name, size, loc, mat, parent=None, anchor="c", rot=(0, 0, 0)):
     ob.data.materials.append(mat)
     if parent: ob.parent = parent
     ob.location = loc; ob.rotation_euler = rot
+    if parent is None and tuple(rot) == (0, 0, 0) and loc[2] > -100 and name not in ("ground", "fog", "path", "floor", "rug"):
+        AABB.append((name, tuple(loc[i] - size[i] / 2 for i in range(2)) + (loc[2] - sz / 2 + oz,), tuple(loc[i] + size[i] / 2 for i in range(2)) + (loc[2] + sz / 2 + oz,), ob))
     return ob
+AABB = []
 
 def empty(name, loc=(0, 0, 0), rot=(0, 0, 0), parent=None):
     e = bpy.data.objects.new(name, None); sc.collection.objects.link(e)
@@ -213,6 +224,8 @@ def light(name, kind, loc, energy, col, size=0.1):
     ld = bpy.data.lights.new(name, kind); ld.energy = energy; ld.color = col
     if kind != "SUN": ld.shadow_soft_size = size
     lo = bpy.data.objects.new(name, ld); sc.collection.objects.link(lo); lo.location = loc
+    try: lo.visible_camera = False      # never a white disc in frame
+    except Exception: pass
     return lo
 
 def setmat(ob, mat):
@@ -326,7 +339,7 @@ sc.cycles.sample_clamp_indirect = 8.0
 sc.render.use_persistent_data = False
 sc.render.resolution_x = RX; sc.render.resolution_y = RY; sc.render.resolution_percentage = 100
 sc.render.fps = FPS; sc.frame_start = 1; sc.frame_end = NFRAMES
-sc.render.use_motion_blur = MBLUR
+sc.render.use_motion_blur = True
 try: sc.render.motion_blur_shutter = 0.5
 except Exception: pass
 sc.view_settings.view_transform = "AgX"
@@ -334,15 +347,38 @@ try: sc.view_settings.look = "AgX - Punchy"
 except Exception: sc.view_settings.look = "AgX - Medium High Contrast"
 
 # ---------------- motion blur: key every moving object at f-0.25, f+0.25, f (procedural poses -> fcurves Cycles can sample) ----------------
+def set_profile(name):
+    """old / fog / fast (see header)"""
+    global PROF
+    PROF = name
+    sc.cycles.samples = 16 if name in ("old", "fog") else min(SAMP, 12)
+    fog_nodes(homog=(name != "old"))
+    try: sc.cycles.denoising_quality = "HIGH" if name in ("old", "fog") else "BALANCED"
+    except Exception: pass
+
+def mblur_on(f):
+    if MBLUR_ENV in ("0", "1"): return MBLUR_ENV == "1"
+    if PROF in ("old", "fog"): return True
+    return (shot_of(f)[0] + 1) in MB_SHOTS
+
+def cull_torches():
+    if PROF in ("old", "fog"): return
+    c = CAMSTATE.get("c", (0, 0, 0))
+    for td in TORCHES:
+        p = tuple(td["e"].location)
+        if p[2] > -100 and math.dist(c, p) > 16.0: td["L"].data.energy = 0
+
 def bake_motion(f):
     for o in DYN:
         try: o.animation_data_clear()
         except Exception: pass
-    if not MBLUR: apply(f); return
+    mb = mblur_on(f); sc.render.use_motion_blur = mb
+    if not mb: apply(f); cull_torches(); return
     for sub in (f - 0.25, f + 0.25, f):
         apply(sub)
         for o in DYN:
             o.keyframe_insert("location", frame=sub); o.keyframe_insert("rotation_euler", frame=sub); o.keyframe_insert("scale", frame=sub)
+    cull_torches()
 
 # ---------------- post pass (numpy on the saved PNG): grade, vignette, peephole lens, flash ----------------
 import numpy as np
@@ -374,6 +410,12 @@ def post(path, f):
     rgb = rgb * gain + lift * (1 - np.clip(lum * 2.0, 0, 1))
     v = g.get("vig", 0.25)
     if v: rgb = rgb * (1 - v * np.clip((nx * nx * 0.8 + ny * ny) - 0.25, 0, 1.5))[..., None]
+    if g.get("glow"):
+        gx, gy, gr, gs = g["glow"]          # screen-space white bloom around a hot source (x, y 0..1 from top-left)
+        d2 = ((xx - gx * w) ** 2 + (yy - gy * h) ** 2) / (gr * h) ** 2
+        rgb = rgb + gs * np.exp(-d2)[..., None] * np.array(g.get("glowcol", (1.0, 1.0, 1.0)), np.float32)
+    if g.get("contrast"):
+        c = g["contrast"]; piv = g.get("pivot", 0.4); rgb = np.clip(rgb, 0, None); rgb = piv * (rgb / piv) ** c
     if g.get("white", 0) > 0: k = g["white"]; rgb = rgb * (1 - k) + k
     a[..., :3] = np.clip(rgb, 0, 1); a[..., 3] = 1.0
     im.pixels.foreach_set(a.ravel()); im.filepath_raw = path; im.file_format = "PNG"; im.save()
@@ -393,6 +435,23 @@ def proj_pt(p):
     x, y = x * math.cos(roll) + y * math.sin(roll) * 9 / 16, -x * math.sin(roll) * 16 / 9 + y * math.cos(roll)
     return (round(0.5 + x / 2, 2), round(0.5 - y / 2, 2))
 
+def seg_hits(a, b):
+    """names of static boxes the segment a->b passes through (offline occlusion check; ignores per-shot hide flags)"""
+    hits = []
+    for nm, lo, hi, ob in AABB:
+        t0, t1 = 0.02, 0.97
+        for i in range(3):
+            d = b[i] - a[i]
+            if abs(d) < 1e-9:
+                if a[i] < lo[i] or a[i] > hi[i]: t0 = 2; break
+                continue
+            u0, u1 = (lo[i] - a[i]) / d, (hi[i] - a[i]) / d
+            if u0 > u1: u0, u1 = u1, u0
+            t0, t1 = max(t0, u0), min(t1, u1)
+            if t0 > t1: break
+        if t0 <= t1: hits.append(nm)
+    return sorted(set(hits))
+
 def proj_report(f):
     out = []
     for ch in CHARS:
@@ -400,6 +459,11 @@ def proj_report(f):
             out.append("%s eyes%s top%s feet%s" % (ch["name"], proj_pt(fk(ch, (0, 4 * P, 4.6 * P))), proj_pt(fk(ch, (0, 0, 8.6 * P))), proj_pt(ch["loc"])))
     for nm, p in PROJ_EXTRA.items(): out.append("%s%s" % (nm, proj_pt(p)))
     print("PROJ %d %s focus=%.2f" % (f, " | ".join(out), CAMSTATE.get("focus", 0)), flush=True)
+    occ = []
+    for ch in CHARS:
+        if ch.get("on"): occ.append("%s-eyes:%s" % (ch["name"], ",".join(seg_hits(CAMSTATE["c"], fk(ch, (0, 4.5 * P, 4.6 * P)))) or "clear"))
+    for nm, p in PROJ_EXTRA.items(): occ.append("%s:%s" % (nm, ",".join(seg_hits(CAMSTATE["c"], p)) or "clear"))
+    print("OCC  %d %s" % (f, " | ".join(occ)), flush=True)
 
 # ---------------- render loop ----------------
 FR = os.environ.get("FRAMES", "")
@@ -407,17 +471,26 @@ frames = [int(v) for v in FR.split(",") if v.strip()] if FR else list(range(int(
 os.makedirs(OUT, exist_ok=True)
 DYN = [o for o in bpy.data.objects if o.get("dyn")] if not os.environ.get("NORENDER") else []
 print("DYN objects", len(DYN), "total", len(bpy.data.objects), flush=True)
-for f in frames:
-    t0 = time.time()
-    sc.frame_set(f)
+BENCH = [p for p in os.environ.get("BENCH", "").split(",") if p]
+for fi, f in enumerate(frames):
     if os.environ.get("NORENDER"):
-        apply(f)
+        sc.frame_set(f); apply(f)
         if os.environ.get("PROJ"): proj_report(f)
         continue
-    bake_motion(f)
-    sc.frame_set(f)
-    pth = os.path.join(OUT, "%04d.png" % f)
-    sc.render.filepath = pth
-    bpy.ops.render.render(write_still=True)
-    post(pth, f)
-    print("FRAME %d SHOT %d RENDER_SECONDS %.1f" % (f, shot_of(f)[0] + 1, time.time() - t0), flush=True)
+    profs = BENCH or [PROFILE]
+    if BENCH and fi % 2: profs = profs[::-1]      # alternate the order so no profile always gets the cold first render
+    for pr in profs:
+        t0 = time.time()
+        set_profile(pr)
+        sc.frame_set(f)
+        bake_motion(f)
+        sc.frame_set(f)
+        t1 = time.time()
+        pth = os.path.join(OUT, ("%04d_%s.png" % (f, pr)) if BENCH else ("%04d.png" % f))
+        sc.render.filepath = pth
+        bpy.ops.render.render(write_still=True)
+        t2 = time.time()
+        post(pth, f)
+        t3 = time.time()
+        print("FRAME %d SHOT %d PROFILE %s MB %d RENDER_SECONDS %.1f (setup %.1f render %.1f post %.1f)" % (
+            f, shot_of(f)[0] + 1, pr, int(sc.render.use_motion_blur), t3 - t0, t1 - t0, t2 - t1, t3 - t2), flush=True)

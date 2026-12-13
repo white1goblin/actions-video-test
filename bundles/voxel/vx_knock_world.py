@@ -68,7 +68,7 @@ box("ndknob", (0.08, 0.3, 0.08), (0.86, 0, 1.0), M["gold"], NEWDOOR)
 BOARDS = [box("board", (1.15, 0.1, 0.22), HIDE, M["oak"]) for _ in range(6)]
 
 # =============== interior props ===============
-box("table", (1.0, 1.0, 0.12), (-1.8, 1.3, 0.94), M["oak"]); box("tleg", (0.16, 0.16, 0.9), (-1.8, 1.3, 0.45), M["spruce"])
+TABLE = [box("table", (1.0, 1.0, 0.12), (-1.8, 1.3, 0.94), M["oak"]), box("tleg", (0.16, 0.16, 0.9), (-1.8, 1.3, 0.45), M["spruce"])]
 box("chest", (0.9, 0.8, 0.8), (1.9, 1.4, 0.4), M["spruce"]); box("chestl", (0.92, 0.82, 0.08), (1.9, 1.4, 0.72), M["log"])
 box("chestk", (0.14, 0.05, 0.16), (1.9, 0.98, 0.6), M["iron"])
 box("shelf", (0.3, 1.6, 0.08), (-2.35, -0.3, 2.3), M["spruce"])
@@ -78,6 +78,7 @@ for k, c in enumerate(((0.2, 0.5, 0.8), (0.8, 0.3, 0.2), (0.3, 0.7, 0.3))):
 def pan(name, parent=None):
     e = empty(name, HIDE, parent=parent)
     box(name + "_disc", (0.46, 0.46, 0.05), (0, 0, 0), M["iron"], e)
+    box(name + "_face", (0.36, 0.36, 0.01), (0, 0, -0.03), M["steel"], e)        # bright pan bottom so the face reads
     for (w, d, dx, dy) in ((0.5, 0.05, 0, 0.24), (0.5, 0.05, 0, -0.24), (0.05, 0.5, 0.24, 0), (0.05, 0.5, -0.24, 0)):
         box(name + "_rim", (w, d, 0.1), (dx, dy, 0.03), M["iron"], e)
     box(name + "_handle", (0.08, 0.45, 0.06), (0, -0.46, 0.02), M["spruce"], e)
@@ -99,8 +100,10 @@ noshadow(LPANES)
 box("lplank", (0.14, 0.05, 1.7), (LAN[0] + 0.62, LAN[1] - 0.3, 0.88), M["oak"], rot=(R(-8), R(14), 0))
 box("lrod", (0.08, 0.08, 0.62), (LAN[0], LAN[1], 1.2), M["gold"])
 box("lcup", (0.3, 0.3, 0.06), (LAN[0], LAN[1], 1.52), M["gold"])
-for dx, dy in ((0.13, 0), (-0.13, 0), (0, 0.13), (0, -0.13)):
-    box("lprong", (0.05, 0.05, 0.26), (LAN[0] + dx, LAN[1] + dy, 1.66), M["gold"], rot=(R(-20 * dy / 0.13), R(20 * dx / 0.13), 0))
+LRING = box("lringglow", (0.2, 0.2, 0.012), (LAN[0], LAN[1], 1.556), M["sockglow"])     # faint cool glow in the empty socket
+LRING.visible_shadow = False
+for dx, dy in ((0.12, 0), (-0.12, 0), (0, 0.12), (0, -0.12)):     # short, nearly upright prongs (r1-r3 long splayed ones read as a claw)
+    box("lprong", (0.05, 0.05, 0.15), (LAN[0] + dx, LAN[1] + dy, 1.61), M["gold"], rot=(R(-10 * dy / 0.12), R(10 * dx / 0.12), 0))
 SOCKET = (LAN[0], LAN[1], 1.7)
 LAN_L = light("lanL", "POINT", (LAN[0], LAN[1], 1.7), 0, (0.8, 0.95, 1.0), 0.15)
 
@@ -211,8 +214,8 @@ for i in range(70):
     a = srng.uniform(0, 2 * math.pi); s = srng.uniform(0.16, 0.42) * (1.0 - 0.3 * h / 2.1)
     o = box("shc", (s, s, s), (0, 0, 0), M["smoke"] if srng.random() < 0.7 else M["smoke2"], SH)
     SH_CUBES.append({"o": o, "a": a, "r": rad, "h": h, "w": srng.uniform(0.6, 1.6), "ph": srng.uniform(0, 6.3)})
-SH_EYES = [box("sheye", (0.13, 0.04, 0.06), (sx * 0.14, 0.52, 1.55), M["sheye"], SH) for sx in (1, -1)]
-SH_EYEL = light("sheyeL", "POINT", (0, 0.7, 1.55), 0, (1.0, 0.8, 0.45), 0.05); SH_EYEL.parent = SH
+SH_EYES = [box("sheye", (0.17, 0.05, 0.085), (sx * 0.15, 0.56, 1.55), M["sheye"], SH) for sx in (1, -1)]
+SH_EYEL = light("sheyeL", "POINT", (0, 0.75, 1.55), 0, (1.0, 0.7, 0.3), 0.05); SH_EYEL.parent = SH
 noshadow(SH_EYES)
 dyn(SH)
 STREAM = [box("stream", (0.12, 0.12, 0.12), HIDE, M["flame"]) for _ in range(16)]
@@ -220,7 +223,12 @@ noshadow(STREAM); [dyn(o) for o in STREAM]
 
 # =============== particles ===============
 MOTES = [box("mote", (0.035, 0.035, 0.035), HIDE, M["mote"]) for _ in range(60)]
-STARS = [box("star", (0.07, 0.03, 0.07), HIDE, M["star"]) for _ in range(6)]
+STARS = []
+for _ in range(6):        # 4-point cartoon star: two crossed bars
+    st = box("star", (0.16, 0.03, 0.05), HIDE, M["star"]); box("starb", (0.05, 0.03, 0.16), (0, 0, 0), M["star"], st); STARS.append(st)
+# wall-hole dressing for the frying-pan gag: crack lines + jagged chunks round the broken block (hidden until used)
+CRACKS = [box("crack", (0.012, 0.03, 0.03), HIDE, M["black"]) for _ in range(10)]
+CHUNKS = [box("chunk", (0.22, 0.22, 0.22), HIDE, M["oak"]) for _ in range(6)]
 DEBRIS = [box("debris", (0.18, 0.18, 0.18), HIDE, M["oak"]) for _ in range(30)]
 SHARDS = [box("shard", (0.2, 0.2, 0.2), HIDE, M["smoke"]) for _ in range(40)]
 noshadow(MOTES + STARS)
@@ -234,11 +242,21 @@ fm = bpy.data.materials.new("fogm"); fm.use_nodes = True
 _N = fm.node_tree.nodes; _L = fm.node_tree.links
 for n in list(_N): _N.remove(n)
 FOGV = _N.new("ShaderNodeVolumePrincipled"); FOGV.inputs["Density"].default_value = 0.02; FOGV.inputs["Anisotropy"].default_value = 0.45
-_o = _N.new("ShaderNodeOutputMaterial"); _L.new(FOGV.outputs["Volume"], _o.inputs["Volume"])
+FOGOUT = _N.new("ShaderNodeOutputMaterial"); _L.new(FOGV.outputs["Volume"], FOGOUT.inputs["Volume"])
+# homogeneous twin (same optics: scatter = col*d, absorption = (1-col)*d); Principled Volume requests the "density" attribute,
+# which makes Cycles ray-march it; this pair has no spatial dependency, so Cycles samples it analytically
+FOGS = _N.new("ShaderNodeVolumeScatter"); FOGA = _N.new("ShaderNodeVolumeAbsorption"); FOGADD = _N.new("ShaderNodeAddShader")
+_L.new(FOGS.outputs["Volume"], FOGADD.inputs[0]); _L.new(FOGA.outputs["Volume"], FOGADD.inputs[1])
 FOG.data.materials[0] = fm
 FOG.visible_shadow = False
+def fog_nodes(homog=True):
+    for l in list(FOGOUT.inputs["Volume"].links): _L.remove(l)
+    _L.new((FOGADD.outputs["Shader"] if homog else FOGV.outputs["Volume"]), FOGOUT.inputs["Volume"])
 def fog(col, dens, aniso=0.45):
     FOGV.inputs["Color"].default_value = (*col, 1); FOGV.inputs["Density"].default_value = dens; FOGV.inputs["Anisotropy"].default_value = aniso
+    FOGS.inputs["Color"].default_value = (*col, 1); FOGS.inputs["Density"].default_value = dens; FOGS.inputs["Anisotropy"].default_value = aniso
+    FOGA.inputs["Color"].default_value = (*col, 1); FOGA.inputs["Density"].default_value = dens
+    FOG.hide_render = dens <= 0.0
 
 # =============== sky + sun/moon ===============
 sun = light("sun", "SUN", (0, 0, 30), 3.0, (1.0, 0.6, 0.3)); sun.data.angle = R(1.5)
