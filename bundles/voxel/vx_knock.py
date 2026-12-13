@@ -8,6 +8,7 @@
 #   fast2 = fast + emissive materials not sampled as lights (emission_sampling NONE: tiny emitters such as eye glints, motes, gold trim,
 #           flames, all already backed by a real light), max bounces 3, transparent bounces 8
 #   lite  = fast2 + fake fog: the volume box is removed and fog is composited from the mist pass (1 - exp(-density * distance)), no light shafts
+#   auto  = production pick: fast2, real volume fog only on shots in FOG_VOL_SHOTS (light shafts / glow / silhouettes in fog), blurred mist fog elsewhere
 # Files: vx_knock.py (core: textures, materials, MILA/GROAN rigs with 3D faces, SHADOW, render loop, motion-blur bake, DOF, post grade)
 #        vx_knock_world.py (Mila's house + interior + unfinished lantern, forest, cave, torches, crystal, fog, sky, camera)
 #        vx_knock_shots.py (66-shot timeline, per-frame direction, colour per act)
@@ -22,7 +23,7 @@ argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
 OUT = argv[0] if argv else "/tmp/knock"
 SAMP = int(os.environ.get("SAMP", "16"))
 RX = int(os.environ.get("RX", "1280")); RY = int(os.environ.get("RY", "720"))
-PROFILE = os.environ.get("PROFILE", "fast")
+PROFILE = os.environ.get("PROFILE", "auto")
 MBLUR_ENV = os.environ.get("MBLUR", "")
 FPS = 24; NFRAMES = 5040
 
@@ -362,19 +363,22 @@ def mist_setup():
     m3 = N.new("CompositorNodeMath"); m3.operation = "SUBTRACT"; m3.inputs[0].default_value = 1.0; m3.use_clamp = True
     mix = N.new("CompositorNodeMixRGB"); mix.blend_type = "MIX"; mix.name = "MMIX"
     L.new(rl.outputs["Mist"], m1.inputs[0]); L.new(m1.outputs[0], m2.inputs[0]); L.new(m2.outputs[0], m3.inputs[1])
-    L.new(m3.outputs[0], mix.inputs[0]); L.new(rl.outputs["Image"], mix.inputs[1]); L.new(mix.outputs[0], comp.inputs["Image"])
+    bl = N.new("CompositorNodeBlur"); bl.filter_type = "GAUSS"; bl.size_x = 3; bl.size_y = 3     # the raw mist pass is grainy through glass/DOF
+    L.new(m3.outputs[0], bl.inputs[0]); L.new(bl.outputs[0], mix.inputs[0])
+    L.new(rl.outputs["Image"], mix.inputs[1]); L.new(mix.outputs[0], comp.inputs["Image"])
     return nt
 MIST_NT = None
-def mist_apply():
+def mist_apply(f):
     global MIST_NT
-    if not MIST["on"]:
+    on = MIST["on"] and not (PROF == "auto" and (shot_of(f)[0] + 1) in FOG_VOL_SHOTS)
+    if not on:
         FOG.hide_render = FOG.hide_render
         sc.use_nodes = False; return
     if MIST_NT is None: MIST_NT = mist_setup()
     sc.use_nodes = True
     col = FOGS.inputs["Color"].default_value; d = FOGS.inputs["Density"].default_value
     hz = SKY.color_ramp.elements[1].color; st = BG.inputs["Strength"].default_value
-    lum = (0.2126 * hz[0] + 0.7152 * hz[1] + 0.0722 * hz[2]) * st * 0.9 + 0.02 * sun.data.energy * math.sin(max(0.05, math.radians(90) - sun.rotation_euler[0]))
+    lum = (0.2126 * hz[0] + 0.7152 * hz[1] + 0.0722 * hz[2]) * st * 0.7 + 0.02 * sun.data.energy * math.sin(max(0.05, math.radians(90) - sun.rotation_euler[0]))
     MIST_NT.nodes["MDENS"].inputs[1].default_value = -d * 80.0 * MIST.get("k", 1.0)
     MIST_NT.nodes["MMIX"].inputs[2].default_value = (col[0] * lum, col[1] * lum, col[2] * lum, 1)
     FOG.hide_render = True
@@ -386,13 +390,13 @@ def set_profile(name):
     PROF = name
     sc.cycles.samples = 16 if name in ("old", "fog") else min(SAMP, 12)
     fog_nodes(homog=(name != "old"))
-    lean = name in ("fast2", "lite")
+    lean = name in ("fast2", "lite", "auto")
     for m in bpy.data.materials:
         try: m.cycles.emission_sampling = "NONE" if lean else "AUTO"
         except Exception: pass
     sc.cycles.max_bounces = 3 if lean else int(os.environ.get("BOUNCES", "4"))
     sc.cycles.transparent_max_bounces = 8 if lean else 16
-    MIST["on"] = name == "lite"
+    MIST["on"] = name in ("lite", "auto")
     try: sc.cycles.denoising_quality = "HIGH" if name in ("old", "fog") else "BALANCED"
     except Exception: pass
 
@@ -413,12 +417,12 @@ def bake_motion(f):
         try: o.animation_data_clear()
         except Exception: pass
     mb = mblur_on(f); sc.render.use_motion_blur = mb
-    if not mb: apply(f); cull_torches(); mist_apply(); return
+    if not mb: apply(f); cull_torches(); mist_apply(f); return
     for sub in (f - 0.25, f + 0.25, f):
         apply(sub)
         for o in DYN:
             o.keyframe_insert("location", frame=sub); o.keyframe_insert("rotation_euler", frame=sub); o.keyframe_insert("scale", frame=sub)
-    cull_torches(); mist_apply()
+    cull_torches(); mist_apply(f)
 
 # ---------------- post pass (numpy on the saved PNG): grade, vignette, peephole lens, flash ----------------
 import numpy as np

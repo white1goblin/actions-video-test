@@ -33,6 +33,8 @@ def angblend(a, b, t):
     d = (b - a + 180) % 360 - 180; return a + d * t
 # shots whose action is fast enough to need motion blur (speed profile "fast" keys sub-frames only for these)
 MB_SHOTS = {23, 60}
+# shots whose look depends on real volumetric fog (sun shafts, glow halos, silhouettes against lit fog); the rest get composited mist fog
+FOG_VOL_SHOTS = {6, 32, 34, 60}
 
 # ---------------- rotation maths ----------------
 def _m_euler(rx, ry, rz):
