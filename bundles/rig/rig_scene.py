@@ -258,11 +258,15 @@ def append_rig(tag, skin_name):
     sett = [o for o in new_objs if o.name.startswith("_設定")][0]
     imgs = [im for im in bpy.data.images if im not in before_imgs and im.name.startswith("blenderSteve")]
     px = rig_skins.make_skin(skin_name)
+    # fresh 8-bit sRGB image (the packed rig image loads as a float buffer, which would read our sRGB values as linear
+    # and wash the colours out), then remap every user of the rig's skin (materials + skin-thickening node group) to it
+    sk = bpy.data.images.new("skin_" + tag, 64, 64, alpha=True, float_buffer=False)
+    sk.colorspace_settings.name = "sRGB"
+    sk.pixels.foreach_set(np.ascontiguousarray(px[::-1]).ravel().astype(np.float32))
+    sk.update(); sk.pack()
     for im in imgs:
-        im.name = "skin_" + tag
-        if tuple(im.size) != (64, 64): im.scale(64, 64)
-        im.pixels.foreach_set(np.ascontiguousarray(px[::-1]).ravel().astype(np.float32))
-        im.update(); im.pack()
+        log("rig skin image", im.name, "is_float", im.is_float, "cs", im.colorspace_settings.name, "-> remap to", sk.name)
+        im.user_remap(sk)
     for o in new_objs:
         for s in o.material_slots:
             if s.material and s.material.node_tree:
@@ -279,7 +283,7 @@ def append_rig(tag, skin_name):
     if arm.animation_data: arm.animation_data.action = None
     for pb in arm.pose.bones:
         pb.location = (0, 0, 0); pb.scale = (1, 1, 1); pb.rotation_quaternion = (1, 0, 0, 0); pb.rotation_euler = (0, 0, 0)
-    log("appended", tag, arm.name, "objs", len(new_objs), "imgs", [i.name for i in imgs], "settings", sett.name)
+    log("appended", tag, arm.name, "objs", len(new_objs), "skin", sk.name, "users", sk.users, "settings", sett.name)
     return {"arm": arm, "set": sett, "objs": new_objs, "col": col, "tag": tag}
 JJ = append_rig("JJ", "jj")
 MK = append_rig("Mikey", "mikey")
@@ -462,6 +466,6 @@ elif SHOT.startswith("walk"):      # Mikey walk cycle, 24 frames, side tracking 
         hx_ = x0 + v * (f - 1) / 24.0
         bpy.context.view_layer.update()
         log("frame", f, "pelvis world", tuple(round(c, 3) for c in (arm.matrix_world @ P(MK, "Pelvis").head)), "expected x", round(hx_, 3))
-        look((hx_ + 2.6, y0 - 4.0, 1.35), (hx_ + 0.25, y0, 1.0), lens=38, fstop=8.0)
+        look((hx_ + 3.0, y0 - 3.7, 1.35), (hx_ + 0.3, y0, 1.0), lens=38, fstop=8.0)
         render("walk_%04d.png" % f)
 log("TOTAL_SECONDS", round(time.time() - T0, 1))
