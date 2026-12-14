@@ -648,16 +648,6 @@ def underwater(tint=(0.42, 0.68, 0.85), haze=(0.03, 0.16, 0.24), hz=0.45):
     ob.visible_shadow = False
     try: ob.visible_diffuse = False; ob.visible_glossy = False
     except Exception: pass
-    # a water "volume" box below the surface for depth haze
-    vm = bpy.data.materials.new("uwvol")
-    try: vm.use_nodes = True
-    except Exception: pass
-    Nv, Lv = vm.node_tree.nodes, vm.node_tree.links
-    for n in list(Nv): Nv.remove(n)
-    pv = Nv.new("ShaderNodeVolumePrincipled"); pv.inputs["Color"].default_value = (0.25, 0.6, 0.75, 1); pv.inputs["Density"].default_value = hz
-    pv.inputs["Absorption Color"].default_value = (0.3, 0.75, 0.85, 1)
-    ov = Nv.new("ShaderNodeOutputMaterial"); Lv.new(pv.outputs["Volume"], ov.inputs["Volume"])
-    vb = boxes("uwvolume", [((PX0 * B, PY0 * B, -3 * B), ((PX1 + 1) * B, (PY1 + 1) * B, WATER_Z - 0.005), vm)], shadow=False)
     return ob
 
 # ---------------- colour per act ----------------

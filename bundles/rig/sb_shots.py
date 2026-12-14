@@ -22,7 +22,7 @@ def _():
     shot_cam((-12.5, -6.75, -0.95), (-12.5, -4.5, -0.95), 50, 2.8)
     cp(JJ, "flail", DEEP[0], DEEP[1], 0, "MK", "scared", mouth="shock", floor=-2.55, pitch=-8)
     bubbles((DEEP[0], DEEP[1] - 0.35, -0.75), 26, 0.35, zr=(0.0, 0.6))
-    underwater(tint=(0.62, 0.62, 0.6), haze=(0.12, 0.09, 0.08))
+    underwater(tint=(0.75, 0.72, 0.62), haze=(0.06, 0.05, 0.03))
 @S(2)
 def _():
     grade("sunset")
@@ -448,7 +448,7 @@ def _():
     cp(JJ, "flail", DEEP[0], DEEP[1], 0, "MK", "scared", mouth="shock", floor=-2.55, pitch=-8)
     t = totem(pips=2, crack=2); place_ob(t, (DEEP[0] + 0.45, DEEP[1] + 0.2, -0.45), 0, 0, 25)
     bubbles((DEEP[0], DEEP[1] - 0.35, -0.75), 26, 0.35, zr=(0.0, 0.6))
-    underwater(tint=(0.62, 0.62, 0.6), haze=(0.12, 0.09, 0.08))
+    underwater(tint=(0.75, 0.72, 0.62), haze=(0.06, 0.05, 0.03))
 @S(55)
 def _():
     grade("sunset")
@@ -457,7 +457,7 @@ def _():
     held_totem(MK, "R", up=0.0, pips=2, crack=2)
     cp(JJ, "flail", -12.9, -3.9, 120, "MK", "scared", mouth="shock", floor=-2.85)
     bubbles((-10.6, -6.0, -1.3), 34, 0.6, zr=(0.0, 0.8))
-    underwater(tint=(0.62, 0.62, 0.6), haze=(0.12, 0.09, 0.08))
+    underwater(tint=(0.75, 0.72, 0.62), haze=(0.06, 0.05, 0.03))
 @S(56)
 def _():
     grade("sunset")
@@ -466,7 +466,7 @@ def _():
     cp(MK, "hold_fwd", -11.95, -4.5, -90, "JJ", "determined", floor=-2.85)
     held_totem(MK, "R", up=0.05, pips=2, crack=2)
     boxes("stems", [cbox((-12.0 + 0.3 * i, -6.3 + 0.1 * i, -1.6), (0.03, 0.03, 2.6), M("3a8a2a")) for i in range(3)])
-    underwater(tint=(0.62, 0.62, 0.6), haze=(0.12, 0.09, 0.08))
+    underwater(tint=(0.75, 0.72, 0.62), haze=(0.06, 0.05, 0.03))
 @S(57)
 def _():
     grade("sunset")
@@ -516,14 +516,15 @@ def _():
 def _():
     grade("sunset")
     z, v = ZB(), VL()
-    shot_cam((-9.9, -10.7, 1.45), (-8.4, -7.8, 1.2), 35, 5.6)
-    c = Vector((-8.4, -7.75, 1.3))
-    cp(JJ, "hold_shard", -8.75, -8.45, 25, "JJ", "determined")
-    cp(MK, "hold_shard", -8.0, -8.45, -25, "MK", "determined")
-    cp(v, "touch", -9.15, -7.35, 110, "ZOM", "blank")
-    cp(z, "touch", -7.65, -7.35, -110, "VIL", "soft")
+    shot_cam((-8.4, -11.3, 1.65), (-8.4, -7.7, 1.25), 35, 5.6)
+    c = Vector((-8.4, -7.75, 1.32))
+    cp(JJ, "hold_shard", -8.85, -7.2, 160, "JJ", "determined")
+    cp(MK, "hold_shard", -7.95, -7.2, -160, "MK", "determined")
+    cp(v, "touch", -9.35, -7.95, 70, "ZOM", "blank")
+    cp(z, "touch", -7.45, -7.95, -70, "VIL", "soft")
     shard_pip(c, 1.6)
-    flash(c + Vector((0, 0, 0.1)), 0.7, (0.95, 0.75, 1.0), 9, 50)
+    flash(c + Vector((0, -0.1, 0.1)), 0.6, (0.95, 0.75, 1.0), 8, 40)
+    uvbox("postfg", (0.3, 0.3, 1.4), (-10.3, -9.9, -0.2), MAT["log"])
 @S(64)
 def _():
     grade("sunset")
