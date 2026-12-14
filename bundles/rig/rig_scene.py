@@ -522,12 +522,12 @@ elif SHOT in ("ma", "mb", "mc", "md", "je", "f"):
         TOT = ["...oooo...", "..oooooo..", "..oeooeo..", "..oooooo..", "...dood...", "w...oo...w",
                "ww.oooo.ww", "wwwoooowww", ".ww.oo.ww.", "...oooo...", "...o..o...", "...d..d..."]
         from rig_face import flat_mat, s2l
-        TM = {("r", "o"): flat_mat("tr_o", s2l("d41c22"), 0.5, 1.2), ("r", "d"): flat_mat("tr_d", s2l("8a0c10"), 0.5, 0.6),
-              ("r", "w"): flat_mat("tr_w", s2l("ff5a40"), 0.5, 1.8), ("g", "o"): flat_mat("tg_o", s2l("3fcf2a"), 0.5, 1.2),
-              ("g", "d"): flat_mat("tg_d", s2l("1f7a16"), 0.5, 0.6), ("g", "w"): flat_mat("tg_w", s2l("8aff60"), 0.5, 1.8),
+        TM = {("r", "o"): flat_mat("tr_o", s2l("d41c22"), 0.5, 0.5), ("r", "d"): flat_mat("tr_d", s2l("8a0c10"), 0.5, 0.2),
+              ("r", "w"): flat_mat("tr_w", s2l("ff5a40"), 0.5, 0.8), ("g", "o"): flat_mat("tg_o", s2l("3fcf2a"), 0.5, 0.5),
+              ("g", "d"): flat_mat("tg_d", s2l("1f7a16"), 0.5, 0.2), ("g", "w"): flat_mat("tg_w", s2l("8aff60"), 0.5, 0.8),
               ("e", "e"): flat_mat("t_eye", s2l("080808"), 0.6)}
         def totem(name, centre, yaw):
-            pz = 0.028; verts, faces, mids, mats = [], [], [], []
+            pz = 0.036; verts, faces, mids, mats = [], [], [], []
             for r_, row in enumerate(TOT):
                 for c_, ch_ in enumerate(row):
                     if ch_ == ".": continue
@@ -547,9 +547,9 @@ elif SHOT in ("ma", "mb", "mc", "md", "je", "f"):
             return ob
         hJ = JJ["arm"].matrix_world @ P(JJ, "L_Arm_Item").head; hM = MK["arm"].matrix_world @ P(MK, "R_Arm_Item").head
         log("hands", tuple(round(c, 3) for c in hJ), tuple(round(c, 3) for c in hM))
-        up = Vector((0, 0, 0.17))
+        up = Vector((0, 0, 0.21))
         tJ = totem("totemJJ", hJ + up, -14); tM = totem("totemMK", hM + up, 14)
-        mid = (tJ.location + tM.location) / 2 + Vector((0, 0.14, 0.04))      # glow just behind the totems so they read in front of it
+        mid = (tJ.location + tM.location) / 2 + Vector((0, 0.32, 0.06))      # glow just behind the totems so they read in front of it
         # flash: radial-alpha emissive billboard + pixel sparkles + coloured point lights
         fm = bpy.data.materials.new("flash")
         try: fm.use_nodes = True
@@ -559,12 +559,12 @@ elif SHOT in ("ma", "mb", "mc", "md", "je", "f"):
         tc_ = Nf.new("ShaderNodeTexCoord"); gr = Nf.new("ShaderNodeTexGradient"); gr.gradient_type = "SPHERICAL"
         Lf.new(tc_.outputs["Object"], gr.inputs["Vector"])
         pw = Nf.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 2.2; Lf.new(gr.outputs["Fac"], pw.inputs[0])
-        em = Nf.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (1.0, 0.95, 0.7, 1); em.inputs["Strength"].default_value = 9.0
+        em = Nf.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (1.0, 0.95, 0.7, 1); em.inputs["Strength"].default_value = 5.0
         tr = Nf.new("ShaderNodeBsdfTransparent"); mx_ = Nf.new("ShaderNodeMixShader")
         Lf.new(pw.outputs["Value"], mx_.inputs["Fac"]); Lf.new(tr.outputs["BSDF"], mx_.inputs[1]); Lf.new(em.outputs["Emission"], mx_.inputs[2])
         out_ = Nf.new("ShaderNodeOutputMaterial"); Lf.new(mx_.outputs["Shader"], out_.inputs["Surface"])
         bpy.ops.mesh.primitive_plane_add(size=2, location=mid)
-        fl = bpy.context.active_object; fl.name = "flash"; fl.scale = (0.36, 0.36, 0.36); fl.rotation_euler = (math.radians(90), 0, 0)
+        fl = bpy.context.active_object; fl.name = "flash"; fl.scale = (0.30, 0.30, 0.30); fl.rotation_euler = (math.radians(90), 0, 0)
         fl.data.materials.append(fm); fl.visible_shadow = False
         try: fl.visible_diffuse = False; fl.visible_glossy = False
         except Exception: pass
@@ -576,7 +576,7 @@ elif SHOT in ("ma", "mb", "mc", "md", "je", "f"):
             bpy.ops.mesh.primitive_cube_add(size=rs.choice([0.025, 0.035, 0.045]), location=pos)
             c_ = bpy.context.active_object; c_.name = "spark%d" % i; c_.data.materials.append(spm[i % 3]); c_.visible_shadow = False
             c_.rotation_euler = (0, rs.uniform(0, 1.5), 0)
-        for nm, pos, colr, en in (("glow_w", mid, (1.0, 0.92, 0.7), 60), ("glow_r", tJ.location + Vector((0, -0.1, 0)), (1.0, 0.2, 0.15), 25),
+        for nm, pos, colr, en in (("glow_w", mid, (1.0, 0.92, 0.7), 35), ("glow_r", tJ.location + Vector((0, -0.1, 0)), (1.0, 0.2, 0.15), 25),
                                   ("glow_g", tM.location + Vector((0, -0.1, 0)), (0.25, 1.0, 0.2), 25)):
             L_ = bpy.data.objects.new(nm, bpy.data.lights.new(nm, "POINT")); sc.collection.objects.link(L_)
             L_.data.energy = en; L_.data.color = colr; L_.data.shadow_soft_size = 0.05; L_.location = pos

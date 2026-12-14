@@ -70,7 +70,7 @@ def jj_paint(part, face, x, y, w, h, rr):
                 if y == 5: return p["black"]
                 return red()
             if x in (1, 6): return red() if y < 11 else p["red2"]
-            if y == 0 and x in (3, 4): return p["skin2"]                   # neck (was a yellowish pixel)
+            if y == 0 and x in (3, 4): return p["white2"]                  # (official neck pixel read as a yellow blot: shirt instead)
             return pick(rr, [p["white"], p["white2"]], [7, 1]) if y < 11 else p["white3"]
         if face == "back":
             if y < 4 and 1 <= x <= 6: return p["red2"] if y == 3 else red()      # hanging hood fold
