@@ -61,7 +61,7 @@ def _():
     bow(JJ, side="L")
     uvbox("target", (B, B, B), (ISLAND_C[0] - 0.9, ISLAND_C[1], 0), MAT["target"], math.radians(90))
     e = eye_c(JJ)
-    aim(orbit(e, 240, -3, 2.9), e, 35, 0.42, 0.66, 5.6)
+    aim(orbit(e, 203, 5, 2.9), e, 35, 0.55, 0.66, 5.6)
 @S(7)
 def _():
     grade("day")
@@ -76,7 +76,7 @@ def _():
     v = VL()
     cam_p = (-16.2, -6.4, 1.3)
     cp(MK, "float_back", -15.4, -1.3, 150, "MK", "neutral", floor=WATER_Z - 0.28, pitch=-90, turn=30)
-    cp(v, "arms_fwd", -12.5, 0.4, fac((-12.5, 0.4), cam_p[:2]) + 40, "ZOM", "blank", mouth="groan")
+    cp(v, "arms_fwd", -12.5, 0.4, fac((-12.5, 0.4), cam_p[:2]) + 12, "ZOM", "blank", mouth="groan")
     root, col = FACE["VL"]["root"], v["col"]
     for nm, x0, x1 in (("vleyeR_x", 0.8, 3.0), ("vleyeL_x", 5.0, 7.2)):      # bigger flat black zombie eyes, readable at WS
         slab(nm, x0, x1, -5.3, -3.5, -0.15, -0.03, M("050505"), root, col)
@@ -198,9 +198,10 @@ def _():
     grade("day")
     cp(JJ, "bow_low", JJ_DOCK[0], JJ_DOCK[1], -55, "MK", "blank", nod=14)
     bow(JJ, arrow=False)
-    arrow((JJ_DOCK[0] + 0.1, JJ_DOCK[1] - 0.5, 0.02), 25, 0)
-    aim((-8.9, -14.2, 1.0), eye_c(JJ), 50, 0.5, 0.74, 5.6)
-    PROJ.append(("arrow", (JJ_DOCK[0] + 0.1, JJ_DOCK[1] - 0.5, 0.02)))
+    ap = (JJ_DOCK[0] + 0.05, JJ_DOCK[1] - 0.55, 0.03)
+    a_ = arrow(ap, 8, 0); a_.scale = (1.5, 1.5, 1.5)
+    aim((-8.9, -14.2, 1.45), eye_c(JJ), 50, 0.5, 0.74, 5.6)
+    PROJ.append(("arrow", ap))
 @S(24)
 def _():
     grade("day")
@@ -262,12 +263,15 @@ def _():
 @S(32)
 def _():
     grade("day")
-    cp(MK, "rest_neck", -9.45, -8.25, -90, "JJ", "sad", floor=-0.42)
+    mp = (-8.6, -8.5)
+    cp(MK, "rest_neck", mp[0], mp[1], 0, "JJ", "sad", floor=-0.42, turn=-15)
     legs(MK, 90, 90, 1.4, 1.4); settle(MK, -0.42)
-    cp(JJ, "lie", -9.1, -7.25, -90, "MK", "closed", floor=0.0, pitch=-90)
+    cp(JJ, "lie", -9.1, -7.3, -90, "MK", "closed", floor=0.0, pitch=-90)
     hourglass(POST_TOP, level=0.55)
     t = totem(pips=2, crack=1); place_ob(t, (-9.55, -6.98, 0.2), -110)
-    aim((-9.2, -12.2, 0.9), head_c(MK), 35, 0.48, 0.6, 8)
+    h = head_c(MK)
+    aim(orbit(h, -55, 20, 4.4), h, 35, 0.52, 0.6, 8)
+    PROJ.append(("JJ_chest", bone_w(JJ, "Chest")))
 @S(33)
 def _():
     grade("day")
@@ -398,10 +402,11 @@ def _():
     legs(JJ, 90, 90, 1.5, 1.5); settle(JJ, 0.0)
     bow(JJ)
     cp(MK, "touch", -18.3, 23.6, 35, "JJ", "happy")
-    h = head_c(JJ); hm = hand(MK, "R")
-    fl = Vector(((hm.x + h.x) / 2 - 0.1, h.y - 0.25, h.z - 0.05))
-    f_ = lily_flower(fl, 1.9); f_.rotation_euler = (math.radians(-55), 0, math.radians(-15))
-    aim((-16.75, 20.0, 1.6), (h + eye_c(MK)) / 2, 50, 0.5, 0.62, 4)
+    h = head_c(JJ)
+    fl = Vector((h.x + 0.36, h.y - 0.02, h.z + 0.02))
+    f_ = lily_flower(fl, 1.5); f_.rotation_euler = (math.radians(-65), 0, math.radians(10))
+    light(fl + Vector((0.1, -0.8, 0.4)), 12, (1.0, 0.9, 0.9), 0.2, "flower_fill")
+    aim((-16.75, 20.0, 1.6), (h + eye_c(MK)) / 2, 50, 0.48, 0.62, 4)
     PROJ.append(("flower", fl))
 @S(48)
 def _():
@@ -430,8 +435,10 @@ def _():
     cp(z, "hold_fwd", -13.7, -7.3, 90, "VIL", "scared")
     cp(MK, "reach_back", -12.65, -7.3, -90, "JJ", "scared", pitch=-10)
     t = held_totem(z, "R", up=0.05, pips=2, crack=2)
-    purple_glow(t.location, 0.9, 80, energy=220, size=0.05, halo=0.75)
-    light(t.location + Vector((0, -0.6, 0.3)), 60, (0.65, 0.25, 1.0), 0.3, "pglow_face")
+    tc = t.matrix_world.translation.copy()           # the totem is parented to the hand bone: use its world position
+    purple_glow(tc, 0.8, 70, energy=160, size=0.045, halo=0.7)
+    light(tc + Vector((0, -0.6, 0.3)), 50, (0.65, 0.25, 1.0), 0.3, "pglow_face")
+    PROJ.append(("totem", tc))
     reeds(-12.4, -10.0, 9, 64, 1.0)
 @S(51)
 def _():
@@ -440,7 +447,7 @@ def _():
     bow(JJ)
     hourglass(POST_TOP, level=0.15)
     e = eye_c(JJ)
-    aim(orbit(e, 250, -2, 3.5), e, 50, 0.45, 0.66, 4)
+    aim(orbit(e, 200, 4, 3.5), e, 50, 0.55, 0.66, 4)
 @S(52)
 def _():
     grade("sunset")
@@ -480,8 +487,8 @@ def _():
 @S(56)
 def _():
     grade("sunset")
-    cp(JJ, "touch", -16.3, -3.6, 90, "MK", "determined", floor=-2.85)
-    cp(MK, "hold_fwd", -15.3, -3.6, -90, "JJ", "determined", floor=-2.85)
+    cp(JJ, "touch", -16.25, -3.6, 55, "MK", "determined", floor=-2.85)        # both cheated ~35 deg toward camera so faces read
+    cp(MK, "hold_fwd", -15.35, -3.6, -55, "JJ", "determined", floor=-2.85)
     held_totem(MK, "R", up=0.05, pips=2, crack=2)
     boxes("stems", [cbox((x, -5.0, -1.6), (0.03, 0.03, 2.6), M("3a8a2a")) for x in (-17.6, -17.3, -14.2)])
     m = (eye_c(JJ) + eye_c(MK)) / 2
@@ -512,10 +519,9 @@ def _():
 def _():
     grade("sunset")
     shot_cam((-13.35, -3.5, 0.1), (-14.2, -4.35, -0.04), 85, 4, focus=1.21)
-    sp = (-14.2, -4.35, WATER_Z - 0.06)
-    shard_pip(sp, 1.6, tilt=-8)
-    light(cam.location + Vector((0, 0, 0.25)), 6, (1.0, 0.8, 0.6), 0.3, "shard_fill")
-    aim(cam.location.copy(), (sp[0], sp[1], sp[2] + 0.1), 85, 0.5, 0.45, 4, focus=1.21)
+    sp = (-14.2, -4.35, WATER_Z - 0.05)
+    shard_pip(sp, 1.05, tilt=-6)
+    PROJ.append(("shard", sp))
 @S(61)
 def _():
     grade("sunset")

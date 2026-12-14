@@ -589,6 +589,8 @@ def shard_pip(loc, s=1.0, pip=True, crumb=False, yaw=None, tilt=0.0):
         L_ = bpy.data.objects.new("pip_glow", bpy.data.lights.new("pip_glow", "POINT")); sc.collection.objects.link(L_)
         L_.data.energy = 2.5; L_.data.color = (1.0, 0.7, 0.2); L_.data.shadow_soft_size = 0.02
         L_.location = ob.matrix_world @ Vector((0, -0.12 / max(s, 1e-3), 1.5 * 0.032))
+        try: L_.visible_glossy = False          # no hot specular dot on the water right under the shard
+        except Exception: pass
     return ob
 def light(loc, energy=20, color=(1, 1, 1), soft=0.1, name="pt"):
     L_ = bpy.data.objects.new(name, bpy.data.lights.new(name, "POINT")); sc.collection.objects.link(L_)
