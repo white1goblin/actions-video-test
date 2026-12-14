@@ -436,6 +436,7 @@ def mind(ch, who, mood="neutral", mouth=None, look=(0, 0)):
 # ---------------- props ----------------
 TOT = ["...oooo...", "..oooooo..", "..oeooeo..", "..oooooo..", "...dood...", "w...oo...w",
        "ww.oooo.ww", "wwwoooowww", ".ww.oo.ww.", "...oooo...", "...o..o...", "...d..d..."]
+PIP_HEX, PIP_EMIT = "ffb000", 1.6      # warm yellow pips (view transform is Standard: stronger emission clips to white)
 def totem(name="totem", pips=3, crack=0, glow=False, pz=0.032, flicker=False):
     """our own 10x12 voxel totem: left half red (JJ), right half green (Mikey), 3 pips (lit = swaps left), optional crack"""
     TM = {("r", "o"): M("d41c22", 0.4), ("r", "d"): M("8a0c10", 0.15), ("r", "w"): M("ff5a40", 0.6), ("g", "o"): M("3fcf2a", 0.4),
@@ -447,7 +448,7 @@ def totem(name="totem", pips=3, crack=0, glow=False, pz=0.032, flicker=False):
             key = ("e", "e") if ch_ == "e" else ("r" if c_ < 5 else "g", ch_)
             x0, z0 = (c_ - 5) * pz, (5.5 - r_) * pz - pz
             items.append(((x0, -0.5 * pz, z0), (x0 + pz, 0.5 * pz, z0 + pz), TM[key]))
-    lit = M("fff2a0", 12.0 if not flicker else 5.0); dead = M("3a3a3a")
+    lit = M(PIP_HEX, PIP_EMIT if not flicker else PIP_EMIT * 0.6); dead = M("3a3a3a")
     for i, px_ in enumerate((-1.25, 0.0, 1.25)):
         items.append(cbox((px_ * pz, -0.62 * pz, -2.0 * pz), (0.75 * pz, 0.3 * pz, 0.75 * pz), lit if i < pips else dead))
     if crack:
@@ -562,16 +563,32 @@ def shards(centre, n=24, rad=0.8, seed=3, glow_one=None, zr=None):
         it.append(cbox((centre[0] + math.cos(a) * r, centre[1] + math.sin(a) * r, centre[2] + z), (s, s * 0.6, s), M(rs.choice(["d41c22", "3fcf2a", "ff5a40", "8aff60"]), 1.5)))
     ob = boxes("shards", it, shadow=False)
     return ob
-def shard_pip(loc, s=1.0, pip=True, crumb=False):
-    if crumb: it = [cbox((0, 0, 0.012), (0.03, 0.03, 0.024), M("d41c22", 0.6)), cbox((0.025, 0.004, 0.01), (0.022, 0.022, 0.02), M("3fcf2a", 0.6))]
+SHARD = ["..o...o.", ".oo..ooo", "oooooooo", ".ooooooo", "..oooooo", "...oo.o."]   # broken piece of the totem's lower body, 8 x 6 px
+def shard_pip(loc, s=1.0, pip=True, crumb=False, yaw=None, tilt=0.0):
+    """one broken totem shard: a jagged flat piece, left half red, right half green, a dark crack edge, one warm yellow pip on its -Y face"""
+    if crumb:
+        it = [cbox((0, 0, 0.012), (0.03, 0.03, 0.024), M("d41c22", 0.6)), cbox((0.025, 0.004, 0.01), (0.022, 0.022, 0.02), M("3fcf2a", 0.6))]
     else:
-        it = [cbox((-0.03, 0, 0.03), (0.06, 0.035, 0.07), M("d41c22", 0.5)), cbox((0.03, 0, 0.025), (0.06, 0.035, 0.06), M("3fcf2a", 0.5)),
-              cbox((0.0, 0, 0.07), (0.05, 0.03, 0.03), M("ff5a40", 0.5))]
-        if pip: it.append(cbox((0.0, -0.022, 0.035), (0.024, 0.012, 0.024), M("fff2a0", 14.0)))
+        pz = 0.032; it = []
+        R_, G_, RL, GL = M("d41c22", 0.45), M("3fcf2a", 0.45), M("ff5a40", 0.6), M("8aff60", 0.6)
+        for r_, row in enumerate(SHARD):
+            for c_, ch_ in enumerate(row):
+                if ch_ == ".": continue
+                top = r_ == 0 or SHARD[r_ - 1][c_] == "."           # broken top edge in a lighter shade
+                m_ = (RL if top else R_) if c_ < 4 else (GL if top else G_)
+                x0, z0 = (c_ - 4) * pz, (len(SHARD) - 1 - r_) * pz
+                it.append(((x0, -0.5 * pz, z0), (x0 + pz, 0.5 * pz, z0 + pz), m_))
+        for (cx, cz) in ((0.15, 4.4), (-0.15, 3.6), (0.2, 2.8)):         # the crack line down the middle
+            it.append(cbox((cx * pz, -0.56 * pz, cz * pz), (0.35 * pz, 0.15 * pz, 0.9 * pz), M("050505")))
+        if pip: it.append(cbox((0.0, -0.62 * pz, 1.5 * pz), (0.95 * pz, 0.3 * pz, 0.95 * pz), M(PIP_HEX, PIP_EMIT * 1.3)))
     ob = boxes("shard", it); ob.location = loc; ob.scale = (s, s, s)
+    if not crumb:
+        ob.rotation_euler = Euler((math.radians(tilt), 0, math.radians(face_cam_yaw(loc) if yaw is None else yaw)), "XYZ")
     if pip and not crumb:
+        bpy.context.view_layer.update()
         L_ = bpy.data.objects.new("pip_glow", bpy.data.lights.new("pip_glow", "POINT")); sc.collection.objects.link(L_)
-        L_.data.energy = 3; L_.data.color = (1.0, 0.9, 0.5); L_.data.shadow_soft_size = 0.02; L_.location = Vector(loc) + Vector((0, -0.12, 0.08))
+        L_.data.energy = 2.5; L_.data.color = (1.0, 0.7, 0.2); L_.data.shadow_soft_size = 0.02
+        L_.location = ob.matrix_world @ Vector((0, -0.12 / max(s, 1e-3), 1.5 * 0.032))
     return ob
 def light(loc, energy=20, color=(1, 1, 1), soft=0.1, name="pt"):
     L_ = bpy.data.objects.new(name, bpy.data.lights.new(name, "POINT")); sc.collection.objects.link(L_)
@@ -603,10 +620,11 @@ def flash(mid, size=0.5, color=(1.0, 0.95, 0.75), strength=6, sparks=40, cols=("
     billboard(mid, size, color, strength)
     if sparks: scatter("sparks", mid, sparks, size * 1.6, 0.04, list(cols), seed=seed, zr=(-size, size), emit=10.0)
     light(mid + (cam.location - mid).normalized() * 0.4, lt, ltcol, 0.1, "flash_pt")
-def purple_glow(c, rad=0.6, n=24, seed=4, energy=25):
+def purple_glow(c, rad=0.6, n=24, seed=4, energy=25, size=0.035, halo=0.0):
     c = Vector(c)
-    scatter("pglow", c, n, rad, 0.035, ["b060ff", "d080ff", "fff6c0"], seed=seed, zr=(-rad, rad), emit=9.0)
+    scatter("pglow", c, n, rad, size, ["b060ff", "d080ff", "fff6c0"], seed=seed, zr=(-rad, rad), emit=9.0)
     light(c + Vector((0, 0, 0.1)), energy, (0.7, 0.35, 1.0), 0.2, "pglow_pt")
+    if halo: billboard(c, halo, (0.62, 0.22, 1.0), 3.0, "pglow_halo")
 def bubbles(c, n=20, rad=0.5, seed=6, zr=(0.0, 1.2)):
     return scatter("bubbles", Vector(c), n, rad, 0.05, ["ffffff", "dff4ff"], seed=seed, zr=zr, emit=0.4, alpha=0.6)
 def splash(c, n=60, rad=0.9, h=2.4, seed=7):
@@ -710,6 +728,33 @@ def shot_cam(pos, tgt, lens=35, fstop=None, focus=None, roll=0.0):
         q = cam.rotation_euler.to_quaternion() @ Quaternion((0, 0, 1), math.radians(roll)); cam.rotation_euler = q.to_euler()
     bpy.context.view_layer.update()
 
+from bpy_extras.object_utils import world_to_camera_view as _w2c
+def scr(p):
+    bpy.context.view_layer.update(); return _w2c(sc, cam, Vector(p))
+def orbit(pt, az, el, dist):
+    """camera position at distance dist from pt, azimuth az (deg, math: 0=+X, 90=+Y), elevation el (deg)"""
+    a, e = math.radians(az), math.radians(el)
+    return Vector(pt) + Vector((math.cos(e) * math.cos(a), math.cos(e) * math.sin(a), math.sin(e))) * dist
+def aim(pos, pt, lens=35, sx=0.5, sy=0.62, fstop=None, focus=None):
+    """camera at pos, rotated so world point pt lands at screen fraction (sx, sy) (0,0 = bottom-left)"""
+    pt = Vector(pt); tgt = pt.copy(); d = (pt - Vector(pos)).length
+    for _ in range(8):
+        shot_cam(pos, tgt, lens, fstop, focus or d)
+        v = scr(pt); ex, ey = v.x - sx, v.y - sy
+        if abs(ex) < 0.002 and abs(ey) < 0.002: break
+        m = cam.matrix_world.to_3x3(); w = 2 * v.z * 18 / lens; h = w * RY / RX
+        tgt = tgt + (m @ Vector((1, 0, 0))) * ex * w + (m @ Vector((0, 1, 0))) * ey * h
+    return tgt
+def eye_c(ch): return head_c(ch) + Vector((0, 0, -0.04))
+PROJ = []
+def proj_log():
+    for tag, ch in CH.items():
+        if ch["arm"].location.x > 100: continue
+        h = head_c(ch); v = scr(h); t = scr(h + Vector((0, 0, 0.3))); f = scr(Vector((h.x, h.y, ch["arm"].location.z)))
+        log("PROJ", tag, "head", round(v.x, 3), round(v.y, 3), "headtop_y", round(t.y, 3), "feet_y", round(f.y, 3), "dist", round(v.z, 2))
+    for nm, p in PROJ:
+        v = scr(p); log("PROJ", nm, round(v.x, 3), round(v.y, 3), "dist", round(v.z, 2))
+
 # ---------------- run the shot ----------------
 for ch in (JJ, MK): hide(ch)
 exec(compile(open(os.path.join(HERE, "sb_shots.py")).read(), "sb_shots.py", "exec"), globals())
@@ -718,6 +763,7 @@ bpy.context.view_layer.update()
 for tag, ch in CH.items():
     a = ch["arm"]; log("CHAR", tag, "loc", tuple(round(c, 2) for c in a.location), "mind", ch.get("mind"))
 log("CAM", tuple(round(c, 2) for c in cam.location), "lens", cam.data.lens)
+proj_log()
 log("SETUP_SECONDS", round(time.time() - T0, 1))
 render("sb_%02d.png" % SHOTN)
 log("TOTAL_SECONDS", round(time.time() - T0, 1))
