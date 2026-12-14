@@ -443,7 +443,7 @@ def _():
     cp(MK, "reach_back", -12.65, -7.3, -90, "JJ", "scared", pitch=-10)
     t = held_totem(z, "R", up=0.05, pips=2, crack=2)
     tc = t.matrix_world.translation.copy()           # the totem is parented to the hand bone: use its world position
-    purple_glow(tc, 0.8, 70, energy=160, size=0.045, halo=0.7, emit=2.0, halo_str=1.2)
+    purple_glow(tc, 0.8, 70, energy=60, size=0.045, halo=0.7, emit=1.3, halo_str=0.9, cols=["5a18e0", "7a28ff", "8f3cff"])   # deep violet; lower light so the totem isn't blown out
     light(tc + Vector((0, -0.6, 0.3)), 50, (0.65, 0.25, 1.0), 0.3, "pglow_face")
     PROJ.append(("totem", tc))
     reeds(-12.4, -10.0, 9, 64, 1.0)
