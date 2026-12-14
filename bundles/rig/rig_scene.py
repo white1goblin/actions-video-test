@@ -467,6 +467,7 @@ elif SHOT in ("ma", "mb", "mc", "md", "je", "f"):
             log("FACE", ch["tag"], k, "world", tuple(round(c, 3) for c in oe.matrix_world.translation),
                 "loc", tuple(round(c, 2) for c in oe.location), "scale", tuple(round(c, 2) for c in oe.scale), "rot", tuple(round(c, 2) for c in oe.rotation_euler))
         a = ch["arm"]; hb = P(ch, "head")
+        log("PROPS", ch["tag"], {k: round(a[k], 2) for k in a.keys() if k.startswith("face_")})
         log("HEAD", ch["tag"], "head bone world head", tuple(round(c, 3) for c in a.matrix_world @ hb.head), "tail", tuple(round(c, 3) for c in a.matrix_world @ hb.tail))
         if "R_Eye" in a.pose.bones: log("RIG R_Eye world", tuple(round(c, 3) for c in a.matrix_world @ P(ch, "R_Eye").head))
     def mk_cu(name, facekw, head=(10, -6, 5), lens=85):
@@ -477,7 +478,7 @@ elif SHOT in ("ma", "mb", "mc", "md", "je", "f"):
         fset(MK, **facekw)
         look((-1.45, -2.55, 1.70), (-1.2, 0.8, 1.64), lens=lens, fstop=2.8)
     if SHOT == "ma":      # Mikey happy grin, close-up
-        mk_cu("ma", dict(mouth_open=1.6, mouth_width=4, mouth_smile=0.5, mouth_notch=1, tongue=1, brow_y=0.5, blink=0.3), head=(12, -8, 6))
+        mk_cu("ma", dict(mouth_open=1.7, mouth_width=5, mouth_x=-0.5, mouth_smile=0, mouth_notch=1, tongue=1, brow_y=0.6, blink=0.3), head=(12, -8, 6))
         face_debug(MK); render("ma_mikey_happy.png")
     elif SHOT == "mb":    # Mikey scared: wide eyes, brows up, small open mouth
         mk_cu("mb", dict(eye_size=2, brow_y=0.8, brow_tilt=18, mouth_width=2, mouth_open=1.2, mouth_notch=0, tongue=0, mouth_x=1), head=(-4, 4, -3))
@@ -506,10 +507,10 @@ elif SHOT in ("ma", "mb", "mc", "md", "je", "f"):
     elif SHOT == "f":     # two-shot by the pond, both holding a half-red/half-green totem, glow + flash
         reset(JJ); reset(MK)
         cx, cy = -6.8, -4.75
-        place(JJ, cx - 0.62, cy, 58); place(MK, cx + 0.62, cy, -58)
+        place(JJ, cx - 0.85, cy, 35); place(MK, cx + 0.85, cy, -35)
         # inner arms raised forward holding the totems toward each other
-        rot(JJ, "L_Arm", "Y", -62); rot(JJ, "L_Arm", "X", 14); bend(JJ, "L_Arm_Bottom", -0.55)
-        rot(MK, "R_Arm", "Y", -62); rot(MK, "R_Arm", "X", -14); bend(MK, "R_Arm_Bottom", -0.55)
+        rot(JJ, "L_Arm", "Y", -62); rot(JJ, "L_Arm", "X", 10); bend(JJ, "L_Arm_Bottom", -0.55)
+        rot(MK, "R_Arm", "Y", -62); rot(MK, "R_Arm", "X", -10); bend(MK, "R_Arm_Bottom", -0.55)
         rot(JJ, "R_Arm", "Y", 8); rot(JJ, "R_Arm", "X", -6); rot(MK, "L_Arm", "Y", 8); rot(MK, "L_Arm", "X", 6)
         rot(JJ, "head", "X", 6); rot(JJ, "head", "Z", 6); rot(MK, "head", "X", 6); rot(MK, "head", "Z", -6)
         rot(JJ, "Chest", "Z", -4); rot(MK, "Chest", "Z", 4)
@@ -548,7 +549,7 @@ elif SHOT in ("ma", "mb", "mc", "md", "je", "f"):
         log("hands", tuple(round(c, 3) for c in hJ), tuple(round(c, 3) for c in hM))
         up = Vector((0, 0, 0.17))
         tJ = totem("totemJJ", hJ + up, -14); tM = totem("totemMK", hM + up, 14)
-        mid = (tJ.location + tM.location) / 2 + Vector((0, -0.02, 0.02))
+        mid = (tJ.location + tM.location) / 2 + Vector((0, 0.14, 0.04))      # glow just behind the totems so they read in front of it
         # flash: radial-alpha emissive billboard + pixel sparkles + coloured point lights
         fm = bpy.data.materials.new("flash")
         try: fm.use_nodes = True
@@ -563,7 +564,7 @@ elif SHOT in ("ma", "mb", "mc", "md", "je", "f"):
         Lf.new(pw.outputs["Value"], mx_.inputs["Fac"]); Lf.new(tr.outputs["BSDF"], mx_.inputs[1]); Lf.new(em.outputs["Emission"], mx_.inputs[2])
         out_ = Nf.new("ShaderNodeOutputMaterial"); Lf.new(mx_.outputs["Shader"], out_.inputs["Surface"])
         bpy.ops.mesh.primitive_plane_add(size=2, location=mid)
-        fl = bpy.context.active_object; fl.name = "flash"; fl.scale = (0.42, 0.42, 0.42); fl.rotation_euler = (math.radians(90), 0, 0)
+        fl = bpy.context.active_object; fl.name = "flash"; fl.scale = (0.36, 0.36, 0.36); fl.rotation_euler = (math.radians(90), 0, 0)
         fl.data.materials.append(fm); fl.visible_shadow = False
         try: fl.visible_diffuse = False; fl.visible_glossy = False
         except Exception: pass

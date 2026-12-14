@@ -147,4 +147,11 @@ def set_face(arm, **kw):
         key = k if k.startswith("face_") else "face_" + k
         if key not in arm.keys(): raise KeyError(key)
         arm[key] = float(v)
+    # an ID-property write from Python does not always re-run the drivers that read it: tag the driven pieces and re-evaluate
     arm.update_tag()
+    for o in bpy.data.objects:
+        ad = o.animation_data
+        if ad and ad.drivers and o.parent is not None and o.name.split("_")[-1] == arm.name.split("_")[-1]:
+            for fc in ad.drivers: fc.driver.expression = fc.driver.expression      # touching the expression flags the driver dirty
+            o.update_tag()
+    sc = bpy.context.scene; sc.frame_set(sc.frame_current); bpy.context.view_layer.update()
