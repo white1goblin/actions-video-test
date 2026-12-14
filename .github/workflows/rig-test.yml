@@ -66,8 +66,8 @@ jobs:
           RIG_BLEND: ${{ github.workspace }}/rigsrc/R-G_MC_Rig_v1.0/R-G_Rig_v1.0.blend
         run: |
           mkdir -p out; date
-          if [ "${{ inputs.script }}" = "rig_inspect.py" ]; then
-            ./blender-5.0.1-linux-x64/blender -b "$RIG_BLEND" -P bundles/rig/rig_inspect.py -- $PWD/out 2>&1 | tail -n 400 > out/log.txt || true
+          if [ "${{ inputs.script }}" = "rig_inspect.py" ] || [ "${{ inputs.script }}" = "rig_presets.py" ]; then
+            ./blender-5.0.1-linux-x64/blender -b "$RIG_BLEND" -P bundles/rig/${{ inputs.script }} -- $PWD/out 2>&1 | tail -n 400 > out/log.txt || true
           else
             ./blender-5.0.1-linux-x64/blender -b --factory-startup -P bundles/rig/${{ inputs.script }} -- $PWD/out 2>&1 | grep -vE "^Fra:|Sample [0-9]+/" > out/log.txt || true
           fi
