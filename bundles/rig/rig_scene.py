@@ -54,7 +54,7 @@ def mk(name, fn, seed, w=16, h=16):
 mk("grass", G["tex_grass_top"], 1); mk("dirt", G["tex_dirt"], 2); mk("path", G["tex_path"], 3)
 mk("oak", G["planks_f"](hx("b8945f"), hx("a07e4b"), hx("c6a46a"), hx("7a5f35")), 5)
 mk("log", G["bark_f"](G["OAKBARK"]), 7); mk("logtop", G["logtop"], 18)
-mk("leaves", G["leaves_f"](G["LEAF1"]), 15); mk("leaves2", G["leaves_f"](G["LEAF2"], 0.18), 16)
+mk("leaves", G["leaves_f"](G["LEAF1"], 0.12), 15); mk("leaves2", G["leaves_f"](G["LEAF2"], 0.10), 16)
 mk("grass_side", G["tex_grass_side_f"](G["GS_COLS"]), 17); mk("glass", G["tex_glass"], 19); mk("chest", G["tex_chest"], 20)
 mk("craft", G["tex_craft_top"], 23)
 mk("odoor", G["door_f"](hx("b8945f"), hx("7a5f35"), hx("c6a46a"), hx("6b4f28"), hx("b8d4e0")), 22, 16, 32)
@@ -240,7 +240,7 @@ lp = N.new("ShaderNodeLightPath"); mix = N.new("ShaderNodeMixShader")
 L.new(lp.outputs["Is Camera Ray"], mix.inputs["Fac"]); L.new(bg_lit.outputs["Background"], mix.inputs[1]); L.new(bg_cam.outputs["Background"], mix.inputs[2])
 wo = N.new("ShaderNodeOutputWorld"); L.new(mix.outputs["Shader"], wo.inputs["Surface"])
 sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sc.collection.objects.link(sun)
-sun.data.energy = 4.2; sun.data.angle = math.radians(0.6); sun.data.color = (1.0, 0.97, 0.92)
+sun.data.energy = 4.0; sun.data.angle = math.radians(0.6); sun.data.color = (1.0, 0.97, 0.92)
 sun.rotation_euler = Euler((math.radians(42), 0, math.radians(-35)), "XYZ")     # light from front-left, high
 
 # ---------------- characters: two appended rig instances ----------------
@@ -268,6 +268,14 @@ def append_rig(tag, skin_name):
             if s.material and s.material.node_tree:
                 for n in s.material.node_tree.nodes:
                     if n.type == "TEX_IMAGE": n.interpolation = "Closest"
+    # the rig's "SSS" option washes the 64x64 colours out (pink hoodie, pastel green): off for a crisp, saturated MC look
+    sett["SSS"] = 0.0
+    for o in new_objs:
+        for s_ in o.material_slots:
+            if s_.material and s_.material.node_tree:
+                for n in s_.material.node_tree.nodes:
+                    if n.type == "BSDF_PRINCIPLED" and not n.inputs["Subsurface Weight"].is_linked:
+                        n.inputs["Subsurface Weight"].default_value = 0.0
     if arm.animation_data: arm.animation_data.action = None
     for pb in arm.pose.bones:
         pb.location = (0, 0, 0); pb.scale = (1, 1, 1); pb.rotation_quaternion = (1, 0, 0, 0); pb.rotation_euler = (0, 0, 0)
@@ -302,7 +310,10 @@ def rot(ch, name, axis, deg):
 def bend(ch, name, rad):       # elbows (-2..0) and knees (0..1.75): the rig's own hinge axis
     pb = P(ch, name); e = pb.rotation_euler.copy(); e.x = rad; pb.rotation_euler = e
 def loc_arm(ch, name, v):
-    pb = P(ch, name); pb.location = pb.bone.matrix_local.to_3x3().inverted() @ Vector(v)
+    """translate a bone by v given in armature space (only for bones whose parents are not rotated)"""
+    pb = P(ch, name)
+    if pb.bone.use_local_location: pb.location = pb.bone.matrix_local.to_3x3().inverted() @ Vector(v)
+    else: pb.location = Vector(v)
 def reset(ch):
     for pb in ch["arm"].pose.bones:
         pb.location = (0, 0, 0); pb.scale = (1, 1, 1); pb.rotation_quaternion = (1, 0, 0, 0); pb.rotation_euler = (0, 0, 0)
@@ -373,7 +384,7 @@ def door_front(): return (5.5 * B, HY0 * B)
 if SHOT == "a":           # JJ waving, happy, medium shot outdoors
     hide(MK); reset(JJ)
     place(JJ, 0.6, 0.2, 12)
-    rot(JJ, "R_Arm", "X", -150); rot(JJ, "R_Arm", "Y", -15); bend(JJ, "R_Arm_Bottom", -0.55)
+    rot(JJ, "R_Arm", "X", -162); rot(JJ, "R_Arm", "Y", -12); bend(JJ, "R_Arm_Bottom", -0.3)
     rot(JJ, "L_Arm", "X", 7); rot(JJ, "L_Arm", "Y", -6)
     rot(JJ, "Chest", "X", 4); rot(JJ, "head", "X", 7); rot(JJ, "head", "Z", -6); rot(JJ, "head", "Y", -4)
     rot(JJ, "R_Leg", "Y", -6); rot(JJ, "L_Leg", "Y", 5); rot(JJ, "L_Leg", "X", 3)
@@ -406,15 +417,15 @@ elif SHOT == "d":         # JJ scared, indoors
     hide(MK); reset(JJ)
     jx, jy = 5.4 * B, 8.3 * B
     place(JJ, jx, jy, 8)
-    rot(JJ, "R_Arm", "Y", -95); rot(JJ, "R_Arm", "X", -22); bend(JJ, "R_Arm_Bottom", -1.1)
-    rot(JJ, "L_Arm", "Y", -85); rot(JJ, "L_Arm", "X", 25); bend(JJ, "L_Arm_Bottom", -1.25)
+    rot(JJ, "R_Arm", "Y", -75); rot(JJ, "R_Arm", "X", -42); bend(JJ, "R_Arm_Bottom", -1.35)
+    rot(JJ, "L_Arm", "Y", -70); rot(JJ, "L_Arm", "X", 42); bend(JJ, "L_Arm_Bottom", -1.4)
     rot(JJ, "Chest", "Y", -10); rot(JJ, "head", "Y", -8); rot(JJ, "head", "X", 5)
     rot(JJ, "R_Leg", "Y", 10); rot(JJ, "L_Leg", "Y", -14); bend(JJ, "L_Leg_Bottom", 0.35)
     face(JJ, eyes="C", pupil_scale=0.6, lids=(0.0, 0.0), lid_tilt=0.35, mouth=(2, 3, 0.2))
     lamp = bpy.data.objects.new("room", bpy.data.lights.new("room", "AREA")); sc.collection.objects.link(lamp)
     lamp.data.shape = "RECTANGLE"; lamp.data.size = 3.5 * B; lamp.data.size_y = 3.5 * B; lamp.data.energy = 260; lamp.data.color = (1.0, 0.93, 0.82)
     lamp.location = (5.5 * B, 7.5 * B, 3.85 * B)
-    look((5.6 * B, 4.7 * B, 1.55), (jx, jy, 1.32), lens=26, fstop=5.6, focus=(Vector((jx, jy, 1.4)) - Vector((5.6 * B, 4.7 * B, 1.55))).length)
+    look((6.0 * B, 5.25 * B, 1.55), (jx, jy, 1.32), lens=24, fstop=5.6, focus=(Vector((jx, jy, 1.4)) - Vector((6.0 * B, 5.25 * B, 1.55))).length)
     render("d_jj_scared_indoor.png")
 elif SHOT.startswith("walk"):      # Mikey walk cycle, 24 frames, side tracking camera
     _, f0, f1 = SHOT.split("_"); f0, f1 = int(f0), int(f1)
@@ -444,9 +455,13 @@ elif SHOT.startswith("walk"):      # Mikey walk cycle, 24 frames, side tracking 
             pb.keyframe_insert("location", frame=f); pb.keyframe_insert("scale", frame=f)
             pb.keyframe_insert("rotation_quaternion" if pb.rotation_mode == "QUATERNION" else "rotation_euler", frame=f)
     for f in range(0, 26): key_pose(f)        # frames 0 and 25 for motion blur
+    for bn in ("Root_Main", "Root_Second"):
+        b_ = P(MK, bn).bone; log("bone", bn, "use_local_location", b_.use_local_location, "rest", [tuple(round(x, 3) for x in r) for r in b_.matrix_local.to_3x3()])
     for f in range(f0, f1 + 1):
         sc.frame_set(f)
         hx_ = x0 + v * (f - 1) / 24.0
-        look((hx_ + 0.35, y0 - 4.3, 1.25), (hx_ + 0.35, y0, 1.0), lens=40, fstop=8.0)
+        bpy.context.view_layer.update()
+        log("frame", f, "pelvis world", tuple(round(c, 3) for c in (arm.matrix_world @ P(MK, "Pelvis").head)), "expected x", round(hx_, 3))
+        look((hx_ + 2.6, y0 - 4.0, 1.35), (hx_ + 0.25, y0, 1.0), lens=38, fstop=8.0)
         render("walk_%04d.png" % f)
 log("TOTAL_SECONDS", round(time.time() - T0, 1))
