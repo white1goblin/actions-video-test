@@ -576,8 +576,8 @@ elif SHOT in ("ma", "mb", "mc", "md", "je", "f"):
             bpy.ops.mesh.primitive_cube_add(size=rs.choice([0.025, 0.035, 0.045]), location=pos)
             c_ = bpy.context.active_object; c_.name = "spark%d" % i; c_.data.materials.append(spm[i % 3]); c_.visible_shadow = False
             c_.rotation_euler = (0, rs.uniform(0, 1.5), 0)
-        for nm, pos, colr, en in (("glow_w", mid, (1.0, 0.92, 0.7), 35), ("glow_r", tJ.location + Vector((0, -0.1, 0)), (1.0, 0.2, 0.15), 25),
-                                  ("glow_g", tM.location + Vector((0, -0.1, 0)), (0.25, 1.0, 0.2), 25)):
+        for nm, pos, colr, en in (("glow_w", mid, (1.0, 0.92, 0.7), 25), ("glow_r", tJ.location + Vector((-0.15, -0.35, 0.1)), (1.0, 0.2, 0.15), 10),
+                                  ("glow_g", tM.location + Vector((0.15, -0.35, 0.1)), (0.25, 1.0, 0.2), 10)):      # 0.4 m off the totems: tint, no blow-out
             L_ = bpy.data.objects.new(nm, bpy.data.lights.new(nm, "POINT")); sc.collection.objects.link(L_)
             L_.data.energy = en; L_.data.color = colr; L_.data.shadow_soft_size = 0.05; L_.location = pos
         face_debug(JJ); face_debug(MK)
