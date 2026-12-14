@@ -1,0 +1,77 @@
+name: anim-test
+run-name: "anim test ${{ inputs.tag }}"
+# Animated shots (bundles/rig/anim15.py, frame shards) with the R-G Simple MC Rig (Rig by Ra-gu, MIT, https://github.com/Ra-guyt/R-G_Simple_Minecraft_Rig) in Blender 5.0.
+# The rig is cloned in the job (not committed). One matrix job per shot; each job runs bundles/rig/<script> with SHOT=<shot>.
+on:
+  workflow_dispatch:
+    inputs:
+      script: { required: false, default: "anim15.py" }
+      shots: { required: true }   # comma list of a<shot>_<first>_<last>[_<step>]
+      samp: { required: false, default: "96" }
+      rx: { required: false, default: "1280" }
+      ry: { required: false, default: "720" }
+      tag: { required: false, default: "anim" }
+permissions:
+  contents: read
+  actions: read
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    outputs:
+      m: ${{ steps.m.outputs.m }}
+    steps:
+      - id: m
+        run: echo "m=$(python3 -c 'import json;print(json.dumps([s.strip() for s in "${{ inputs.shots }}".split(",") if s.strip()]))')" >> $GITHUB_OUTPUT
+  render:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 160
+    strategy:
+      fail-fast: false
+      matrix:
+        shot: ${{ fromJSON(needs.prep.outputs.m) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: bundles }
+      - name: Cache Blender 5.0.1
+        id: cb
+        uses: actions/cache@v4
+        with:
+          path: blender-5.0.1-linux-x64
+          key: blender-5.0.1-linux-x64
+      - name: Install Blender 5.0.1
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 ffmpeg > /dev/null
+          if [ ! -x blender-5.0.1-linux-x64/blender ]; then
+            F=blender-5.0.1-linux-x64.tar.xz
+            for i in 1 2 3 4; do
+              for U in https://download.blender.org/release/Blender5.0/$F https://mirrors.ocf.berkeley.edu/blender/release/Blender5.0/$F https://mirror.clarkson.edu/blender/release/Blender5.0/$F; do
+                wget -q -O $F "$U" && tar -tf $F > /dev/null 2>&1 && break 2
+                sleep $((5 * i))
+              done
+            done
+            tar -xf $F && rm $F
+          fi
+          ./blender-5.0.1-linux-x64/blender -v | head -1
+      - name: Get rig (Rig by Ra-gu, MIT)
+        run: |
+          git clone -q --depth 1 https://github.com/Ra-guyt/R-G_Simple_Minecraft_Rig.git rigsrc
+          cd rigsrc && unzip -q R-G_MC_Rig_v1.0.zip && ls R-G_MC_Rig_v1.0 && git log -1 --format=%H
+      - name: Run
+        env:
+          SHOT: ${{ matrix.shot }}
+          SAMP: ${{ inputs.samp }}
+          RX: ${{ inputs.rx }}
+          RY: ${{ inputs.ry }}
+          RIG_BLEND: ${{ github.workspace }}/rigsrc/R-G_MC_Rig_v1.0/R-G_Rig_v1.0.blend
+        run: |
+          mkdir -p out; date; nproc
+          ./blender-5.0.1-linux-x64/blender -b --factory-startup -P bundles/rig/${{ inputs.script }} -- $PWD/out 2>&1 | grep -vE "^Fra:|Sample [0-9]+/" > out/log.txt || true
+          tail -n 40 out/log.txt; grep -E "FRAME_SECONDS|RENDER_SECONDS|STATE_SECONDS|KEY_SECONDS|SETUP_SECONDS|Error|Traceback" out/log.txt || true
+          ls out | head; ls out | wc -l; date
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: anim-${{ matrix.shot }}
+          path: out/
+          retention-days: 7
