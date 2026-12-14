@@ -35,6 +35,73 @@ def target_tex(x, y, rr):
 mk("target", target_tex, 50)
 MAT["target"] = mat_tex("m_target", TX["target"])
 
+# ---------------- small geometry helpers ----------------
+def flat(name, hexcol, emit=0.0, alpha=None, rough=0.8):
+    m = bpy.data.materials.new(name)
+    try: m.use_nodes = True
+    except Exception: pass
+    b = m.node_tree.nodes.get("Principled BSDF")
+    c = s2l(hexcol) if isinstance(hexcol, str) else hexcol
+    b.inputs["Base Color"].default_value = tuple(c) + (1.0,); b.inputs["Roughness"].default_value = rough
+    b.inputs["Specular IOR Level"].default_value = 0.2
+    if emit: b.inputs["Emission Color"].default_value = tuple(c) + (1.0,); b.inputs["Emission Strength"].default_value = emit
+    if alpha is not None: b.inputs["Alpha"].default_value = alpha
+    return m
+def s2l(h):
+    def c(v):
+        v = int(v, 16) / 255.0
+        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
+    h = h.lstrip("#"); return (c(h[0:2]), c(h[2:4]), c(h[4:6]))
+_MC = {}
+def M(hexcol, emit=0.0, alpha=None):
+    k = (hexcol, emit, alpha)
+    if k not in _MC: _MC[k] = flat("f_%s_%g_%s" % (hexcol, emit, alpha), hexcol, emit, alpha)
+    return _MC[k]
+CUBE = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0), (0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)]
+CF = [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0)]
+def boxes(name, items, loc=(0, 0, 0), rotz=0.0, parent=None, shadow=True):
+    """items: list of ((x0,y0,z0),(x1,y1,z1), material) in local metres -> ONE mesh object"""
+    verts, faces, mids, mats = [], [], [], []
+    for (a, b_, m) in items:
+        if m not in mats: mats.append(m)
+        base = len(verts)
+        for c in CUBE: verts.append(tuple(a[i] + c[i] * (b_[i] - a[i]) for i in range(3)))
+        for f in CF: faces.append(tuple(base + i for i in f)); mids.append(mats.index(m))
+    me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces); me.update()
+    for m in mats: me.materials.append(m)
+    for p, mi in zip(me.polygons, mids): p.material_index = mi
+    ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob)
+    ob.location = loc; ob.rotation_euler.z = rotz
+    if parent: ob.parent = parent
+    ob.visible_shadow = shadow
+    return ob
+def cbox(c, s, m):          # centred box item
+    return ((c[0] - s[0] / 2, c[1] - s[1] / 2, c[2] - s[2] / 2), (c[0] + s[0] / 2, c[1] + s[1] / 2, c[2] + s[2] / 2), m)
+def uvbox(name, size, loc, mat, rotz=0.0):
+    """box whose six faces each carry the full texture (crates, target, log seat, shelf)"""
+    sx, sy, sz = size
+    v, f, uv = [], [], []
+    for (a, b_, c, d) in [((0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1)), ((1, 1, 0), (0, 1, 0), (0, 1, 1), (1, 1, 1)),
+                          ((1, 0, 0), (1, 1, 0), (1, 1, 1), (1, 0, 1)), ((0, 1, 0), (0, 0, 0), (0, 0, 1), (0, 1, 1)),
+                          ((0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)), ((0, 1, 0), (1, 1, 0), (1, 0, 0), (0, 0, 0))]:
+        base = len(v)
+        for p in (a, b_, c, d): v.append(((p[0] - 0.5) * sx, (p[1] - 0.5) * sy, p[2] * sz))
+        f.append((base, base + 1, base + 2, base + 3)); uv += UVQ
+    me = bpy.data.meshes.new(name); me.from_pydata(v, [], f); me.update()
+    ul = me.uv_layers.new(name="UV")
+    for i, l in enumerate(me.loops): ul.data[i].uv = uv[i]
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob); ob.location = loc; ob.rotation_euler.z = rotz
+    return ob
+def scatter(name, centre, n, rad, size, cols, seed=1, zr=None, emit=0.0, alpha=None, shadow=False):
+    rs = random.Random(seed); items = []
+    for i in range(n):
+        a = rs.uniform(0, 2 * math.pi); r = rad * math.sqrt(rs.random())
+        z = rs.uniform(*(zr or (-rad, rad)))
+        s = size * rs.uniform(0.6, 1.3)
+        items.append(cbox((centre[0] + math.cos(a) * r, centre[1] + math.sin(a) * r, centre[2] + z), (s, s, s), M(rs.choice(cols), emit, alpha)))
+    return boxes(name, items, shadow=shadow)
+
 # ---------------- the storyboard map ----------------
 # ground: x -34..24, y -26..40 (blocks); north hills; JJ's house at x 2..8, y 4..10 (door south); pond x -20..-7, y -14..-1
 fill("grass", -34, 24, -26, 40, 0, 0); fill("dirt", -34, 24, -26, 40, -1, -1)
@@ -127,73 +194,6 @@ for (dx, dy) in ((-9.6, -8.7), (-9.6, -6.9), (-7.8, -8.7), (-7.8, -6.9)):
     uvbox("dockleg", (0.16, 0.16, 1.1), (dx, dy, -1.24), MAT["log"])
 for i, (x, y) in enumerate([(1, 1), (-2, 2), (8, 2), (9, 0), (-1, -2), (3, -3), (10, -4), (-3, -6), (7, -6), (-3, 4), (-5, -12), (-24, -6), (-22, 2)]):
     sprite("flower%d" % i, MAT["poppy" if i % 2 else "dandelion"], ((x + 0.5) * B, (y + 0.5) * B, 0), 0.6 * B)
-
-# ---------------- small geometry helpers ----------------
-def flat(name, hexcol, emit=0.0, alpha=None, rough=0.8):
-    m = bpy.data.materials.new(name)
-    try: m.use_nodes = True
-    except Exception: pass
-    b = m.node_tree.nodes.get("Principled BSDF")
-    c = s2l(hexcol) if isinstance(hexcol, str) else hexcol
-    b.inputs["Base Color"].default_value = tuple(c) + (1.0,); b.inputs["Roughness"].default_value = rough
-    b.inputs["Specular IOR Level"].default_value = 0.2
-    if emit: b.inputs["Emission Color"].default_value = tuple(c) + (1.0,); b.inputs["Emission Strength"].default_value = emit
-    if alpha is not None: b.inputs["Alpha"].default_value = alpha
-    return m
-def s2l(h):
-    def c(v):
-        v = int(v, 16) / 255.0
-        return v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4
-    h = h.lstrip("#"); return (c(h[0:2]), c(h[2:4]), c(h[4:6]))
-_MC = {}
-def M(hexcol, emit=0.0, alpha=None):
-    k = (hexcol, emit, alpha)
-    if k not in _MC: _MC[k] = flat("f_%s_%g_%s" % (hexcol, emit, alpha), hexcol, emit, alpha)
-    return _MC[k]
-CUBE = [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0), (0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)]
-CF = [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0)]
-def boxes(name, items, loc=(0, 0, 0), rotz=0.0, parent=None, shadow=True):
-    """items: list of ((x0,y0,z0),(x1,y1,z1), material) in local metres -> ONE mesh object"""
-    verts, faces, mids, mats = [], [], [], []
-    for (a, b_, m) in items:
-        if m not in mats: mats.append(m)
-        base = len(verts)
-        for c in CUBE: verts.append(tuple(a[i] + c[i] * (b_[i] - a[i]) for i in range(3)))
-        for f in CF: faces.append(tuple(base + i for i in f)); mids.append(mats.index(m))
-    me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces); me.update()
-    for m in mats: me.materials.append(m)
-    for p, mi in zip(me.polygons, mids): p.material_index = mi
-    ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob)
-    ob.location = loc; ob.rotation_euler.z = rotz
-    if parent: ob.parent = parent
-    ob.visible_shadow = shadow
-    return ob
-def cbox(c, s, m):          # centred box item
-    return ((c[0] - s[0] / 2, c[1] - s[1] / 2, c[2] - s[2] / 2), (c[0] + s[0] / 2, c[1] + s[1] / 2, c[2] + s[2] / 2), m)
-def uvbox(name, size, loc, mat, rotz=0.0):
-    """box whose six faces each carry the full texture (crates, target, log seat, shelf)"""
-    sx, sy, sz = size
-    v, f, uv = [], [], []
-    for (a, b_, c, d) in [((0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1)), ((1, 1, 0), (0, 1, 0), (0, 1, 1), (1, 1, 1)),
-                          ((1, 0, 0), (1, 1, 0), (1, 1, 1), (1, 0, 1)), ((0, 1, 0), (0, 0, 0), (0, 0, 1), (0, 1, 1)),
-                          ((0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)), ((0, 1, 0), (1, 1, 0), (1, 0, 0), (0, 0, 0))]:
-        base = len(v)
-        for p in (a, b_, c, d): v.append(((p[0] - 0.5) * sx, (p[1] - 0.5) * sy, p[2] * sz))
-        f.append((base, base + 1, base + 2, base + 3)); uv += UVQ
-    me = bpy.data.meshes.new(name); me.from_pydata(v, [], f); me.update()
-    ul = me.uv_layers.new(name="UV")
-    for i, l in enumerate(me.loops): ul.data[i].uv = uv[i]
-    me.materials.append(mat)
-    ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob); ob.location = loc; ob.rotation_euler.z = rotz
-    return ob
-def scatter(name, centre, n, rad, size, cols, seed=1, zr=None, emit=0.0, alpha=None, shadow=False):
-    rs = random.Random(seed); items = []
-    for i in range(n):
-        a = rs.uniform(0, 2 * math.pi); r = rad * math.sqrt(rs.random())
-        z = rs.uniform(*(zr or (-rad, rad)))
-        s = size * rs.uniform(0.6, 1.3)
-        items.append(cbox((centre[0] + math.cos(a) * r, centre[1] + math.sin(a) * r, centre[2] + z), (s, s, s), M(rs.choice(cols), emit, alpha)))
-    return boxes(name, items, shadow=shadow)
 
 # shelf inside the house (east inner wall), lily pads, reeds
 SHELF_TOP = 1.25
