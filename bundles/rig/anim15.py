@@ -188,7 +188,7 @@ def setup1():
     for i, b in enumerate(B_): b["ob"] = cube("bub%d" % i, 1.0, bm[i % 2])
     g["bub"] = B_
     # light shafts from the surface (warm), kelp strands behind, floating motes
-    sh = flat("shaft", (1.0, 0.72, 0.42), 0.9, 0.12)
+    sh = flat("shaft", (1.0, 0.72, 0.42), 1.1, 0.06)
     g["shafts"] = []
     for i, (dx, dy, w_) in enumerate(((-1.3, 1.6, 0.35), (-0.4, 2.2, 0.22), (0.7, 1.4, 0.3), (1.6, 2.4, 0.4), (0.1, 3.2, 0.5))):
         o = boxes("shaft%d" % i, [cbox((0, 0, -2.2), (w_, 0.04, 4.4), sh)], loc=(jx + dx, jy + dy, WATER_Z), shadow=False)
@@ -252,13 +252,13 @@ def state1(f, g):
     for b in g["bub"]:
         a = f - b["t0"]; o = b["ob"]
         tz = sink1(max(1, b["t0"]), g) + g["hoff"] - 0.13
-        m0 = Vector((jx + 0.02, jy - 0.27, tz))
+        m0 = Vector((jx + 0.07, jy - 0.30, tz - 0.02))      # right mouth corner, in front of the face
         if a < 0: o.location = m0; o.scale = (0.001,) * 3; continue
         if b["burst"]:
             vx, vy, vz = b["burst"]
-            p_ = m0 + Vector((vx * a, vy * a, vz * a + 0.0009 * a * a * b["k"]))
+            p_ = m0 + Vector((vx * a + 0.12 * (1 - math.exp(-a / 5.0)), vy * a, vz * a + 0.0009 * a * a * b["k"]))
         else:
-            p_ = m0 + Vector((0.03 * math.sin(a * 0.35 + b["ph"]), -0.006 * a, (0.010 * a + 0.00035 * a * a) * b["k"]))
+            p_ = m0 + Vector((0.03 * math.sin(a * 0.35 + b["ph"]) + 0.28 * (1 - math.exp(-a / 7.0)), -0.004 * a, (0.010 * a + 0.00035 * a * a) * b["k"]))
         if p_.z > WATER_Z - 0.02: p_.z = WATER_Z - 0.02
         s = b["s"] * cl(a / 2.0 + 0.2) * (1 + 0.08 * math.sin(a * 0.9 + b["ph"]))
         o.location = p_; o.scale = (s, s, s * 0.9); o.rotation_euler = (0.2 * math.sin(a * 0.2 + b["ph"]), 0.1 * a * 0.05, a * 0.03)
@@ -291,11 +291,11 @@ def setup2():
     rb = random.Random(4); g["spk"] = []
     cam_state2(1, g)
     cf = cam.matrix_world.to_3x3()
-    for i in range(16):
-        d = rb.uniform(0.45, 0.85); sx = rb.uniform(-0.5, 0.5); sy = rb.uniform(-0.42, -0.12)
+    for i in range(10):
+        d = rb.uniform(1.05, 1.35); sx = rb.uniform(-0.48, 0.48); sy = rb.uniform(-0.47, -0.30)
         w = 2 * d * 18 / 85.0; h = w * RY / RX
         p = cam.location + cf @ Vector((sx * w, sy * h, -d))
-        o = cube("spark%d" % i, rb.uniform(0.004, 0.007), M(rb.choice(["fff2c8", "ffe0a0", "ffffff"]), 14.0))
+        o = cube("spark%d" % i, rb.uniform(0.0015, 0.0025), M(rb.choice(["fff2c8", "ffe0a0", "ffd890"]), 3.0))
         o["p0"] = tuple(p); o["ph"] = rb.uniform(0, 6.3); o["hz"] = rb.uniform(0.6, 1.6); g["spk"].append(o)
     return g
 def cam_state2(f, g):
@@ -321,7 +321,7 @@ def state2(f, g):
     g["glow"].data.energy = g["e0"] * (0.75 + 0.35 * wv(t, 1.2) + 0.12 * wv(t, 3.1, 1.0))
     for o in g["spk"]:
         x, y, z = o["p0"]; tw = max(0.0, wv(t, o["hz"], o["ph"])) ** 3
-        s = 0.15 + 1.6 * tw; o.location = (x + 0.004 * wv(t, 0.5, o["ph"]), y, z); o.scale = (s, s, s)
+        s = 0.1 + 1.0 * tw; o.location = (x + 0.004 * wv(t, 0.5, o["ph"]), y, z); o.scale = (s, s, s)
 
 # =====================================================================================================================
 # SHOT 3 (96 f): AERIAL establishing reveal. Crane down + forward: forest -> pond (island, lily pads) -> JJ's house.
@@ -420,16 +420,16 @@ def setup4():
     a0 = math.atan2(c0.y - J4[1], c0.x - J4[0])
     rr_ = random.Random(77)
     for i, da in enumerate(range(-22, 23, 4)):
-        a = a0 + math.radians(da + rr_.uniform(-1.5, 1.5)); rad = R0 - rr_.uniform(0.9, 1.4)
+        a = a0 + math.radians(da + rr_.uniform(-1.5, 1.5)); rad = R0 - rr_.uniform(2.0, 2.5)
         side = -1 if i % 2 == 0 else 1
         x = J4[0] + math.cos(a) * rad; y = J4[1] + math.sin(a) * rad
         # push sideways off the line of sight so reeds frame the bottom corners
-        tang = Vector((-math.sin(a), math.cos(a), 0)); x += tang.x * side * 0.32; y += tang.y * side * 0.32
+        tang = Vector((-math.sin(a), math.cos(a), 0)); x += tang.x * side * 0.85; y += tang.y * side * 0.85
         it = []
-        for k in range(6):
-            dx, dy = rr_.uniform(-0.15, 0.15), rr_.uniform(-0.15, 0.15); hh = rr_.uniform(0.9, 1.45)
-            it.append(cbox((dx, dy, hh / 2), (0.04, 0.04, hh), M(rr_.choice(["4a8a2a", "5a9a30", "3a7a22"]))))
-            if rr_.random() < 0.6: it.append(cbox((dx, dy, hh + 0.07), (0.07, 0.07, 0.16), M("6b4423")))
+        for k in range(4):
+            dx, dy = rr_.uniform(-0.12, 0.12), rr_.uniform(-0.12, 0.12); hh = rr_.uniform(0.85, 1.2)
+            it.append(cbox((dx, dy, hh / 2), (0.025, 0.025, hh), M(rr_.choice(["4a8a2a", "5a9a30", "3a7a22"]))))
+            if rr_.random() < 0.5: it.append(cbox((dx, dy, hh + 0.05), (0.045, 0.045, 0.11), M("6b4423")))
         o = boxes("fgreed%d" % i, it, loc=(x, y, 0), shadow=False); o["ph"] = rr_.uniform(0, 6.3); g["reeds"].append(tob(o))
     g["birds"] = []
     for i in range(3):
@@ -503,7 +503,7 @@ def state4(f, g):
 # zombie's green hand on the bark (villager robe scrap on the wrist), slow push. The zombie leans out: a villager's soft
 # GREEN eye + unibrow in a zombie face (villager mind). Longing, not menace: sighs, blinks, eye darts, brows rise.
 # =====================================================================================================================
-C5 = Vector((-2.77, 0.18, 1.42))
+C5 = Vector((-3.06, 0.94, 1.45))
 T5 = Vector((-3.416, -2.44, 1.35))           # trunk centre of the tree at block (-4, -3)
 def setup5():
     grade("day"); g = {}
@@ -516,13 +516,11 @@ def setup5():
     # mind (green eyes, unibrow); right hand on the bark
     pose(z, "touch"); mind(z, "VIL", "soft", look=(0.3, 0.3))
     g["unibrow"] = tob(bpy.data.objects.get("unibrow_x")); g["ub0"] = tuple(g["unibrow"].location)
-    azT = math.atan2(T5.y - C5.y, T5.x - C5.x) - math.radians(11)
-    Z0 = Vector((C5.x + 2.75 * math.cos(azT), C5.y + 2.75 * math.sin(azT)))
+    azT = math.atan2(T5.y - C5.y, T5.x - C5.x) - math.radians(13)
+    Z0 = Vector((C5.x + 3.9 * math.cos(azT), C5.y + 3.9 * math.sin(azT)))
     g["fz"] = fac(tuple(Z0), (C5.x, C5.y)) - 40.0
     apply(z, zpose5(22)); put(z, Z0.x, Z0.y, g["fz"])
-    gx = min(max(Z0.x, -3.904), -2.928); gy = min(max(Z0.y, -2.928), -1.952)
-    if -3.904 < gx < -2.928 and -2.928 < gy < -1.952: gx = -3.904
-    grip = Vector((gx, gy, 1.35)) + (Vector((Z0.x, Z0.y, 1.35)) - Vector((gx, gy, 1.35))).normalized() * 0.04
+    grip = Vector((-3.904 - 0.035, -2.15, 1.35))           # west face of the trunk, near its camera-side edge
     hnd = hand(z, "R")
     g["zpos"] = (Z0.x + grip.x - hnd.x, Z0.y + grip.y - hnd.y)
     put(z, g["zpos"][0], g["zpos"][1], g["fz"]); log("ZB grip", tuple(round(c, 3) for c in hand(z, "R")), "target", tuple(round(c, 3) for c in grip), "pos", g["zpos"])
@@ -536,7 +534,7 @@ def setup5():
     g["leaves"] = []
     for i in range(9):
         o = leaf("leaf%d" % i, 0.08); r_ = random.Random(300 + i)
-        k = r_.uniform(0.9, 2.0); a_ = azT + math.radians(r_.uniform(-14, 18))
+        k = r_.uniform(1.4, 3.0); a_ = azT + math.radians(r_.uniform(-12, 22))
         o["p0"] = (C5.x + k * math.cos(a_), C5.y + k * math.sin(a_), r_.uniform(2.0, 3.2)); o["ph"] = r_.uniform(0, 6.3); o["t0"] = r_.uniform(-1.5, 2.0)
         g["leaves"].append(o)
     g["birds"] = []
