@@ -452,7 +452,7 @@ def totem(name="totem", pips=3, crack=0, glow=False, pz=0.032, flicker=False):
         items.append(cbox((px_ * pz, -0.62 * pz, -2.0 * pz), (0.75 * pz, 0.3 * pz, 0.75 * pz), lit if i < pips else dead))
     if crack:
         pts = [(0.1, 4.6), (-0.2, 3.8), (0.25, 3.0), (-0.1, 2.2)] + ([(0.3, 1.4), (-0.2, 0.6), (0.2, -0.3), (-0.3, -1.0), (0.5, 4.2), (0.9, 3.9)] if crack > 1 else [])
-        for (cx, cz) in pts: items.append(cbox((cx * pz, -0.58 * pz, cz * pz), (0.3 * pz, 0.2 * pz, 0.9 * pz), M("050505")))
+        for (cx, cz) in pts: items.append(cbox((cx * pz, -0.58 * pz, cz * pz), (0.45 * pz, 0.2 * pz, 1.0 * pz), M("050505")))
     ob = boxes(name, items, shadow=True)
     if glow:
         L_ = bpy.data.objects.new(name + "_glow", bpy.data.lights.new(name + "_glow", "POINT")); sc.collection.objects.link(L_)
