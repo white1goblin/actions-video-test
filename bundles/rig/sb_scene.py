@@ -622,11 +622,12 @@ def flash(mid, size=0.5, color=(1.0, 0.95, 0.75), strength=6, sparks=40, cols=("
     billboard(mid, size, color, strength)
     if sparks: scatter("sparks", mid, sparks, size * 1.6, 0.04, list(cols), seed=seed, zr=(-size, size), emit=10.0)
     light(mid + (cam.location - mid).normalized() * 0.4, lt, ltcol, 0.1, "flash_pt")
-def purple_glow(c, rad=0.6, n=24, seed=4, energy=25, size=0.035, halo=0.0):
+GLOW_COLS = ["8030ff", "9a40ff", "b060ff"]   # deep purples only: pale fff6c0 and emission 9 clipped to white "snow" under Standard
+def purple_glow(c, rad=0.6, n=24, seed=4, energy=25, size=0.035, halo=0.0, emit=2.2, halo_str=1.4, cols=None):
     c = Vector(c)
-    scatter("pglow", c, n, rad, size, ["b060ff", "d080ff", "fff6c0"], seed=seed, zr=(-rad, rad), emit=9.0)
+    scatter("pglow", c, n, rad, size, cols or GLOW_COLS, seed=seed, zr=(-rad, rad), emit=emit)
     light(c + Vector((0, 0, 0.1)), energy, (0.7, 0.35, 1.0), 0.2, "pglow_pt")
-    if halo: billboard(c, halo, (0.62, 0.22, 1.0), 3.0, "pglow_halo")
+    if halo: billboard(c, halo, (0.45, 0.12, 1.0), halo_str, "pglow_halo")
 def bubbles(c, n=20, rad=0.5, seed=6, zr=(0.0, 1.2)):
     return scatter("bubbles", Vector(c), n, rad, 0.05, ["ffffff", "dff4ff"], seed=seed, zr=zr, emit=0.4, alpha=0.6)
 def splash(c, n=60, rad=0.9, h=2.4, seed=7):

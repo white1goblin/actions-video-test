@@ -134,7 +134,9 @@ def _():
     cp(JJ, "both_fwd", 4.85, 6.75, 135, "JJ", "angry", lean=-8)
     cp(MK, "both_fwd", 5.75, 7.65, -45, "MK", "angry", lean=-8)
     t = held_totem(JJ, "R", up=0.1, pips=3, crack=1, out=0.15)
-    purple_glow(t.location, 0.25, 10, energy=10)
+    tc = t.matrix_world.translation.copy()           # held totem is bone-parented: t.location is bone-local (same fix as #50)
+    purple_glow(tc, 0.25, 10, energy=10)
+    PROJ.append(("totem", tc))
 @S(15)
 def _():
     grade("day")
@@ -296,7 +298,9 @@ def _():
     cp(v, "touch", 4.65, -1.0, 90, "VIL", "neutral")
     cp(z, "touch", 5.95, -1.0, -90, "ZOM", "blank", mouth="groan")
     t = held_totem(v, "R", up=0.15, pips=3)
-    purple_glow(t.location, 0.4, 20)
+    tc = t.matrix_world.translation.copy()           # same bone-local fix as #14/#50
+    purple_glow(tc, 0.4, 20)
+    PROJ.append(("totem", tc))
     fence(8.5, 12.5, 0.4)
 @S(36)
 def _():
@@ -404,9 +408,12 @@ def _():
     cp(MK, "touch", -18.3, 23.6, 35, "JJ", "happy")
     h = head_c(JJ)
     fl = Vector((h.x + 0.36, h.y - 0.02, h.z + 0.02))
-    f_ = lily_flower(fl, 1.5); f_.rotation_euler = (math.radians(-65), 0, math.radians(10))
-    light(fl + Vector((0.1, -0.8, 0.4)), 12, (1.0, 0.9, 0.9), 0.2, "flower_fill")
     aim((-16.75, 20.0, 1.6), (h + eye_c(MK)) / 2, 50, 0.48, 0.62, 4)
+    fl = hand(MK, "R") + Vector((0, 0, 0.06))         # in Mikey's (green body's) right hand, tucking it by JJ-body's head
+    f_ = lily_flower(fl, 1.6)
+    f_.rotation_euler = (cam.location - fl).to_track_quat("Z", "Y").to_euler()   # petals (+Z) straight at the camera
+    attach(f_, MK, "R_Arm_Item")
+    light(fl + (cam.location - fl).normalized() * 0.7 + Vector((0, 0, 0.3)), 14, (1.0, 0.92, 0.92), 0.2, "flower_fill")
     PROJ.append(("flower", fl))
 @S(48)
 def _():
@@ -436,7 +443,7 @@ def _():
     cp(MK, "reach_back", -12.65, -7.3, -90, "JJ", "scared", pitch=-10)
     t = held_totem(z, "R", up=0.05, pips=2, crack=2)
     tc = t.matrix_world.translation.copy()           # the totem is parented to the hand bone: use its world position
-    purple_glow(tc, 0.8, 70, energy=160, size=0.045, halo=0.7)
+    purple_glow(tc, 0.8, 70, energy=160, size=0.045, halo=0.7, emit=2.0, halo_str=1.2)
     light(tc + Vector((0, -0.6, 0.3)), 50, (0.65, 0.25, 1.0), 0.3, "pglow_face")
     PROJ.append(("totem", tc))
     reeds(-12.4, -10.0, 9, 64, 1.0)
@@ -518,8 +525,8 @@ def _():
 @S(60)
 def _():
     grade("sunset")
-    shot_cam((-13.35, -3.5, 0.1), (-14.2, -4.35, -0.04), 85, 4, focus=1.21)
-    sp = (-14.2, -4.35, WATER_Z - 0.05)
+    shot_cam((-13.35, -3.5, 0.15), (-14.2, -4.35, 0.01), 85, 4, focus=1.21)
+    sp = (-14.2, -4.35, WATER_Z)                      # raised 5 cm: the pip clears the waterline glare
     shard_pip(sp, 1.05, tilt=-6)
     PROJ.append(("shard", sp))
 @S(61)
@@ -553,7 +560,9 @@ def _():
     cp(v, "touch", -9.35, -7.95, fac((-9.35, -7.95), c), "ZOM", "blank")
     cp(z, "touch", -7.45, -7.95, fac((-7.45, -7.95), c), "VIL", "soft")
     shard_pip(c, 1.6)
-    flash(c + Vector((0, 0.1, 0.12)), 0.28, (0.95, 0.75, 1.0), 4, 24)
+    flash(c + Vector((0, 0.3, 0.16)), 0.2, (0.75, 0.4, 1.0), 2.0, 0, lt=15)   # small and behind the shard so the new design reads
+    purple_glow(c + Vector((0, 0.05, 0.05)), 0.3, 14, seed=11, energy=6, size=0.022)
+    PROJ.append(("shard", c))
     uvbox("postfg", (0.3, 0.3, 1.4), (-10.3, -9.9, -0.2), MAT["log"])
 @S(64)
 def _():
