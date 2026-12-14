@@ -1,0 +1,452 @@
+# Rig test scene: two R-G Simple MC Rig instances (Rig by Ra-gu, MIT) with our own code-painted skins of JJ (Zenichi) and Mikey
+# (unofficial Maizen fan work), a small block set built from our own pixel textures (bundles/voxel/vx_knock_mc_tex.py),
+# bright daylight, posed only through the rig's bones / face controls.
+# env: SHOT = a | b | c | d | walk_<from>_<to> ; SAMP, RX, RY ; RIG_BLEND = path to R-G_Rig_v1.0.blend
+# usage: blender -b --factory-startup -P rig_scene.py -- OUTDIR
+import bpy, sys, os, math, time, random
+import numpy as np
+from mathutils import Vector, Quaternion, Matrix, Euler
+
+OUT = sys.argv[sys.argv.index("--") + 1]
+os.makedirs(OUT, exist_ok=True)
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(HERE)
+SHOT = os.environ.get("SHOT", "a")
+SAMP = int(os.environ.get("SAMP", "64"))
+RX, RY = int(os.environ.get("RX", "1280")), int(os.environ.get("RY", "720"))
+RIG_BLEND = os.environ["RIG_BLEND"]
+T0 = time.time()
+def log(*a): print("RIGLOG", *a, flush=True)
+
+# ---------------- clean scene ----------------
+for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)
+sc = bpy.context.scene
+sc.render.engine = "CYCLES"
+sc.cycles.device = "CPU"
+sc.cycles.samples = SAMP
+sc.cycles.use_adaptive_sampling = True
+sc.cycles.adaptive_threshold = 0.02
+sc.cycles.use_denoising = True
+try: sc.cycles.denoiser = "OPENIMAGEDENOISE"
+except Exception: pass
+sc.cycles.max_bounces = 4; sc.cycles.diffuse_bounces = 3; sc.cycles.glossy_bounces = 1; sc.cycles.transparent_max_bounces = 8
+sc.cycles.caustics_reflective = False; sc.cycles.caustics_refractive = False
+sc.render.resolution_x, sc.render.resolution_y, sc.render.resolution_percentage = RX, RY, 100
+try: sc.render.image_settings.media_type = "IMAGE"
+except Exception: pass
+sc.render.image_settings.file_format = "PNG"
+sc.render.image_settings.color_mode = "RGB"
+sc.view_settings.view_transform = "Standard"
+sc.view_settings.look = "None"
+sc.view_settings.exposure = 0.0
+sc.render.fps = 24
+sc.frame_start, sc.frame_end = 1, 24
+
+# ---------------- block textures: our own pixel art (exec the texture functions of vx_knock_mc_tex.py) ----------------
+src = open(os.path.join(ROOT, "voxel", "vx_knock_mc_tex.py")).read()
+src = src.split("# overwrite the base images in place")[0]
+G = {"bpy": bpy, "random": random, "np": np, "math": math}
+exec(compile(src, "vx_knock_mc_tex.py", "exec"), G)
+grid, put_img, new_img, hx = G["grid"], G["put_img"], G["new_img"], G["hx"]
+TX = {}
+def mk(name, fn, seed, w=16, h=16):
+    im = new_img("tx_" + name, w, h); put_img(im, grid(w, h, fn, seed)); TX[name] = im
+mk("grass", G["tex_grass_top"], 1); mk("dirt", G["tex_dirt"], 2); mk("path", G["tex_path"], 3)
+mk("oak", G["planks_f"](hx("b8945f"), hx("a07e4b"), hx("c6a46a"), hx("7a5f35")), 5)
+mk("log", G["bark_f"](G["OAKBARK"]), 7); mk("logtop", G["logtop"], 18)
+mk("leaves", G["leaves_f"](G["LEAF1"]), 15); mk("leaves2", G["leaves_f"](G["LEAF2"], 0.18), 16)
+mk("grass_side", G["tex_grass_side_f"](G["GS_COLS"]), 17); mk("glass", G["tex_glass"], 19); mk("chest", G["tex_chest"], 20)
+mk("craft", G["tex_craft_top"], 23)
+mk("odoor", G["door_f"](hx("b8945f"), hx("7a5f35"), hx("c6a46a"), hx("6b4f28"), hx("b8d4e0")), 22, 16, 32)
+TX["cobble"] = new_img("tx_cobble", 16, 16); put_img(TX["cobble"], G["mk_cobble"]())
+# tiny flower sprites (our own): poppy + dandelion
+def flower_f(petal, centre):
+    def f(x, y, rr):
+        if 6 <= x <= 9 and 3 <= y <= 6: return centre if (x in (7, 8) and y in (4, 5)) else petal
+        if x in (7, 8) and 7 <= y <= 15: return hx("3f8f2a") if x == 7 else hx("2f7020")
+        if (x, y) in ((5, 10), (6, 10), (9, 12), (10, 12)): return hx("4a9a2c")
+        return (0, 0, 0, 0)
+    return f
+mk("poppy", flower_f(hx("d42a1e"), hx("3a2a10")), 30); mk("dandelion", flower_f(hx("f5d32a"), hx("e8a010")), 31)
+
+SKY_TOP, SKY_HOR = (0.20, 0.42, 1.0), (0.55, 0.74, 1.0)      # linear
+def mat_tex(name, img, alpha=False, rough=0.92, fog=True):
+    m = bpy.data.materials.new(name)
+    try: m.use_nodes = True
+    except Exception: pass
+    N, L = m.node_tree.nodes, m.node_tree.links
+    b = N.get("Principled BSDF") or N.new("ShaderNodeBsdfPrincipled")
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Specular IOR Level"].default_value = 0.15
+    t = N.new("ShaderNodeTexImage"); t.image = img; t.interpolation = "Closest"; t.extension = "REPEAT"
+    uv = N.new("ShaderNodeUVMap"); uv.uv_map = "UV"; L.new(uv.outputs["UV"], t.inputs["Vector"])
+    col = t.outputs["Color"]
+    if fog:      # a little distance haze toward the horizon colour
+        cd = N.new("ShaderNodeCameraData")
+        mr = N.new("ShaderNodeMapRange"); mr.inputs["From Min"].default_value = 14.0; mr.inputs["From Max"].default_value = 70.0
+        mr.inputs["To Min"].default_value = 0.0; mr.inputs["To Max"].default_value = 0.35
+        L.new(cd.outputs["View Distance"], mr.inputs["Value"])
+        mx = N.new("ShaderNodeMix"); mx.data_type = "RGBA"; mx.inputs[7].default_value = SKY_HOR + (1,)
+        L.new(mr.outputs["Result"], mx.inputs["Factor"]); L.new(col, mx.inputs[6]); col = mx.outputs[2]
+    L.new(col, b.inputs["Base Color"])
+    if alpha: L.new(t.outputs["Alpha"], b.inputs["Alpha"])
+    return m
+MAT = {k: mat_tex("m_" + k, TX[k], alpha=k in ("leaves", "leaves2", "glass", "poppy", "dandelion")) for k in TX}
+
+# block kinds: (top, side, bottom, opaque)
+KIND = {"grass": ("grass", "grass_side", "dirt", True), "dirt": ("dirt", "dirt", "dirt", True), "oak": ("oak", "oak", "oak", True),
+        "cobble": ("cobble", "cobble", "cobble", True), "log": ("logtop", "log", "logtop", True), "leaves": ("leaves", "leaves", "leaves", False),
+        "leaves2": ("leaves2", "leaves2", "leaves2", False), "glass": ("glass", "glass", "glass", False), "path": ("path", "grass_side", "dirt", True),
+        "chest": ("chest", "chest", "chest", True), "craft": ("craft", "oak", "oak", True)}
+PX = 0.061        # one skin pixel of the rig in metres (head = 8 px = 0.488 m)
+B = 16 * PX       # one block (the rig is exactly 2 blocks tall)
+BLK = {}
+def blk(k, x, y, z): BLK[(x, y, z)] = k
+def fill(k, x0, x1, y0, y1, z0, z1):
+    for x in range(x0, x1 + 1):
+        for y in range(y0, y1 + 1):
+            for z in range(z0, z1 + 1): blk(k, x, y, z)
+# faces: (normal, 4 corners in unit cube (counter-clockwise seen from outside), uv for those corners)
+FACES = [((0, 0, 1), [(0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)], "top"), ((0, 0, -1), [(0, 1, 0), (1, 1, 0), (1, 0, 0), (0, 0, 0)], "bot"),
+         ((0, -1, 0), [(0, 0, 0), (1, 0, 0), (1, 0, 1), (0, 0, 1)], "side"), ((0, 1, 0), [(1, 1, 0), (0, 1, 0), (0, 1, 1), (1, 1, 1)], "side"),
+         ((1, 0, 0), [(1, 0, 0), (1, 1, 0), (1, 1, 1), (1, 0, 1)], "side"), ((-1, 0, 0), [(0, 1, 0), (0, 0, 0), (0, 0, 1), (0, 1, 1)], "side")]
+UVQ = [(0, 0), (1, 0), (1, 1), (0, 1)]
+def build_blocks():
+    verts, faces, uvs, mids = [], [], [], []
+    mats = []
+    def mid(texk):
+        if texk not in mats: mats.append(texk)
+        return mats.index(texk)
+    for (x, y, z), k in BLK.items():
+        top, side, bot, opq = KIND[k]
+        for n, cs, which in FACES:
+            nb = BLK.get((x + n[0], y + n[1], z + n[2]))
+            if nb is not None and (KIND[nb][3] or nb == k): continue
+            base = len(verts)
+            for c in cs: verts.append(((x + c[0]) * B, (y + c[1]) * B, (z + c[2] - 1) * B))     # block z=0 has its top at 0
+            faces.append((base, base + 1, base + 2, base + 3)); uvs += UVQ
+            mids.append(mid({"top": top, "bot": bot, "side": side}[which]))
+    me = bpy.data.meshes.new("blocks"); me.from_pydata(verts, [], faces); me.update()
+    ul = me.uv_layers.new(name="UV")
+    for i, l in enumerate(me.loops): ul.data[i].uv = uvs[i]
+    for p, m in zip(me.polygons, mids): p.material_index = m
+    for t in mats: me.materials.append(MAT[t])
+    ob = bpy.data.objects.new("blocks", me); sc.collection.objects.link(ob)
+    log("blocks", len(BLK), "faces", len(faces))
+    return ob
+def tex_box(name, size, loc, mat_faces, mat_edge, rotz=0.0):
+    """box size (sx, sy, sz) metres; front/back faces (+-y) get the full texture"""
+    sx, sy, sz = size
+    v = [(-sx / 2, -sy / 2, 0), (sx / 2, -sy / 2, 0), (sx / 2, sy / 2, 0), (-sx / 2, sy / 2, 0),
+         (-sx / 2, -sy / 2, sz), (sx / 2, -sy / 2, sz), (sx / 2, sy / 2, sz), (-sx / 2, sy / 2, sz)]
+    f = [(0, 1, 5, 4), (2, 3, 7, 6), (1, 2, 6, 5), (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0)]
+    me = bpy.data.meshes.new(name); me.from_pydata(v, [], f); me.update()
+    ul = me.uv_layers.new(name="UV")
+    for p in me.polygons:
+        for j, li in enumerate(p.loop_indices):
+            u = UVQ[j] if p.index < 2 else (UVQ[j][0] * 0.2, UVQ[j][1])
+            if p.index == 1: u = (1 - UVQ[j][0], UVQ[j][1]) if False else UVQ[j]
+            ul.data[li].uv = u
+        p.material_index = 0 if p.index < 2 else 1
+    me.materials.append(mat_faces); me.materials.append(mat_edge)
+    ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob); ob.location = loc; ob.rotation_euler.z = rotz
+    return ob
+def sprite(name, mat, loc, s=B):
+    v = [(-s / 2, 0, 0), (s / 2, 0, 0), (s / 2, 0, s), (-s / 2, 0, s), (0, -s / 2, 0), (0, s / 2, 0), (0, s / 2, s), (0, -s / 2, s)]
+    me = bpy.data.meshes.new(name); me.from_pydata(v, [], [(0, 1, 2, 3), (4, 5, 6, 7)]); me.update()
+    ul = me.uv_layers.new(name="UV")
+    for p in me.polygons:
+        for j, li in enumerate(p.loop_indices): ul.data[li].uv = UVQ[j]
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob); ob.location = loc
+    return ob
+
+# ---------------- the set ----------------
+rr = random.Random(7)
+fill("grass", -16, 18, -12, 26, 0, 0)
+fill("dirt", -16, 18, -12, 26, -1, -1)
+# rolling background hills
+for x in range(-16, 19):
+    for y in range(17, 27):
+        h = int(1.5 + 1.4 * math.sin(x * 0.35) + 1.2 * math.sin(y * 0.6 + x * 0.15) + (y - 17) * 0.25)
+        for z in range(1, max(1, h) + 1): blk("dirt" if z < h else "grass", x, y, z)
+# path from the door toward the camera side
+for y in range(-12, 4):
+    blk("path", 5, y, 0)
+    if y % 3: blk("path", 4 + (y % 2) * 2, y, 0)
+# plank house: x 2..8, y 4..10, walls z 1..4 (z index = block whose top is at z*B), cobble base, log corners
+HX0, HX1, HY0, HY1 = 2, 8, 4, 10
+for x in range(HX0, HX1 + 1):
+    for y in range(HY0, HY1 + 1):
+        blk("oak", x, y, 0)                                   # floor
+        edge = x in (HX0, HX1) or y in (HY0, HY1)
+        if edge:
+            corner = x in (HX0, HX1) and y in (HY0, HY1)
+            for z in range(1, 5):
+                blk("log" if corner else ("cobble" if z == 1 else "oak"), x, y, z)
+for (x, y, z) in [(5, HY0, 1), (5, HY0, 2)]: BLK.pop((x, y, z), None)                        # doorway
+for (x, y, z) in [(3, HY0, 2), (7, HY0, 2), (HX0, 6, 2), (HX0, 8, 2), (HX1, 6, 2), (HX1, 8, 2), (4, HY1, 2), (6, HY1, 2), (4, HY1, 3), (6, HY1, 3)]:
+    blk("glass", x, y, z)
+for i, z in enumerate(range(5, 9)):                                                         # stepped plank roof
+    for x in range(HX0 - 1 + i, HX1 + 2 - i):
+        for y in range(HY0 - 1 + i, HY1 + 2 - i):
+            if i == 0 or x in (HX0 - 1 + i, HX1 + 1 - i) or y in (HY0 - 1 + i, HY1 + 1 - i) or z == 8:
+                blk("log" if i == 0 and (x in (HX0 - 1, HX1 + 1) and y in (HY0 - 1, HY1 + 1)) else "oak", x, y, z)
+blk("chest", 7, 9, 1); blk("craft", 3, 9, 1)
+# oak trees
+def tree(x, y, h=5, leaves="leaves"):
+    for z in range(1, h + 1): blk("log", x, y, z)
+    for z in (h - 1, h):
+        for dx in range(-2, 3):
+            for dy in range(-2, 3):
+                if (dx, dy) == (0, 0) or (abs(dx) == 2 and abs(dy) == 2 and rr.random() < 0.6): continue
+                BLK.setdefault((x + dx, y + dy, z), leaves)
+    for z in (h + 1, h + 2):
+        for dx in range(-1, 2):
+            for dy in range(-1, 2):
+                if z == h + 2 and abs(dx) + abs(dy) == 2: continue
+                BLK.setdefault((x + dx, y + dy, z), leaves)
+tree(-4, 7, 5); tree(-8, 13, 6, "leaves2"); tree(12, 8, 5, "leaves2"); tree(14, 15, 6); tree(-12, 3, 5); tree(1, 16, 6, "leaves2")
+build_blocks()
+# door: an open oak door in the doorway (hinged on the left jamb)
+DOOR = tex_box("door", (B, 3 * PX, 2 * B), (5 * B + 1.5 * PX, HY0 * B + 0.5 * B, 0), MAT["odoor"], MAT["oak"], rotz=math.radians(90))
+DOOR.location = (5 * B + 1.5 * PX, (HY0 + 1.5) * B, 0)
+for i, (x, y) in enumerate([(1, 1), (-2, 2), (8, 2), (9, 0), (-1, -2), (3, -3), (10, -4), (-6, -1), (7, -6), (-3, 4)]):
+    sprite("flower%d" % i, MAT["poppy" if i % 2 else "dandelion"], ((x + 0.5) * B, (y + 0.5) * B, 0), 0.6 * B)
+# MC-like flat clouds
+cm = bpy.data.materials.new("cloud")
+try: cm.use_nodes = True
+except Exception: pass
+cb = cm.node_tree.nodes["Principled BSDF"]; cb.inputs["Base Color"].default_value = (1, 1, 1, 1)
+cb.inputs["Emission Color"].default_value = (1, 1, 1, 1); cb.inputs["Emission Strength"].default_value = 0.6
+for i, (cx, cy, w, d) in enumerate([(-30, 90, 24, 10), (15, 110, 30, 12), (55, 95, 20, 8), (-60, 120, 28, 12), (35, 70, 14, 6)]):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=(cx, cy, 34))
+    c = bpy.context.active_object; c.scale = (w, d, 1.6); c.data.materials.append(cm); c.name = "cloud%d" % i
+    c.visible_shadow = False
+
+# ---------------- sky + sun ----------------
+w = bpy.data.worlds.new("sky"); sc.world = w
+try: w.use_nodes = True
+except Exception: pass
+N, L = w.node_tree.nodes, w.node_tree.links
+for n in list(N): N.remove(n)
+tc = N.new("ShaderNodeTexCoord"); sep = N.new("ShaderNodeSeparateXYZ"); L.new(tc.outputs["Generated"], sep.inputs["Vector"])
+ramp = N.new("ShaderNodeValToRGB"); L.new(sep.outputs["Z"], ramp.inputs["Fac"])
+ramp.color_ramp.elements[0].position = 0.0; ramp.color_ramp.elements[0].color = SKY_HOR + (1,)
+ramp.color_ramp.elements[1].position = 0.45; ramp.color_ramp.elements[1].color = SKY_TOP + (1,)
+bg_cam = N.new("ShaderNodeBackground"); L.new(ramp.outputs["Color"], bg_cam.inputs["Color"]); bg_cam.inputs["Strength"].default_value = 1.0
+bg_lit = N.new("ShaderNodeBackground"); bg_lit.inputs["Color"].default_value = (0.62, 0.75, 1.0, 1); bg_lit.inputs["Strength"].default_value = 0.75
+lp = N.new("ShaderNodeLightPath"); mix = N.new("ShaderNodeMixShader")
+L.new(lp.outputs["Is Camera Ray"], mix.inputs["Fac"]); L.new(bg_lit.outputs["Background"], mix.inputs[1]); L.new(bg_cam.outputs["Background"], mix.inputs[2])
+wo = N.new("ShaderNodeOutputWorld"); L.new(mix.outputs["Shader"], wo.inputs["Surface"])
+sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN")); sc.collection.objects.link(sun)
+sun.data.energy = 4.2; sun.data.angle = math.radians(0.6); sun.data.color = (1.0, 0.97, 0.92)
+sun.rotation_euler = Euler((math.radians(42), 0, math.radians(-35)), "XYZ")     # light from front-left, high
+
+# ---------------- characters: two appended rig instances ----------------
+sys.path.insert(0, HERE)
+import rig_skins
+RIGNAME = "R-G MC Rig v1.0"
+def append_rig(tag, skin_name):
+    before_imgs = set(bpy.data.images); before_objs = set(bpy.data.objects)
+    with bpy.data.libraries.load(RIG_BLEND, link=False) as (src_, dst):
+        dst.collections = [RIGNAME]
+    col = dst.collections[0]; col.name = "rig_" + tag
+    sc.collection.children.link(col)
+    new_objs = [o for o in bpy.data.objects if o not in before_objs]
+    arm = [o for o in new_objs if o.type == "ARMATURE"][0]; arm.name = "rig_" + tag
+    sett = [o for o in new_objs if o.name.startswith("_設定")][0]
+    imgs = [im for im in bpy.data.images if im not in before_imgs and im.name.startswith("blenderSteve")]
+    px = rig_skins.make_skin(skin_name)
+    for im in imgs:
+        im.name = "skin_" + tag
+        if tuple(im.size) != (64, 64): im.scale(64, 64)
+        im.pixels.foreach_set(np.ascontiguousarray(px[::-1]).ravel().astype(np.float32))
+        im.update(); im.pack()
+    for o in new_objs:
+        for s in o.material_slots:
+            if s.material and s.material.node_tree:
+                for n in s.material.node_tree.nodes:
+                    if n.type == "TEX_IMAGE": n.interpolation = "Closest"
+    if arm.animation_data: arm.animation_data.action = None
+    for pb in arm.pose.bones:
+        pb.location = (0, 0, 0); pb.scale = (1, 1, 1); pb.rotation_quaternion = (1, 0, 0, 0); pb.rotation_euler = (0, 0, 0)
+    log("appended", tag, arm.name, "objs", len(new_objs), "imgs", [i.name for i in imgs], "settings", sett.name)
+    return {"arm": arm, "set": sett, "objs": new_objs, "col": col, "tag": tag}
+JJ = append_rig("JJ", "jj")
+MK = append_rig("Mikey", "mikey")
+
+def set_prop(pb, key, val):
+    try: pb[key] = val
+    except Exception as e: log("prop fail", pb.name, key, e)
+def eye_colors(ch, white, pupil, reflect=True):
+    pbs = ch["arm"].pose.bones
+    set_prop(pbs["R_eye_edit"], "カラー", white); set_prop(pbs["L_eye_edit.001"], "カラー", white)
+    set_prop(pbs["R_eye_edit.001"], "カラー", pupil); set_prop(pbs["L_eye_edit"], "カラー", pupil)
+    set_prop(pbs["R_eye_edit.001"], "反射光", reflect); set_prop(pbs["L_eye_edit"], "反射光", reflect)
+def mouth_color(ch, c): set_prop(ch["arm"].pose.bones["Mouse_edit"], "カラー", c)
+# official looks: JJ light-blue eyes with white outer pixel; Mikey black dot eyes, painted open mouth
+eye_colors(JJ, [1.0, 1.0, 1.0], [0.10, 0.58, 0.88], True)
+eye_colors(MK, [0.0, 0.0, 0.0], [0.0, 0.0, 0.0], False)
+mouth_color(JJ, [0.16, 0.025, 0.02]); mouth_color(MK, [0.02, 0.02, 0.02])
+
+# ---------------- posing helpers (armature space: X forward, Y character's left, Z up) ----------------
+AX = {"X": Vector((1, 0, 0)), "Y": Vector((0, 1, 0)), "Z": Vector((0, 0, 1))}
+def P(ch, name): return ch["arm"].pose.bones[name]
+def rot(ch, name, axis, deg):
+    pb = P(ch, name)
+    R = pb.bone.matrix_local.to_quaternion()
+    q = R.inverted() @ Quaternion(AX[axis], math.radians(deg)) @ R
+    if pb.rotation_mode == "QUATERNION": pb.rotation_quaternion = q @ pb.rotation_quaternion
+    else: pb.rotation_euler = (q @ pb.rotation_euler.to_quaternion()).to_euler(pb.rotation_mode)
+def bend(ch, name, rad):       # elbows (-2..0) and knees (0..1.75): the rig's own hinge axis
+    pb = P(ch, name); e = pb.rotation_euler.copy(); e.x = rad; pb.rotation_euler = e
+def loc_arm(ch, name, v):
+    pb = P(ch, name); pb.location = pb.bone.matrix_local.to_3x3().inverted() @ Vector(v)
+def reset(ch):
+    for pb in ch["arm"].pose.bones:
+        pb.location = (0, 0, 0); pb.scale = (1, 1, 1); pb.rotation_quaternion = (1, 0, 0, 0); pb.rotation_euler = (0, 0, 0)
+def face(ch, eyes="B", pupil=(0, 0), pupil_scale=1.0, lids=(0, 0), lid_tilt=0.0, mouth=None, blink=0.0):
+    """eyes: 'A' default 1 px tall, 'B' 2 px, 'C' 3 px (rig presets); pupil=(right/left shift, up/down) px;
+       lids=(upper down 0..1, lower up 0..1); lid_tilt rad (+-0.5); mouth=(width px, height px, down px) or None = rig default/none"""
+    tall = {"A": 1, "B": 2, "C": 3}[eyes]
+    P(ch, "Eye").location = (-(tall - 1) * 0.5, 0, 0)
+    for s in ("R", "L"):
+        P(ch, s + "_Eye").scale = (tall, 1, 1)
+        if tall > 1:
+            P(ch, s + "_Pupils.001").location = (-0.075 if tall == 2 else -0.1, 0, 0)
+            P(ch, s + "_Pupils.001").scale = (1.0 / tall, 1, 1)
+        P(ch, s + "_Upper_Eyelid").location = (lids[0], 0, 0)
+        P(ch, s + "_Lower_Eyelid").location = (lids[1], 0, 0)
+        e = Euler((0, lid_tilt if s == "R" else -lid_tilt, 0)); P(ch, s + "_Upper_Eyelid").rotation_euler = e
+    P(ch, "Pupils_Position").location = (pupil[1], 0, pupil[0])
+    P(ch, "Pupils_Position").scale = (pupil_scale, 1, pupil_scale)
+    P(ch, "Eye_Open").location = (blink * 2.0, 0, 0)
+    if mouth is None:
+        P(ch, "Lip").scale = (0, 1, 0)
+    else:
+        wpx, hpx, dn = mouth
+        P(ch, "Lip").scale = (hpx, 1, wpx / 2.0)
+        P(ch, "Lip").location = (-(hpx - 1) * 0.5 - dn, 0, 0)
+def place(ch, x, y, facing_deg):
+    """facing_deg: direction the character looks, 0 = -Y (toward a camera at -Y), 90 = +X, -90 = -X, 180 = +Y"""
+    a = ch["arm"]; a.location = (x, y, a.location.z); a.rotation_euler = (0, 0, math.radians(-90 + facing_deg))
+def ground(ch):
+    """drop the rig so its feet stand on z = 0 (rest pose)"""
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get(); zmin = 1e9
+    for o in ch["objs"]:
+        if o.type == "MESH" and ("Leg" in o.name) and not o.hide_render:
+            oe = o.evaluated_get(dg)
+            for v in oe.data.vertices: zmin = min(zmin, (oe.matrix_world @ v.co).z)
+    ch["arm"].location.z -= zmin
+    log("ground", ch["tag"], "zmin", round(zmin, 4), "arm scale", tuple(round(v, 4) for v in ch["arm"].matrix_world.to_scale()), "delta", tuple(ch["arm"].delta_scale))
+for ch in (JJ, MK): ch["arm"].location = (0, 0, 0)
+ground(JJ); ground(MK)
+OFF = (100, 100)
+def hide(ch): place(ch, OFF[0] + (0 if ch is JJ else 3), OFF[1], 0)
+
+# Mikey's 1 px dot eyes sit in the outermost face column, which the rig's eye bones cannot reach (location limit),
+# so they are painted in his skin and the rig eyes are switched off (Eye_None preset values)
+def mikey_eyes(ch):
+    for s in ("R", "L"):
+        P(ch, s + "_Eye").scale = (0, 1, 0)
+
+# ---------------- camera ----------------
+cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
+cam.data.sensor_width = 36
+def look(pos, target, lens=40, fstop=None, focus=None):
+    cam.location = Vector(pos); cam.data.lens = lens
+    cam.rotation_euler = (Vector(target) - Vector(pos)).to_track_quat("-Z", "Y").to_euler()
+    if fstop:
+        cam.data.dof.use_dof = True; cam.data.dof.aperture_fstop = fstop
+        cam.data.dof.focus_distance = focus or (Vector(target) - Vector(pos)).length
+    else: cam.data.dof.use_dof = False
+def render(name):
+    sc.render.filepath = os.path.join(OUT, name)
+    t = time.time(); bpy.ops.render.render(write_still=True)
+    log("RENDER_SECONDS", name, round(time.time() - t, 1))
+
+# ---------------- shots ----------------
+HEAD = 1.72
+def door_front(): return (5.5 * B, HY0 * B)
+if SHOT == "a":           # JJ waving, happy, medium shot outdoors
+    hide(MK); reset(JJ)
+    place(JJ, 0.6, 0.2, 12)
+    rot(JJ, "R_Arm", "X", -150); rot(JJ, "R_Arm", "Y", -15); bend(JJ, "R_Arm_Bottom", -0.55)
+    rot(JJ, "L_Arm", "X", 7); rot(JJ, "L_Arm", "Y", -6)
+    rot(JJ, "Chest", "X", 4); rot(JJ, "head", "X", 7); rot(JJ, "head", "Z", -6); rot(JJ, "head", "Y", -4)
+    rot(JJ, "R_Leg", "Y", -6); rot(JJ, "L_Leg", "Y", 5); rot(JJ, "L_Leg", "X", 3)
+    face(JJ, eyes="B", lids=(0.0, 0.45), mouth=(4, 2, 0.0))
+    look((-0.1, -2.75, 1.5), (0.55, 0.2, 1.5), lens=32, fstop=4.0, focus=2.9)
+    render("a_jj_wave.png")
+elif SHOT == "b":         # Mikey close-up, typical expression (big derpy grin, head tilt, looking at us)
+    hide(JJ); reset(MK)
+    place(MK, -1.2, 0.8, -8)
+    mikey_eyes(MK); face(MK, eyes="A", mouth=None); mikey_eyes(MK)
+    rot(MK, "head", "X", 10); rot(MK, "head", "Y", -6); rot(MK, "head", "Z", 5)
+    rot(MK, "R_Arm", "Y", -20); rot(MK, "R_Arm", "X", -8); bend(MK, "R_Arm_Bottom", -0.4)
+    rot(MK, "L_Arm", "X", 6)
+    look((-1.45, -2.55, 1.62), (-1.2, 0.8, 1.58), lens=85, fstop=2.8)
+    render("b_mikey_cu.png")
+elif SHOT == "c":         # two-shot by the plank house door, facing each other
+    reset(JJ); reset(MK)
+    dx, dy = door_front()
+    place(JJ, dx - 1.05, dy - 1.25, 62); place(MK, dx + 1.05, dy - 1.25, -62)
+    rot(JJ, "R_Arm", "Y", -35); bend(JJ, "R_Arm_Bottom", -0.9); rot(JJ, "R_Arm", "X", -6)
+    rot(JJ, "head", "Y", 4); rot(JJ, "head", "Z", 4); rot(JJ, "Chest", "Z", 4)
+    face(JJ, eyes="B", lids=(0.0, 0.2), mouth=(2, 1, 0.0))
+    mikey_eyes(MK); face(MK, eyes="A", mouth=None); mikey_eyes(MK)
+    rot(MK, "head", "X", -8); rot(MK, "head", "Y", -5)
+    rot(MK, "L_Arm", "Y", -25); rot(MK, "R_Arm", "Y", -25); bend(MK, "L_Arm_Bottom", -1.3); bend(MK, "R_Arm_Bottom", -1.3)
+    rot(MK, "L_Arm", "X", -12); rot(MK, "R_Arm", "X", 12)
+    look((dx + 0.15, dy - 5.6, 1.45), (dx, dy - 0.9, 1.3), lens=45, fstop=5.6)
+    render("c_two_shot_door.png")
+elif SHOT == "d":         # JJ scared, indoors
+    hide(MK); reset(JJ)
+    jx, jy = 5.4 * B, 8.3 * B
+    place(JJ, jx, jy, 8)
+    rot(JJ, "R_Arm", "Y", -95); rot(JJ, "R_Arm", "X", -22); bend(JJ, "R_Arm_Bottom", -1.1)
+    rot(JJ, "L_Arm", "Y", -85); rot(JJ, "L_Arm", "X", 25); bend(JJ, "L_Arm_Bottom", -1.25)
+    rot(JJ, "Chest", "Y", -10); rot(JJ, "head", "Y", -8); rot(JJ, "head", "X", 5)
+    rot(JJ, "R_Leg", "Y", 10); rot(JJ, "L_Leg", "Y", -14); bend(JJ, "L_Leg_Bottom", 0.35)
+    face(JJ, eyes="C", pupil_scale=0.6, lids=(0.0, 0.0), lid_tilt=0.35, mouth=(2, 3, 0.2))
+    lamp = bpy.data.objects.new("room", bpy.data.lights.new("room", "AREA")); sc.collection.objects.link(lamp)
+    lamp.data.shape = "RECTANGLE"; lamp.data.size = 3.5 * B; lamp.data.size_y = 3.5 * B; lamp.data.energy = 260; lamp.data.color = (1.0, 0.93, 0.82)
+    lamp.location = (5.5 * B, 7.5 * B, 3.85 * B)
+    look((5.6 * B, 4.7 * B, 1.55), (jx, jy, 1.32), lens=26, fstop=5.6, focus=(Vector((jx, jy, 1.4)) - Vector((5.6 * B, 4.7 * B, 1.55))).length)
+    render("d_jj_scared_indoor.png")
+elif SHOT.startswith("walk"):      # Mikey walk cycle, 24 frames, side tracking camera
+    _, f0, f1 = SHOT.split("_"); f0, f1 = int(f0), int(f1)
+    hide(JJ)
+    sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = 0.4
+    y0 = -1.5; x0 = -3.2; v = 1.464     # m per 24 frames (= 24 px of the rig)
+    place(MK, x0, y0, 90)
+    arm = MK["arm"]
+    def key_pose(f):
+        reset(MK); mikey_eyes(MK); face(MK, eyes="A", mouth=None); mikey_eyes(MK)
+        ph = 2 * math.pi * (f - 1) / 24.0
+        s, c = math.sin(ph), math.cos(ph)
+        A = 30.0
+        rot(MK, "L_Leg", "Y", -A * s); rot(MK, "R_Leg", "Y", A * s)
+        bend(MK, "L_Leg_Bottom", 0.75 * max(0.0, c) ** 1.5); bend(MK, "R_Leg_Bottom", 0.75 * max(0.0, -c) ** 1.5)
+        rot(MK, "R_Arm", "Y", -24 * s); rot(MK, "L_Arm", "Y", 24 * s)
+        rot(MK, "R_Arm", "X", -4); rot(MK, "L_Arm", "X", 4)
+        bend(MK, "R_Arm_Bottom", -0.25 - 0.2 * max(0, s)); bend(MK, "L_Arm_Bottom", -0.25 - 0.2 * max(0, -s))
+        rot(MK, "Chest", "Z", 5 * s); rot(MK, "Chest", "Y", 3)
+        rot(MK, "head", "Z", -4 * s); rot(MK, "head", "X", 3 * math.sin(ph + 0.6)); rot(MK, "head", "Y", -2 + 2 * math.cos(2 * ph))
+        bob = 0.9 * (math.cos(2 * ph) + 1) / 2 - 0.9
+        loc_arm(MK, "Root_Second", (0, 0, bob))
+        loc_arm(MK, "Root_Main", (24.0 * (f - 1) / 24.0, 0, 0))
+        blink = {14: 0.5, 15: 1.0, 16: 0.5}.get(f, 0.0)
+        P(MK, "Eye_Open").location = (blink * 2.0, 0, 0)
+        for pb in arm.pose.bones:
+            pb.keyframe_insert("location", frame=f); pb.keyframe_insert("scale", frame=f)
+            pb.keyframe_insert("rotation_quaternion" if pb.rotation_mode == "QUATERNION" else "rotation_euler", frame=f)
+    for f in range(0, 26): key_pose(f)        # frames 0 and 25 for motion blur
+    for f in range(f0, f1 + 1):
+        sc.frame_set(f)
+        hx_ = x0 + v * (f - 1) / 24.0
+        look((hx_ + 0.35, y0 - 4.3, 1.25), (hx_ + 0.35, y0, 1.0), lens=40, fstop=8.0)
+        render("walk_%04d.png" % f)
+log("TOTAL_SECONDS", round(time.time() - T0, 1))

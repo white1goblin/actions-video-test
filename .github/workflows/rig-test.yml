@@ -72,14 +72,34 @@ jobs:
             ./blender-5.0.1-linux-x64/blender -b --factory-startup -P bundles/rig/${{ inputs.script }} -- $PWD/out 2>&1 | grep -vE "^Fra:|Sample [0-9]+/" > out/log.txt || true
           fi
           tail -n 60 out/log.txt; grep -E "RENDER_SECONDS|Error|Traceback" out/log.txt || true
-          if ls out/walk_*.png > /dev/null 2>&1; then
-            ffmpeg -y -loglevel error -framerate 24 -i out/walk_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 16 out/walk.mp4
-            ffmpeg -y -loglevel error -stream_loop 2 -framerate 24 -i out/walk_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 16 out/walk_loop3.mp4
-          fi
           ls -la out; date
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: rig-${{ matrix.shot }}
+          path: out/
+          retention-days: 7
+  assemble:
+    needs: render
+    if: always() && contains(inputs.shots, 'walk')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: rig-walk_*
+          merge-multiple: true
+          path: frames
+      - name: mp4
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          ls frames | head -40
+          mkdir -p out
+          ffmpeg -y -loglevel error -framerate 24 -start_number 1 -i frames/walk_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 16 out/walk.mp4
+          ffmpeg -y -loglevel error -stream_loop 3 -framerate 24 -start_number 1 -i frames/walk_%04d.png -c:v libx264 -pix_fmt yuv420p -crf 16 out/walk_loop4.mp4
+          grep -h RENDER_SECONDS frames/log.txt || true
+          ls -la out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rig-walk-mp4
           path: out/
           retention-days: 7

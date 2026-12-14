@@ -37,11 +37,11 @@ def pick(rr, pal, wts=None): return pal[rr.choices(range(len(pal)), wts)[0]] if 
 
 # ---------------- JJ ----------------
 JJ = dict(skin=hx("f2b48c"), skin2=hx("e6a27a"), neck=hx("e8b07a"), hair=hx("6b3a2a"), hair2=hx("5a2f22"), hair3=hx("7a4632"),
-          red=hx("c8141c"), red2=hx("a50f16"), red3=hx("dc2a2a"), white=hx("f4f4f4"), white2=hx("dcdcdc"), white3=hx("c8c8c8"),
-          black=hx("141414"), pant=hx("1e1e1e"), pant2=hx("2a2a2a"), pant3=hx("161616"), mag=hx("ee10c8"), mag2=hx("c20aa2"), sole=hx("f0f0f0"))
+          red=hx("c8141c"), red2=hx("b8121a"), red3=hx("d41c22"), white=hx("f4f4f4"), white2=hx("dcdcdc"), white3=hx("c8c8c8"),
+          black=hx("141414"), pant=hx("1e1e1e"), pant2=hx("262626"), pant3=hx("191919"), mag=hx("ee10c8"), mag2=hx("c20aa2"), sole=hx("f0f0f0"))
 def jj_paint(part, face, x, y, w, h, rr):
     p = JJ
-    red = lambda: pick(rr, [p["red"], p["red2"], p["red3"]], [6, 2, 1])
+    red = lambda: pick(rr, [p["red"], p["red2"], p["red3"]], [8, 2, 1])
     hair = lambda: pick(rr, [p["hair"], p["hair2"], p["hair3"]], [6, 2, 1])
     if part == "head":
         if face == "top": return hair()
@@ -93,14 +93,18 @@ def jj_paint(part, face, x, y, w, h, rr):
     return None      # overlay layers stay empty
 
 # ---------------- Mikey ----------------
-MK = dict(g=hx("52b83a"), g2=hx("46a632"), g3=hx("5fc646"), g4=hx("3c962a"), gd=hx("2f7f22"), gb=hx("1ec81e"),
+MK = dict(g=hx("52b83a"), g2=hx("4aae35"), g3=hx("5abf42"), g4=hx("3c962a"), gd=hx("2f7f22"), gb=hx("1ec81e"), blk=hx("0c0c0c"), tongue=hx("e8141c"),
           pl=hx("8c7a1e"), pl2=hx("7a6a18"), pl3=hx("a08e2a"), pl4=hx("6a5a12"), sh=hx("4e6e22"), sh2=hx("3e5a1a"), sh3=hx("5e8028"))
 def mikey_paint(part, face, x, y, w, h, rr):
     p = MK
-    g = lambda: pick(rr, [p["g"], p["g2"], p["g3"], p["g4"]], [6, 3, 2, 1])
+    g = lambda: pick(rr, [p["g"], p["g2"], p["g3"], p["g4"]], [8, 3, 2, 0.5])
     if part == "head":
         if face == "front":
             if y == 2 and x in (1, 6): return p["gb"]            # bright brow highlights seen on the official skin
+            if y == 4 and x in (0, 7): return p["blk"]          # dot eyes in the outermost columns
+            if y == 5 and 3 <= x <= 6: return p["blk"]          # open derp mouth
+            if y == 6 and x == 3: return p["blk"]
+            if y == 6 and x in (4, 5): return p["tongue"]
             return g()
         return g()
     if part == "body":
