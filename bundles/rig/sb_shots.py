@@ -23,7 +23,7 @@ def _():
     shot_cam((DEEP[0], DEEP[1] - 2.25, -0.95), (DEEP[0], DEEP[1], -0.95), 50, 2.8)
     cp(JJ, "flail", DEEP[0], DEEP[1], 0, "MK", "scared", mouth="shock", floor=-2.55, pitch=-8)
     bubbles((DEEP[0], DEEP[1] - 0.35, -0.75), 26, 0.35, zr=(0.0, 0.6))
-    underwater(tint=(0.85, 0.78, 0.62), haze=(0.04, 0.03, 0.01))
+    underwater(tint=(0.5, 0.78, 0.76), haze=(0.03, 0.07, 0.065))
 @S(2)
 def _():
     grade("sunset")
@@ -179,14 +179,14 @@ def _():
 @S(23)
 def _():
     grade("day")
-    shot_cam((-11.9, -11.0, 1.2), JJ_DOCK + (0.85,), 50, 4)
+    shot_cam((-11.6, -11.4, 1.35), (JJ_DOCK[0] - 0.2, JJ_DOCK[1] - 0.2, 0.75), 50, 5.6)
     cp(JJ, "bow_low", JJ_DOCK[0], JJ_DOCK[1], -100, "MK", "blank", nod=10)
     bow(JJ, arrow=False)
     arrow((JJ_DOCK[0] - 0.35, JJ_DOCK[1] - 0.15, 0.02), 30, 0)
 @S(24)
 def _():
     grade("day")
-    shot_cam((-4.5, -12.6, 0.9), (-6.4, -10.2, 0.4), 35, 4)
+    shot_cam((-4.9, -11.7, 1.7), (-6.5, -10.1, 0.5), 35, 4)
     cp(JJ, "float_back", -6.4, -10.2, 135, "MK", "closed", mouth="happy", floor=-0.98, pitch=-38)
     lily_pads([(-5.95, -11.6), (-6.6, -11.9)], seed=21)
 @S(25)
@@ -441,7 +441,7 @@ def _():
     cp(JJ, "flail", DEEP[0], DEEP[1], 0, "MK", "scared", mouth="shock", floor=-2.55, pitch=-8)
     t = totem(pips=2, crack=2); place_ob(t, (DEEP[0] + 0.45, DEEP[1] + 0.2, -0.45), 0, 0, 25)
     bubbles((DEEP[0], DEEP[1] - 0.35, -0.75), 26, 0.35, zr=(0.0, 0.6))
-    underwater(tint=(0.85, 0.78, 0.62), haze=(0.04, 0.03, 0.01))
+    underwater(tint=(0.5, 0.78, 0.76), haze=(0.03, 0.07, 0.065))
 @S(55)
 def _():
     grade("sunset")
@@ -450,7 +450,7 @@ def _():
     held_totem(MK, "R", up=0.0, pips=2, crack=2)
     cp(JJ, "flail", -16.3, -3.2, 150, "MK", "scared", mouth="shock", floor=-2.85)
     bubbles((-14.4, -5.0, -1.3), 34, 0.6, zr=(0.0, 0.8))
-    underwater(tint=(0.85, 0.78, 0.62), haze=(0.04, 0.03, 0.01))
+    underwater(tint=(0.5, 0.78, 0.76), haze=(0.03, 0.07, 0.065))
 @S(56)
 def _():
     grade("sunset")
@@ -459,7 +459,7 @@ def _():
     cp(MK, "hold_fwd", -15.3, -3.6, -90, "JJ", "determined", floor=-2.85)
     held_totem(MK, "R", up=0.05, pips=2, crack=2)
     boxes("stems", [cbox((-16.6 + 0.35 * i, -5.3 + 0.1 * i, -1.6), (0.03, 0.03, 2.6), M("3a8a2a")) for i in range(3)])
-    underwater(tint=(0.85, 0.78, 0.62), haze=(0.04, 0.03, 0.01))
+    underwater(tint=(0.5, 0.78, 0.76), haze=(0.03, 0.07, 0.065))
 @S(57)
 def _():
     grade("sunset")
@@ -484,7 +484,7 @@ def _():
 @S(60)
 def _():
     grade("sunset")
-    shot_cam((-13.0, -4.1, 0.08), (-14.2, -4.35, -0.02), 85, 4, focus=1.23)
+    shot_cam((-13.35, -3.5, 0.1), (-14.2, -4.35, -0.04), 85, 4, focus=1.21)
     shard_pip((-14.2, -4.35, WATER_Z - 0.01), 1.6)
 @S(61)
 def _():
