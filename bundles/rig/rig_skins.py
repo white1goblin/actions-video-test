@@ -70,7 +70,7 @@ def jj_paint(part, face, x, y, w, h, rr):
                 if y == 5: return p["black"]
                 return red()
             if x in (1, 6): return red() if y < 11 else p["red2"]
-            if y == 0 and x in (3, 4): return p["neck"]
+            if y == 0 and x in (3, 4): return p["skin2"]                   # neck (was a yellowish pixel)
             return pick(rr, [p["white"], p["white2"]], [7, 1]) if y < 11 else p["white3"]
         if face == "back":
             if y < 4 and 1 <= x <= 6: return p["red2"] if y == 3 else red()      # hanging hood fold
@@ -95,23 +95,36 @@ def jj_paint(part, face, x, y, w, h, rr):
 # ---------------- Mikey ----------------
 MK = dict(g=hx("52b83a"), g2=hx("4aae35"), g3=hx("5abf42"), g4=hx("3c962a"), gd=hx("2f7f22"), gb=hx("1ec81e"), blk=hx("0c0c0c"), tongue=hx("e8141c"),
           pl=hx("8c7a1e"), pl2=hx("7a6a18"), pl3=hx("a08e2a"), pl4=hx("6a5a12"), sh=hx("4e6e22"), sh2=hx("3e5a1a"), sh3=hx("5e8028"))
+# head front of the official skin with the features painted out (radial shading, darker toward the edges); used on all head faces
+MK_HEAD = [l.split() for l in """
+2f831c 358b20 3e9826 45a22c 45a22c 3e9826 358b20 2f831c
+358b20 3e9826 45a22c 4dac32 4dac32 45a22c 3e9826 358b20
+3e9826 4dac32 4dac32 57b63b 57b63b 4dac32 4dac32 3e9826
+45a22c 4dac32 57b63b 57b63b 57b63b 57b63b 4dac32 45a22c
+45a22c 53b237 53b237 53b237 53b237 53b237 53b237 45a22c
+3e9826 53b237 53b237 53b237 53b237 53b237 53b237 3e9826
+358b20 53b237 53b237 53b237 53b237 53b237 53b237 358b20
+2f831c 358b20 53b237 53b237 53b237 53b237 358b20 2f831c""".strip().splitlines()]
+MK_BODY = [l.split() for l in """
+3b951d 358b20 757213 7b7814 7b7814 757213 358b20 3b951d
+2f831c 777413 726e12 726e12 726e12 777413 777413 2f831c
+5d5a0d 726e12 848015 848015 8f8a1b 848015 726e12 5d5a0d
+726e12 65620f 726e12 6b6711 6b6711 726e12 65620f 726e12
+5d5a0d 726e12 7b7814 777413 777413 7b7814 726e12 5d5a0d
+726e12 65620f 726e12 726e12 726e12 726e12 65620f 726e12
+5d5a0d 726e12 7b7814 837408 8f8a1b 7b7814 726e12 5d5a0d
+726e12 65620f 726e12 726e12 726e12 726e12 65620f 726e12
+5d5a0d 726e12 7b7814 827c10 8f8a1b 7b7814 726e12 5d5a0d
+726e12 65620f 726e12 726e12 726e12 726e12 65620f 726e12
+358b20 726e12 7b7814 837408 8f8a1b 7b7814 726e12 358b20
+2d7f19 2f831c 5d5a0d 65620f 726e12 5d5a0d 2f831c 2d7f19""".strip().splitlines()]
 def mikey_paint(part, face, x, y, w, h, rr):
     p = MK
     g = lambda: pick(rr, [p["g"], p["g2"], p["g3"], p["g4"]], [8, 3, 2, 0.5])
-    if part == "head":
-        if face == "front":
-            if y == 2 and x in (1, 6): return p["gb"]            # bright brow highlights seen on the official skin
-            if y == 4 and x in (0, 7): return p["blk"]          # dot eyes in the outermost columns
-            if y == 5 and 3 <= x <= 6: return p["blk"]          # open derp mouth
-            if y == 6 and x == 3: return p["blk"]
-            if y == 6 and x in (4, 5): return p["tongue"]
-            return g()
-        return g()
+    if part == "head":       # official radial shading, NO features: eyes, brows and mouth are the rig_face.py face piece
+        return hx(MK_HEAD[y][x])
     if part == "body":
-        if face == "front":
-            if x in (0, 7) or y == 11: return g()
-            if x in (1, 6) or y in (0, 10): return pick(rr, [p["pl2"], p["pl4"]], [3, 1])
-            return pick(rr, [p["pl"], p["pl2"], p["pl3"]], [5, 2, 1])            # plastron
+        if face == "front": return hx(MK_BODY[y][x])      # official plastron with the green collar under the chin (no seam)
         if face == "back":                                                       # shell
             if x in (0, 7) or y in (0, 11): return p["sh2"]
             if (x in (3, 4) and y % 4 == 0) or (y in (2, 6, 10) and x in (1, 6)): return p["sh2"]

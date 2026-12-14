@@ -1,7 +1,8 @@
 # Rig test scene: two R-G Simple MC Rig instances (Rig by Ra-gu, MIT) with our own code-painted skins of JJ (Zenichi) and Mikey
 # (unofficial Maizen fan work), a small block set built from our own pixel textures (bundles/voxel/vx_knock_mc_tex.py),
 # bright daylight, posed only through the rig's bones / face controls.
-# env: SHOT = a | b | c | d | walk_<from>_<to> ; SAMP, RX, RY ; RIG_BLEND = path to R-G_Rig_v1.0.blend
+# Faces: Mikey's eyes/brows/mouth and JJ's open mouth are the rig_face.py face piece (slabs on the head bone, driven by face_* props).
+# env: SHOT = a | b | c | d | walk_<from>_<to> | ma | mb | mc | md | je | f ; SAMP, RX, RY ; RIG_BLEND = path to R-G_Rig_v1.0.blend
 # usage: blender -b --factory-startup -P rig_scene.py -- OUTDIR
 import bpy, sys, os, math, time, random
 import numpy as np
@@ -16,6 +17,8 @@ SAMP = int(os.environ.get("SAMP", "64"))
 RX, RY = int(os.environ.get("RX", "1280")), int(os.environ.get("RY", "720"))
 RIG_BLEND = os.environ["RIG_BLEND"]
 T0 = time.time()
+try: bpy.context.preferences.filepaths.use_scripts_auto_execute = True      # drivers are simple expressions; belt and braces
+except Exception: pass
 def log(*a): print("RIGLOG", *a, flush=True)
 
 # ---------------- clean scene ----------------
@@ -193,6 +196,10 @@ for i, z in enumerate(range(5, 9)):                                             
             if i == 0 or x in (HX0 - 1 + i, HX1 + 1 - i) or y in (HY0 - 1 + i, HY1 + 1 - i) or z == 8:
                 blk("log" if i == 0 and (x in (HX0 - 1, HX1 + 1) and y in (HY0 - 1, HY1 + 1)) else "oak", x, y, z)
 blk("chest", 7, 9, 1); blk("craft", 3, 9, 1)
+# pond (shot f): one block deep, x -10..-5, y -4..0; water surface 2 px below the grass top, dirt bed
+PX0, PX1, PY0, PY1 = -10, -5, -4, 0
+for x in range(PX0, PX1 + 1):
+    for y in range(PY0, PY1 + 1): BLK.pop((x, y, 0), None)
 # oak trees
 def tree(x, y, h=5, leaves="leaves"):
     for z in range(1, h + 1): blk("log", x, y, z)
@@ -211,7 +218,19 @@ build_blocks()
 # door: an open oak door in the doorway (hinged on the left jamb)
 DOOR = tex_box("door", (B, 3 * PX, 2 * B), (5 * B + 1.5 * PX, HY0 * B + 0.5 * B, 0), MAT["odoor"], MAT["oak"], rotz=math.radians(90))
 DOOR.location = (5 * B + 1.5 * PX, (HY0 + 1.5) * B, 0)
-for i, (x, y) in enumerate([(1, 1), (-2, 2), (8, 2), (9, 0), (-1, -2), (3, -3), (10, -4), (-6, -1), (7, -6), (-3, 4)]):
+def water_tex(x, y, rr):
+    v = rr.random(); base = (0.16, 0.36, 0.86) if v < 0.6 else ((0.20, 0.44, 0.92) if v < 0.85 else (0.12, 0.28, 0.74))
+    if (x + 2 * y) % 7 == 0: base = (0.32, 0.56, 0.98)
+    return base + (1.0,)
+mk("water", water_tex, 40)
+wm = mat_tex("m_water", TX["water"], rough=0.06)
+wb = wm.node_tree.nodes["Principled BSDF"]; wb.inputs["Alpha"].default_value = 0.72; wb.inputs["Specular IOR Level"].default_value = 0.5
+wv = [(PX0 * B, PY0 * B, -2 * PX), ((PX1 + 1) * B, PY0 * B, -2 * PX), ((PX1 + 1) * B, (PY1 + 1) * B, -2 * PX), (PX0 * B, (PY1 + 1) * B, -2 * PX)]
+wme = bpy.data.meshes.new("water"); wme.from_pydata(wv, [], [(0, 1, 2, 3)]); wme.update()
+wul = wme.uv_layers.new(name="UV")
+for i, l in enumerate(wme.loops): wul.data[i].uv = (UVQ[i][0] * (PX1 - PX0 + 1), UVQ[i][1] * (PY1 - PY0 + 1))
+wme.materials.append(wm); WATER = bpy.data.objects.new("water", wme); sc.collection.objects.link(WATER)
+for i, (x, y) in enumerate([(1, 1), (-2, 2), (8, 2), (9, 0), (-1, -2), (3, -3), (10, -4), (-3, -6), (7, -6), (-3, 4)]):
     sprite("flower%d" % i, MAT["poppy" if i % 2 else "dandelion"], ((x + 0.5) * B, (y + 0.5) * B, 0), 0.6 * B)
 # MC-like flat clouds
 cm = bpy.data.materials.new("cloud")
@@ -321,6 +340,10 @@ def loc_arm(ch, name, v):
 def reset(ch):
     for pb in ch["arm"].pose.bones:
         pb.location = (0, 0, 0); pb.scale = (1, 1, 1); pb.rotation_quaternion = (1, 0, 0, 0); pb.rotation_euler = (0, 0, 0)
+    P(ch, "Lip").scale = (0, 1, 0)                     # the rig's mouth is replaced by the rig_face.py mouth piece
+    if ch["tag"] == "Mikey":
+        for s in ("R", "L"): P(ch, s + "_Eye").scale = (0, 1, 0)      # rig eyes off: Mikey's eyes are face-piece slabs
+    for k, v in rig_face.DEFAULTS["mikey" if ch["tag"] == "Mikey" else "jj"].items(): ch["arm"][k] = float(v)
 def face(ch, eyes="B", pupil=(0, 0), pupil_scale=1.0, lids=(0, 0), lid_tilt=0.0, mouth=None, blink=0.0):
     """eyes: 'A' default 1 px tall, 'B' 2 px, 'C' 3 px (rig presets); pupil=(right/left shift, up/down) px;
        lids=(upper down 0..1, lower up 0..1); lid_tilt rad (+-0.5); mouth=(width px, height px, down px) or None = rig default/none"""
@@ -337,12 +360,13 @@ def face(ch, eyes="B", pupil=(0, 0), pupil_scale=1.0, lids=(0, 0), lid_tilt=0.0,
     P(ch, "Pupils_Position").location = (pupil[1], 0, pupil[0])
     P(ch, "Pupils_Position").scale = (pupil_scale, 1, pupil_scale)
     P(ch, "Eye_Open").location = (blink * 2.0, 0, 0)
-    if mouth is None:
-        P(ch, "Lip").scale = (0, 1, 0)
-    else:
-        wpx, hpx, dn = mouth
-        P(ch, "Lip").scale = (hpx, 1, wpx / 2.0)
-        P(ch, "Lip").location = (-(hpx - 1) * 0.5 - dn, 0, 0)
+    P(ch, "Lip").scale = (0, 1, 0)
+    if ch["tag"] == "JJ":       # mouth=(width px, height px, down px) -> JJ's face-piece mouth
+        if mouth is None: ch["arm"]["face_mouth_width"] = 0.0
+        else:
+            wpx, hpx, dn = mouth
+            ch["arm"]["face_mouth_width"] = float(wpx); ch["arm"]["face_mouth_open"] = max(0.0, min(1.0, (hpx - 0.45) / 1.55))
+            ch["arm"]["face_mouth_y"] = -float(dn)
 def place(ch, x, y, facing_deg):
     """facing_deg: direction the character looks, 0 = -Y (toward a camera at -Y), 90 = +X, -90 = -X, 180 = +Y"""
     a = ch["arm"]; a.location = (x, y, a.location.z); a.rotation_euler = (0, 0, math.radians(-90 + facing_deg))
@@ -358,6 +382,9 @@ def ground(ch):
     log("ground", ch["tag"], "zmin", round(zmin, 4), "arm scale", tuple(round(v, 4) for v in ch["arm"].matrix_world.to_scale()), "delta", tuple(ch["arm"].delta_scale))
 for ch in (JJ, MK): ch["arm"].location = (0, 0, 0)
 ground(JJ); ground(MK)
+import rig_face
+FACE = {"JJ": rig_face.build_face(JJ["arm"], "JJ", "jj", JJ["col"]), "Mikey": rig_face.build_face(MK["arm"], "Mikey", "mikey", MK["col"])}
+def fset(ch, **kw): rig_face.set_face(ch["arm"], **kw)
 OFF = (100, 100)
 def hide(ch): place(ch, OFF[0] + (0 if ch is JJ else 3), OFF[1], 0)
 
@@ -366,6 +393,7 @@ def hide(ch): place(ch, OFF[0] + (0 if ch is JJ else 3), OFF[1], 0)
 def mikey_eyes(ch):
     for s in ("R", "L"):
         P(ch, s + "_Eye").scale = (0, 1, 0)
+    P(ch, "Lip").scale = (0, 1, 0)
 
 # ---------------- camera ----------------
 cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam")); sc.collection.objects.link(cam); sc.camera = cam
@@ -431,6 +459,129 @@ elif SHOT == "d":         # JJ scared, indoors
     lamp.location = (5.5 * B, 7.5 * B, 3.85 * B)
     look((6.0 * B, 5.25 * B, 1.55), (jx, jy, 1.32), lens=24, fstop=5.6, focus=(Vector((jx, jy, 1.4)) - Vector((6.0 * B, 5.25 * B, 1.55))).length)
     render("d_jj_scared_indoor.png")
+elif SHOT in ("ma", "mb", "mc", "md", "je", "f"):
+    def face_debug(ch):
+        bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+        for k, o in FACE[ch["tag"]].items():
+            oe = o.evaluated_get(dg)
+            log("FACE", ch["tag"], k, "world", tuple(round(c, 3) for c in oe.matrix_world.translation),
+                "loc", tuple(round(c, 2) for c in oe.location), "scale", tuple(round(c, 2) for c in oe.scale), "rot", tuple(round(c, 2) for c in oe.rotation_euler))
+        a = ch["arm"]; hb = P(ch, "head")
+        log("HEAD", ch["tag"], "head bone world head", tuple(round(c, 3) for c in a.matrix_world @ hb.head), "tail", tuple(round(c, 3) for c in a.matrix_world @ hb.tail))
+        if "R_Eye" in a.pose.bones: log("RIG R_Eye world", tuple(round(c, 3) for c in a.matrix_world @ P(ch, "R_Eye").head))
+    def mk_cu(name, facekw, head=(10, -6, 5), lens=85):
+        hide(JJ); reset(MK)
+        place(MK, -1.2, 0.8, -8)
+        rot(MK, "head", "X", head[0]); rot(MK, "head", "Y", head[1]); rot(MK, "head", "Z", head[2])
+        rot(MK, "R_Arm", "Y", -20); rot(MK, "R_Arm", "X", -8); bend(MK, "R_Arm_Bottom", -0.4); rot(MK, "L_Arm", "X", 6)
+        fset(MK, **facekw)
+        look((-1.45, -2.55, 1.70), (-1.2, 0.8, 1.64), lens=lens, fstop=2.8)
+    if SHOT == "ma":      # Mikey happy grin, close-up
+        mk_cu("ma", dict(mouth_open=1.6, mouth_width=4, mouth_smile=0.5, mouth_notch=1, tongue=1, brow_y=0.5, blink=0.3), head=(12, -8, 6))
+        face_debug(MK); render("ma_mikey_happy.png")
+    elif SHOT == "mb":    # Mikey scared: wide eyes, brows up, small open mouth
+        mk_cu("mb", dict(eye_size=2, brow_y=0.8, brow_tilt=18, mouth_width=2, mouth_open=1.2, mouth_notch=0, tongue=0, mouth_x=1), head=(-4, 4, -3))
+        rot(MK, "R_Arm", "Y", -40); bend(MK, "R_Arm_Bottom", -1.2)
+        face_debug(MK); render("mb_mikey_scared.png")
+    elif SHOT == "mc":    # Mikey angry: brows tilted down, mouth flat
+        mk_cu("mc", dict(brow_tilt=-25, brow_y=-0.5, blink=0.2, mouth_open=0, mouth_width=4, mouth_notch=0, tongue=0, mouth_x=0), head=(4, 3, -4))
+        face_debug(MK); render("mc_mikey_angry.png")
+    elif SHOT == "md":    # Mikey blink sequence, 6 frames
+        mk_cu("md", dict(), head=(6, -4, 3))
+        face_debug(MK)
+        for i, b in enumerate([0.0, 0.45, 1.0, 1.0, 0.5, 0.0]):
+            fset(MK, blink=b); sc.frame_set(1); bpy.context.view_layer.update()
+            dg = bpy.context.evaluated_depsgraph_get()
+            log("BLINK", i + 1, b, "eyeR scale z", round(FACE["Mikey"]["eyeR"].evaluated_get(dg).scale.z, 3))
+            render("md_mikey_blink_%d.png" % (i + 1))
+    elif SHOT == "je":    # JJ open-mouth shock close-up (mouth fix check)
+        hide(MK); reset(JJ)
+        place(JJ, -1.2, 0.8, -6)
+        rot(JJ, "head", "X", -5); rot(JJ, "head", "Y", 5); rot(JJ, "head", "Z", -4)
+        rot(JJ, "R_Arm", "Y", -60); rot(JJ, "R_Arm", "X", -30); bend(JJ, "R_Arm_Bottom", -1.4)
+        face(JJ, eyes="C", pupil_scale=0.6, lids=(0.0, 0.0), lid_tilt=0.35)
+        fset(JJ, mouth_width=3, mouth_open=1.0, tongue=1.0)
+        look((-1.45, -2.55, 1.70), (-1.2, 0.8, 1.64), lens=85, fstop=2.8)
+        face_debug(JJ); render("je_jj_shock.png")
+    elif SHOT == "f":     # two-shot by the pond, both holding a half-red/half-green totem, glow + flash
+        reset(JJ); reset(MK)
+        cx, cy = -6.8, -4.75
+        place(JJ, cx - 0.62, cy, 58); place(MK, cx + 0.62, cy, -58)
+        # inner arms raised forward holding the totems toward each other
+        rot(JJ, "L_Arm", "Y", -62); rot(JJ, "L_Arm", "X", 14); bend(JJ, "L_Arm_Bottom", -0.55)
+        rot(MK, "R_Arm", "Y", -62); rot(MK, "R_Arm", "X", -14); bend(MK, "R_Arm_Bottom", -0.55)
+        rot(JJ, "R_Arm", "Y", 8); rot(JJ, "R_Arm", "X", -6); rot(MK, "L_Arm", "Y", 8); rot(MK, "L_Arm", "X", 6)
+        rot(JJ, "head", "X", 6); rot(JJ, "head", "Z", 6); rot(MK, "head", "X", 6); rot(MK, "head", "Z", -6)
+        rot(JJ, "Chest", "Z", -4); rot(MK, "Chest", "Z", 4)
+        face(JJ, eyes="C", pupil_scale=0.6, lids=(0.0, 0.0), lid_tilt=0.3)
+        fset(JJ, mouth_width=2, mouth_open=0.8, tongue=0.7)
+        fset(MK, eye_size=2, brow_y=0.8, brow_tilt=16, mouth_width=2, mouth_open=1.1, mouth_notch=0, tongue=0, mouth_x=1)
+        bpy.context.view_layer.update()
+        # totem: our own 10x12 px voxel sprite, left half red (JJ), right half green (Mikey)
+        TOT = ["...oooo...", "..oooooo..", "..oeooeo..", "..oooooo..", "...dood...", "w...oo...w",
+               "ww.oooo.ww", "wwwoooowww", ".ww.oo.ww.", "...oooo...", "...o..o...", "...d..d..."]
+        from rig_face import flat_mat, s2l
+        TM = {("r", "o"): flat_mat("tr_o", s2l("d41c22"), 0.5, 1.2), ("r", "d"): flat_mat("tr_d", s2l("8a0c10"), 0.5, 0.6),
+              ("r", "w"): flat_mat("tr_w", s2l("ff5a40"), 0.5, 1.8), ("g", "o"): flat_mat("tg_o", s2l("3fcf2a"), 0.5, 1.2),
+              ("g", "d"): flat_mat("tg_d", s2l("1f7a16"), 0.5, 0.6), ("g", "w"): flat_mat("tg_w", s2l("8aff60"), 0.5, 1.8),
+              ("e", "e"): flat_mat("t_eye", s2l("080808"), 0.6)}
+        def totem(name, centre, yaw):
+            pz = 0.028; verts, faces, mids, mats = [], [], [], []
+            for r_, row in enumerate(TOT):
+                for c_, ch_ in enumerate(row):
+                    if ch_ == ".": continue
+                    key = ("e", "e") if ch_ == "e" else ("r" if c_ < 5 else "g", ch_)
+                    if key not in mats: mats.append(key)
+                    x0, z0 = (c_ - 5) * pz, (5.5 - r_) * pz
+                    b0 = len(verts)
+                    for (dx, dy, dz) in [(0, 0, 0), (1, 0, 0), (1, 1, 0), (0, 1, 0), (0, 0, 1), (1, 0, 1), (1, 1, 1), (0, 1, 1)]:
+                        verts.append((x0 + dx * pz, (dy - 0.5) * pz, z0 - pz + dz * pz))
+                    for f_ in [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7), (4, 5, 6, 7), (3, 2, 1, 0)]:
+                        faces.append(tuple(b0 + i for i in f_)); mids.append(mats.index(key))
+            me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces); me.update()
+            for k in mats: me.materials.append(TM[k])
+            for p_, m_ in zip(me.polygons, mids): p_.material_index = m_
+            ob = bpy.data.objects.new(name, me); sc.collection.objects.link(ob)
+            ob.location = centre; ob.rotation_euler = (0, 0, math.radians(yaw))
+            return ob
+        hJ = JJ["arm"].matrix_world @ P(JJ, "L_Arm_Item").head; hM = MK["arm"].matrix_world @ P(MK, "R_Arm_Item").head
+        log("hands", tuple(round(c, 3) for c in hJ), tuple(round(c, 3) for c in hM))
+        up = Vector((0, 0, 0.17))
+        tJ = totem("totemJJ", hJ + up, -14); tM = totem("totemMK", hM + up, 14)
+        mid = (tJ.location + tM.location) / 2 + Vector((0, -0.02, 0.02))
+        # flash: radial-alpha emissive billboard + pixel sparkles + coloured point lights
+        fm = bpy.data.materials.new("flash")
+        try: fm.use_nodes = True
+        except Exception: pass
+        Nf, Lf = fm.node_tree.nodes, fm.node_tree.links
+        for n in list(Nf): Nf.remove(n)
+        tc_ = Nf.new("ShaderNodeTexCoord"); gr = Nf.new("ShaderNodeTexGradient"); gr.gradient_type = "SPHERICAL"
+        Lf.new(tc_.outputs["Object"], gr.inputs["Vector"])
+        pw = Nf.new("ShaderNodeMath"); pw.operation = "POWER"; pw.inputs[1].default_value = 2.2; Lf.new(gr.outputs["Fac"], pw.inputs[0])
+        em = Nf.new("ShaderNodeEmission"); em.inputs["Color"].default_value = (1.0, 0.95, 0.7, 1); em.inputs["Strength"].default_value = 9.0
+        tr = Nf.new("ShaderNodeBsdfTransparent"); mx_ = Nf.new("ShaderNodeMixShader")
+        Lf.new(pw.outputs["Value"], mx_.inputs["Fac"]); Lf.new(tr.outputs["BSDF"], mx_.inputs[1]); Lf.new(em.outputs["Emission"], mx_.inputs[2])
+        out_ = Nf.new("ShaderNodeOutputMaterial"); Lf.new(mx_.outputs["Shader"], out_.inputs["Surface"])
+        bpy.ops.mesh.primitive_plane_add(size=2, location=mid)
+        fl = bpy.context.active_object; fl.name = "flash"; fl.scale = (0.42, 0.42, 0.42); fl.rotation_euler = (math.radians(90), 0, 0)
+        fl.data.materials.append(fm); fl.visible_shadow = False
+        try: fl.visible_diffuse = False; fl.visible_glossy = False
+        except Exception: pass
+        rs = random.Random(5)
+        spm = [flat_mat("sp_r", s2l("ff3a30"), 0.5, 10.0), flat_mat("sp_g", s2l("50ff40"), 0.5, 10.0), flat_mat("sp_w", s2l("fff6c0"), 0.5, 14.0)]
+        for i in range(34):
+            a_ = rs.uniform(0, 2 * math.pi); r_ = rs.uniform(0.12, 0.62); e_ = rs.uniform(-0.6, 0.6)
+            pos = mid + Vector((math.cos(a_) * r_, rs.uniform(-0.25, 0.1), math.sin(a_) * r_ * 0.8 + e_ * 0.15))
+            bpy.ops.mesh.primitive_cube_add(size=rs.choice([0.025, 0.035, 0.045]), location=pos)
+            c_ = bpy.context.active_object; c_.name = "spark%d" % i; c_.data.materials.append(spm[i % 3]); c_.visible_shadow = False
+            c_.rotation_euler = (0, rs.uniform(0, 1.5), 0)
+        for nm, pos, colr, en in (("glow_w", mid, (1.0, 0.92, 0.7), 60), ("glow_r", tJ.location + Vector((0, -0.1, 0)), (1.0, 0.2, 0.15), 25),
+                                  ("glow_g", tM.location + Vector((0, -0.1, 0)), (0.25, 1.0, 0.2), 25)):
+            L_ = bpy.data.objects.new(nm, bpy.data.lights.new(nm, "POINT")); sc.collection.objects.link(L_)
+            L_.data.energy = en; L_.data.color = colr; L_.data.shadow_soft_size = 0.05; L_.location = pos
+        face_debug(JJ); face_debug(MK)
+        look((cx, cy - 4.9, 1.95), (cx, cy + 0.2, 1.2), lens=35, fstop=5.6, focus=4.9)
+        render("f_two_shot_totem_pond.png")
 elif SHOT.startswith("walk"):      # Mikey walk cycle, 24 frames, side tracking camera
     _, f0, f1 = SHOT.split("_"); f0, f1 = int(f0), int(f1)
     hide(JJ)
