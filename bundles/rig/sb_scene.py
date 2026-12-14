@@ -166,8 +166,8 @@ def near_path(x, y):
     for (ax, ay), (bx_, by_) in zip(PATH, PATH[1:]):
         vx, vy = bx_ - ax, by_ - ay; L2 = vx * vx + vy * vy
         t = max(0, min(1, ((x - ax) * vx + (y - ay) * vy) / L2)); px_, py_ = ax + t * vx, ay + t * vy
-        if (x - px_) ** 2 + (y - py_) ** 2 < 6.5: return True
-    return (x + 17) ** 2 + (y - 23) ** 2 < 14
+        if (x - px_) ** 2 + (y - py_) ** 2 < 12: return True
+    return (x + 17) ** 2 + (y - 23) ** 2 < 30
 for gx in range(-32, -2, 4):
     for gy in range(6, 34, 4):
         x, y = gx + rr.randint(-1, 1), gy + rr.randint(-1, 1)
@@ -188,10 +188,8 @@ wv = [(PX0 * B, PY0 * B, WATER_Z), ((PX1 + 1) * B, PY0 * B, WATER_Z), ((PX1 + 1)
 wme = bpy.data.meshes.new("water"); wme.from_pydata(wv, [], [(0, 1, 2, 3)]); wme.update()
 wul = wme.uv_layers.new(name="UV")
 for i, l in enumerate(wme.loops): wul.data[i].uv = (UVQ[i][0] * (PX1 - PX0 + 1), UVQ[i][1] * (PY1 - PY0 + 1))
-wme.materials.append(wm); WATER = bpy.data.objects.new("water", wme); sc.collection.objects.link(WATER)
+wme.materials.append(wm); WATER = bpy.data.objects.new("water", wme); sc.collection.objects.link(WATER); WATER.visible_shadow = False
 DOCK = uvbox("dock", (4 * B, 2 * B, 0.14), (-8 * B, -8 * B, -0.14), MAT["oak"])
-for (dx, dy) in ((-9.6, -8.7), (-9.6, -6.9), (-7.8, -8.7), (-7.8, -6.9)):
-    uvbox("dockleg", (0.16, 0.16, 1.1), (dx, dy, -1.24), MAT["log"])
 for i, (x, y) in enumerate([(1, 1), (-2, 2), (8, 2), (9, 0), (-1, -2), (3, -3), (10, -4), (-3, -6), (7, -6), (-3, 4), (-5, -12), (-24, -6), (-22, 2)]):
     sprite("flower%d" % i, MAT["poppy" if i % 2 else "dandelion"], ((x + 0.5) * B, (y + 0.5) * B, 0), 0.6 * B)
 
@@ -406,10 +404,10 @@ def mind(ch, who, mood="neutral", mouth=None, look=(0, 0)):
         fset(ch, **DOTMOOD.get(mood, {}))
     elif who == "MK":       # Mikey's black dot eyes on another body (JJ's): rig eyes off, static slabs in the outermost columns, row 4
         for s in ("R", "L"): P(ch, s + "_Eye").scale = (0, 1, 0)
-        w, h = DOTSTATIC.get(mood, (1, 1))
+        w, h = DOTSTATIC.get(mood, (1, 1)); w, h = w * 1.2, h * 1.2
         blk_ = M("070707")
-        slab("doteyeR_" + tag + "_x", 0.0, w, -4.5 - h / 2, -4.5 + h / 2, -0.12, -0.03, blk_, root, col)
-        slab("doteyeL_" + tag + "_x", 8.0 - w, 8.0, -4.5 - h / 2, -4.5 + h / 2, -0.12, -0.03, blk_, root, col)
+        slab("doteyeR_" + tag + "_x", 1.0, 1.0 + w, -4.6 - h / 2, -4.6 + h / 2, -0.14, -0.03, blk_, root, col)
+        slab("doteyeL_" + tag + "_x", 7.0 - w, 7.0, -4.6 - h / 2, -4.6 + h / 2, -0.14, -0.03, blk_, root, col)
     else:
         e, lids, tilt, ps, bl = RIGMOOD.get(mood, RIGMOOD["neutral"])
         eye_colors(ch, *EYECOL[who])
@@ -418,8 +416,8 @@ def mind(ch, who, mood="neutral", mouth=None, look=(0, 0)):
             by = {"scared": 0.7, "shock": 0.9, "scream": 0.9, "angry": -0.3, "sad": 0.2, "soft": 0.2}.get(mood, 0.0)
             bt = {"scared": 0.35, "shock": 0.2, "scream": 0.3, "angry": -0.35, "sad": 0.35, "soft": 0.3, "envy": -0.25, "strain": -0.3, "determined": -0.25}.get(mood, 0.0)
             bm = M("5a2f22")
-            slab("jjbrowR_x", 0.7, 2.9, -3.55 + by, -2.9 + by, -0.13, -0.03, bm, root, col, rot=bt)
-            slab("jjbrowL_x", 5.1, 7.3, -3.55 + by, -2.9 + by, -0.13, -0.03, bm, root, col, rot=-bt)
+            slab("jjbrowR_x", 0.7, 2.9, -3.55 + by, -2.9 + by, -0.13, -0.03, bm, root, col, rot=-bt)
+            slab("jjbrowL_x", 5.1, 7.3, -3.55 + by, -2.9 + by, -0.13, -0.03, bm, root, col, rot=bt)
         if who == "VIL":                          # the villager's unibrow (dark brown), on whichever body
             by = {"scared": 0.6, "shock": 0.7, "sad": 0.3, "soft": 0.35, "happy": 0.3, "angry": -0.3}.get(mood, 0.0)
             slab("unibrow_x", 0.6, 7.4, -3.5 + by, -2.85 + by, -0.13, -0.03, M("2e2214"), root, col)
@@ -475,7 +473,7 @@ def held_totem(ch, side="R", up=0.2, pips=3, crack=0, glow=True, yaw=None, out=0
 def hourglass(loc, level=0.5, running=True, glow=True, yaw=0.0, s=1.0, tipped=0.0):
     oak, oakd = M("a07e4b"), M("7a5f35")
     glass = M("cfe8ff", 0.0, 0.22); sand = M("e8c070", 1.4 if glow else 0.0)
-    if glow: sand = flat("sand_glow", s2l("e8c070"), 0.0); sand.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (0.75, 0.35, 1.0, 1); sand.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 0.9
+    if glow: sand = flat("sand_glow", s2l("e8c070"), 0.0); sand.node_tree.nodes["Principled BSDF"].inputs["Emission Color"].default_value = (0.75, 0.35, 1.0, 1); sand.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = 0.25
     it = [cbox((0, 0, 0.0175), (0.26, 0.26, 0.035), oak), cbox((0, 0, 0.3425), (0.26, 0.26, 0.035), oak)]
     for dx in (-0.11, 0.11):
         for dy in (-0.11, 0.11): it.append(cbox((dx, dy, 0.18), (0.025, 0.025, 0.29), oakd))
@@ -487,7 +485,7 @@ def hourglass(loc, level=0.5, running=True, glow=True, yaw=0.0, s=1.0, tipped=0.
     ob = boxes("hourglass", it); ob.location = loc; ob.rotation_euler = (0, math.radians(tipped), math.radians(yaw)); ob.scale = (s, s, s)
     if glow:
         L_ = bpy.data.objects.new("hg_glow", bpy.data.lights.new("hg_glow", "POINT")); sc.collection.objects.link(L_)
-        L_.data.energy = 4; L_.data.color = (0.75, 0.35, 1.0); L_.data.shadow_soft_size = 0.05; L_.location = Vector(loc) + Vector((0, 0, 0.18))
+        L_.data.energy = 1.2; L_.data.color = (0.75, 0.35, 1.0); L_.data.shadow_soft_size = 0.05; L_.location = Vector(loc) + Vector((0, 0, 0.18))
     return ob
 def bow(ch, aim_pitch=0.0, side="L", strung=True, arrow=True):
     pz = 0.03; wood, string = M("7a4a22"), M("e8e2d0")
@@ -632,7 +630,7 @@ def fern(c, s=0.6, seed=1):
     return boxes("fern", it)
 def fg_block(loc, kind="leaves", s=0.6):
     return uvbox("fgblock", (s, s, s), loc, MAT[kind])
-def underwater(tint=(0.42, 0.68, 0.85), haze=(0.03, 0.16, 0.24), hz=0.45):
+def underwater(tint=(0.62, 0.86, 0.95), haze=(0.01, 0.05, 0.07), hz=0.45):
     m = bpy.data.materials.new("uw")
     try: m.use_nodes = True
     except Exception: pass
@@ -648,6 +646,9 @@ def underwater(tint=(0.42, 0.68, 0.85), haze=(0.03, 0.16, 0.24), hz=0.45):
     ob.visible_shadow = False
     try: ob.visible_diffuse = False; ob.visible_glossy = False
     except Exception: pass
+    ul = bpy.data.objects.new("uwlight", bpy.data.lights.new("uwlight", "AREA")); sc.collection.objects.link(ul)
+    ul.data.size = 10; ul.data.energy = 900; ul.data.color = (0.6, 0.85, 1.0) if GRADE[0] != "sunset" else (1.0, 0.75, 0.5)
+    ul.location = (cam.location.x, cam.location.y + 2.0, WATER_Z - 0.05)
     return ob
 
 # ---------------- colour per act ----------------
@@ -664,7 +665,7 @@ def sun_dir(az_deg, el_deg):
 def set_sun(to_sun, energy, color, angle=0.6):
     sun.rotation_euler = (-to_sun).to_track_quat("-Z", "Y").to_euler(); sun.data.energy = energy; sun.data.color = color
     sun.data.angle = math.radians(angle)
-def sun_disc(to_sun, size=20, color=(1.0, 0.55, 0.2), strength=6.0):
+def sun_disc(to_sun, size=20, color=(1.0, 0.5, 0.15), strength=2.0):
     m = flat("sundisc", color, strength)
     pos = to_sun * 260
     ob = boxes("sundisc", [cbox((0, 0, 0), (size, size, 0.2), m)], shadow=False)
