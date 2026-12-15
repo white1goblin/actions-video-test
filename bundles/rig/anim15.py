@@ -19,6 +19,7 @@ for ch in (JJ, MK): hide(ch)
 exec(compile(open(os.path.join(HERE, "sb_shots.py")).read(), "sb_shots.py", "exec"), globals())
 log("ANIM shot", ANIM_SHOT, "frames", F0, F1, "step", STEP, "samples", SAMP, RX, RY)
 
+RFRAMES_ENV = set(range(F0, F1 + 1, STEP))
 SHOT_START = {1: 0, 2: 72, 3: 120, 4: 216, 5: 288}      # global frame offset (0:00, 0:03, 0:05, 0:09, 0:12 at 24 fps)
 SHOT_LEN = {1: 72, 2: 48, 3: 96, 4: 72, 5: 72}
 FPS = 24.0
@@ -252,13 +253,13 @@ def state1(f, g):
     for b in g["bub"]:
         a = f - b["t0"]; o = b["ob"]
         tz = sink1(max(1, b["t0"]), g) + g["hoff"] - 0.13
-        m0 = Vector((jx + 0.07, jy - 0.30, tz - 0.02))      # right mouth corner, in front of the face
+        m0 = Vector((jx + 0.10, jy - 0.30, tz - 0.02))      # right mouth corner, in front of the face
         if a < 0: o.location = m0; o.scale = (0.001,) * 3; continue
         if b["burst"]:
             vx, vy, vz = b["burst"]
-            p_ = m0 + Vector((vx * a + 0.12 * (1 - math.exp(-a / 5.0)), vy * a, vz * a + 0.0009 * a * a * b["k"]))
+            p_ = m0 + Vector((vx * a + 0.30 * (1 - math.exp(-a / 4.0)), vy * a, vz * a + 0.0009 * a * a * b["k"]))
         else:
-            p_ = m0 + Vector((0.03 * math.sin(a * 0.35 + b["ph"]) + 0.28 * (1 - math.exp(-a / 7.0)), -0.004 * a, (0.010 * a + 0.00035 * a * a) * b["k"]))
+            p_ = m0 + Vector((0.03 * math.sin(a * 0.35 + b["ph"]) + 0.50 * (1 - math.exp(-a / 4.0)), -0.004 * a, (0.008 * a + 0.00030 * a * a) * b["k"]))
         if p_.z > WATER_Z - 0.02: p_.z = WATER_Z - 0.02
         s = b["s"] * cl(a / 2.0 + 0.2) * (1 + 0.08 * math.sin(a * 0.9 + b["ph"]))
         o.location = p_; o.scale = (s, s, s * 0.9); o.rotation_euler = (0.2 * math.sin(a * 0.2 + b["ph"]), 0.1 * a * 0.05, a * 0.03)
@@ -414,20 +415,30 @@ def setup4():
     g["mkz"] = MK["arm"].location.z
     uvbox("target", (B, B, B), (ISLAND_C[0] - 0.9, ISLAND_C[1], 0), MAT["target"], math.radians(90))
     lily_pads([(-11.9, -2.6), (-13.4, -4.1), (-11.6, -4.6)], seed=41)
-    # foreground reeds along the camera's arc (origin at the base so they sway)
+    # foreground reeds: candidates along the camera's arc, kept only if they stay in the outer screen bands (corners) or
+    # off-screen for the whole orbit, so they never cross JJ or the middle of the frame (checked with the real camera)
     g["reeds"] = []
     c0 = g["cam0"]; R0 = (Vector((c0.x, c0.y, 0)) - Vector((J4[0], J4[1], 0))).length
     a0 = math.atan2(c0.y - J4[1], c0.x - J4[0])
-    rr_ = random.Random(77)
-    for i, da in enumerate(range(-22, 23, 4)):
-        a = a0 + math.radians(da + rr_.uniform(-1.5, 1.5)); rad = R0 - rr_.uniform(2.0, 2.5)
-        side = -1 if i % 2 == 0 else 1
+    rr_ = random.Random(77); cand = []
+    for i in range(90):
+        a = a0 + math.radians(rr_.uniform(-40, 40)); rad = R0 - rr_.uniform(1.6, 2.8)
         x = J4[0] + math.cos(a) * rad; y = J4[1] + math.sin(a) * rad
-        # push sideways off the line of sight so reeds frame the bottom corners
-        tang = Vector((-math.sin(a), math.cos(a), 0)); x += tang.x * side * 0.85; y += tang.y * side * 0.85
+        cand.append((x, y, rr_.uniform(0.6, 0.95)))
+    ok = [True] * len(cand)
+    for fs in (1, 10, 20, 30, 40, 50, 60, 72):
+        cam_state4(fs, g)
+        for i, (x, y, hh) in enumerate(cand):
+            if not ok[i]: continue
+            for zz in (0.0, hh):
+                v = scr((x, y, zz))
+                if v.z > 0 and 0.22 < v.x < 0.80 and v.y > -0.05: ok[i] = False
+    keep = [c for c, k in zip(cand, ok) if k][:9]
+    log("REEDS kept", len(keep), "of", len(cand))
+    for i, (x, y, hmax) in enumerate(keep):
         it = []
         for k in range(4):
-            dx, dy = rr_.uniform(-0.12, 0.12), rr_.uniform(-0.12, 0.12); hh = rr_.uniform(0.85, 1.2)
+            dx, dy = rr_.uniform(-0.12, 0.12), rr_.uniform(-0.12, 0.12); hh = rr_.uniform(0.7, 1.0) * hmax
             it.append(cbox((dx, dy, hh / 2), (0.025, 0.025, hh), M(rr_.choice(["4a8a2a", "5a9a30", "3a7a22"]))))
             if rr_.random() < 0.5: it.append(cbox((dx, dy, hh + 0.05), (0.045, 0.045, 0.11), M("6b4423")))
         o = boxes("fgreed%d" % i, it, loc=(x, y, 0), shadow=False); o["ph"] = rr_.uniform(0, 6.3); g["reeds"].append(tob(o))
@@ -503,14 +514,15 @@ def state4(f, g):
 # zombie's green hand on the bark (villager robe scrap on the wrist), slow push. The zombie leans out: a villager's soft
 # GREEN eye + unibrow in a zombie face (villager mind). Longing, not menace: sighs, blinks, eye darts, brows rise.
 # =====================================================================================================================
-C5 = Vector((-3.06, 0.94, 1.45))
+C5 = Vector((-3.70, 0.90, 1.45))           # west of the old spot: more parallax, JJ clears the zombie (screen right)
 T5 = Vector((-3.416, -2.44, 1.35))           # trunk centre of the tree at block (-4, -3)
+JJ5_H = 125.0                                # JJ 3/4 toward camera so his face reads in the background
 def setup5():
     grade("day"); g = {}
     z = ZB(); tch(z); tch(JJ)
     g["zb"] = z
     # JJ in the background on the dock, bow ready
-    apply(JJ, Pz(lf=30, lo=6, le=0.3, rf=6, ro=4, re=0.2)); mind(JJ, "JJ", "happy"); put(JJ, -9.0, -7.7, -80)
+    apply(JJ, Pz(lf=30, lo=6, le=0.3, rf=6, ro=4, re=0.2)); mind(JJ, "JJ", "happy"); put(JJ, -9.0, -7.7, JJ5_H)
     bow(JJ, side="L", arrow=False)
     # zombie just right of the trunk (screen), face cheated 3/4 to camera and turned toward JJ (screen right); villager
     # mind (green eyes, unibrow); right hand on the bark
@@ -518,9 +530,9 @@ def setup5():
     g["unibrow"] = tob(bpy.data.objects.get("unibrow_x")); g["ub0"] = tuple(g["unibrow"].location)
     azT = math.atan2(T5.y - C5.y, T5.x - C5.x) - math.radians(13)
     Z0 = Vector((C5.x + 3.9 * math.cos(azT), C5.y + 3.9 * math.sin(azT)))
-    g["fz"] = fac(tuple(Z0), (C5.x, C5.y)) - 40.0
+    g["fz"] = fac(tuple(Z0), (C5.x, C5.y)) - 25.0      # body leans toward the trunk; the head turns out toward JJ
     apply(z, zpose5(22)); put(z, Z0.x, Z0.y, g["fz"])
-    grip = Vector((-3.904 - 0.035, -2.15, 1.35))           # west face of the trunk, near its camera-side edge
+    grip = Vector((-3.916 - 0.10, -1.94 + 0.02, 1.35))     # on the trunk's west face AT its camera-side corner (visible from C5)
     hnd = hand(z, "R")
     g["zpos"] = (Z0.x + grip.x - hnd.x, Z0.y + grip.y - hnd.y)
     put(z, g["zpos"][0], g["zpos"][1], g["fz"]); log("ZB grip", tuple(round(c, 3) for c in hand(z, "R")), "target", tuple(round(c, 3) for c in grip), "pos", g["zpos"])
@@ -534,7 +546,7 @@ def setup5():
     g["leaves"] = []
     for i in range(9):
         o = leaf("leaf%d" % i, 0.08); r_ = random.Random(300 + i)
-        k = r_.uniform(1.4, 3.0); a_ = azT + math.radians(r_.uniform(-12, 22))
+        k = r_.uniform(4.6, 7.5); a_ = azT + math.radians(r_.uniform(-12, 22))      # behind the zombie: never over its face
         o["p0"] = (C5.x + k * math.cos(a_), C5.y + k * math.sin(a_), r_.uniform(2.0, 3.2)); o["ph"] = r_.uniform(0, 6.3); o["t0"] = r_.uniform(-1.5, 2.0)
         g["leaves"].append(o)
     g["birds"] = []
@@ -543,9 +555,10 @@ def setup5():
     return g
 def zpose5(f):
     hide_ = 1 - segb(f, 14, 26, 1.3)            # head turns out from the trunk toward JJ (overshoot), small pull back first
+    # head turn sign: +ht turns the head toward screen right (toward JJ) in this camera
     pull = seg(f, 10, 14) * (1 - seg(f, 14, 18))
     p = Pz(rf=78, ro=22, re=0.35, lf=12, lo=8, le=0.3, cy=4, ht=-6, hn=4)
-    return padd(p, ht=26 * hide_ + 6 * pull, hl=-10 * hide_, cx=-4 * hide_)
+    return padd(p, ht=30 - 48 * hide_ - 6 * pull, hl=-10 * hide_, cx=-4 * hide_)
 def cam_state5(f, g):
     t = (f - 1) / FPS
     z = g["zb"]
@@ -556,12 +569,12 @@ def cam_state5(f, g):
     jj = Vector((-9.0, -7.7, 1.55)); hand_ = g.get("grip") or eye
     rack = sm((f - 20) / 26.0)
     fd = lerp((jj - pos).length, (hand_ - pos).length, rack)
-    aim(pos, eye, 50, 0.45, 0.60, 2.0, fd)
+    aim(pos, eye, 50, 0.42, 0.60, 2.0, fd)
 def state5(f, g):
     t = (f - 1) / FPS; z = g["zb"]
     # JJ (background): breathing, little bow lift
     pj = Pz(lf=30 + 25 * seg(f, 30, 44), lo=6, le=0.3, rf=6 + 30 * seg(f, 34, 46), ro=4, re=0.2 + 1.2 * seg(f, 34, 46))
-    apply(JJ, breathe(pj, t)); face_rig(JJ, "JJ", "happy", blink=blink_at(f, [20, 58])); put(JJ, -9.0, -7.7, -80 + 3 * wv(t, 0.2))
+    apply(JJ, breathe(pj, t)); face_rig(JJ, "JJ", "happy", blink=blink_at(f, [20, 58])); put(JJ, -9.0, -7.7, JJ5_H + 3 * wv(t, 0.2))
     # zombie
     p = zpose5(f)
     sigh = seg(f, 46, 56) * (1 - seg(f, 58, 68))
@@ -569,7 +582,8 @@ def state5(f, g):
     sq = 0.25 * math.sin(max(0, f - 54) / 6.0 * math.pi) if 54 <= f < 60 else 0.0      # squeezes the bark
     p = padd(p, re=sq)
     apply(z, breathe(p, t, 0.22, 2.0))
-    looks = [(0, (0.4, 0.2)), (24, (0.55, 0.25)), (38, (0.3, 0.0)), (50, (0.55, 0.3)), (62, (0.15, -0.2)), (68, (0.5, 0.25))]
+    # pupils: negative x = screen right (toward JJ)
+    looks = [(0, (0.3, 0.0)), (24, (-0.55, 0.2)), (38, (-0.35, 0.0)), (50, (-0.55, 0.25)), (62, (-0.1, -0.2)), (68, (-0.5, 0.2))]
     look = dart(f, looks)
     mood = "soft" if f < 46 else "sad"
     face_rig(z, "VIL", mood, look=look, blink=blink_at(f, [32, 61]), mouth="groan" if 48 <= f < 62 else "sad")
@@ -579,6 +593,10 @@ def state5(f, g):
     bpy.context.view_layer.update()
     g["grip"] = hand(z, "R")
     cam_state5(f, g)
+    if f in RFRAMES_ENV:
+        for nm, pt in (("zb_head", head_c(z)), ("zb_hand", g["grip"]), ("jj_head", head_c(JJ)), ("jj_feet", Vector((-9.0, -7.7, JJ["arm"].location.z))),
+                       ("trunk_NW", Vector((-3.916, -1.94, 1.35))), ("trunk_NE", Vector((-2.916, -1.94, 1.35)))):
+            v = scr(pt); log("PROJ5", f, nm, round(v.x, 3), round(v.y, 3), round(v.z, 2))
     fr0 = g["flap_r0"]; g["flap"].rotation_euler = (fr0[0] + math.radians(12) * wv(t, 0.9), fr0[1] + math.radians(6) * wv(t, 0.6, 1), fr0[2])
     for o in g["leaves"]:
         a = t - o["t0"]; x, y, z_ = o["p0"]
