@@ -121,15 +121,14 @@ def _(f, G):
 @AS(10)
 def _(G):
     capture_cam()
-    wf = M("e8e4dc"); d = 0.42; w = 2 * d * 18 / CB["lens"] * 1.25; h = w * RY / RX
-    it = [cbox((0, h / 2, 0), (w, 0.06, 0.03), wf), cbox((0, -h / 2, 0), (w, 0.06, 0.03), wf), cbox((w / 2, 0, 0), (0.06, h, 0.03), wf), cbox((-w / 2, 0, 0), (0.06, h, 0.03), wf),
-          cbox((0, 0, 0), (0.035, h, 0.025), wf)]
+    wf = M("e8e4dc"); d = 0.16; w = 2 * d * 18 / CB["lens"] * 0.94; h = w * RY / RX * 0.94; bt = 0.022
+    it = [cbox((0, h / 2, 0), (w + bt, bt, 0.02), wf), cbox((0, -h / 2, 0), (w + bt, bt, 0.02), wf), cbox((w / 2, 0, 0), (bt, h, 0.02), wf), cbox((-w / 2, 0, 0), (bt, h, 0.02), wf)]
     o = boxes("winfg", it, shadow=False); o.matrix_world = Matrix.Translation(CB["loc"] + CB["fwd"] * d) @ CB["q"].to_matrix().to_4x4()
     G["gl"] = [tlight(o_) for o_ in objs("totem_glow")]
     life_motes(22, (0.8, 3.0), 10, "fff4dc", (0.006, 0.012), 0.6)
 @AT(10)
 def _(f, G):
-    camf(f, L, push=0.75, ease_k="sm")
+    camf(f, L, push=0.75, ease_k="out")
     for L_ in G["gl"]:
         p = sum(math.exp(-((f - k) / 3.0) ** 2) for k in (22, 31, 40))
         lpow(L_, 0.8 + 1.2 * p)
@@ -344,8 +343,7 @@ def _(f, G):
 
 @AS(25)
 def _(G):
-    ph = ob1("padhat")
-    if ph: attach(ph, JJ, "head")
+    ph = ob1("padhat"); recenter(ph); tob(ph); G["ph"] = ph; G["phd"] = Vector(ph.location) - head_c(JJ)
     life_rings([lambda f: C["JJ"]["loc"]], 14, 0.4, 0.06)
     sp = splash((C["JJ"]["loc"].x, C["JJ"]["loc"].y, WATER_Z), 26, 0.4, 0.9, seed=25); G["sp"] = [recenter(sp, "bottom")]; tob(sp); vis(sp, 0.001)
 @AT(25)
@@ -353,6 +351,7 @@ def _(f, G):
     camf(f, L, live=0.25)
     act(JJ, f, path=[(1, (0, 0, -1.35), 1, "lin"), (12, (0, 0, 0), 9, "back")], blinks=[34], look=[(0, (0, 0))], auto_look=False, moods=[(1, "blank")])
     for o in G["sp"]: vis(o, 0.001 + popf(f, 13, 3, 4, 10))
+    bpy.context.view_layer.update(); G["ph"].location = head_c(JJ) + G["phd"]
 
 @AT(26)
 def _(f, G):
@@ -436,9 +435,14 @@ def _(f, G):
 
 @AS(31)
 def _(G):
-    uw_life((-10.5, -6.9), warm=False)
     G["dir"] = fdir(C["Mikey"]["put"][2])
-    d = G["dir"]
+    d = G["dir"]; pp = Vector((d.y, -d.x, 0))
+    if pp.y < 0: pp = -pp                                    # open water side (north)
+    mk = Vector(C["Mikey"]["loc"]) + Vector((0, 0, 0.25))
+    shot_cam(tuple(mk + pp * 3.4 + Vector((0, 0, 0.1)) - d * 0.3), tuple(mk + d * 0.2), 28, 5.6); capture_cam()
+    ul = bpy.data.objects.get("uwlight")
+    if ul: ul.location = (cam.location.x, cam.location.y - 1.0, WATER_Z - 0.05)
+    uw_life((mk.x, mk.y), warm=False)
     G["path"] = [(1, tuple(-d * 1.8), 1, "lin"), (2, (0, 0, 0), 38, "lin"), (40, tuple(d * 0.95), 12, "in"), (52, tuple(d * 0.6 + Vector((0, 0, 0.12))), 10, "out")]
     old = ob1("bubbles")
     if old: old.scale = (0.001,) * 3
@@ -682,8 +686,7 @@ def _(f, G):
 
 @AS(50)
 def _(G):
-    G["pg"] = fx_prep("pglow"); G["hl"] = fx_prep("pglow_halo"); G["pl"] = [tlight(o) for o in objs("pglow")] + [tlight(o) for o in objs("totem_glow")]
-    G["pl"] = [o for o in G["pl"] if o.type == "LIGHT"]
+    G["pg"] = [o for o in fx_prep("pglow") if o.type == "MESH"]; G["pl"] = [tlight(o) for o in objs("pglow") + objs("totem_glow") if o.type == "LIGHT"]
     life_sway(["reeds"], 3, 0.5)
 @AT(50)
 def _(f, G):
@@ -855,7 +858,7 @@ def _(f, G):
     camf(f, L, push=0.4)
     d = G["dz"] if f < 34 else lerp(G["dz"], G["dv"], seg(f, 34, 48)) if f < 56 else lerp(G["dv"], G["dm"] - 0.4, seg(f, 56, 64))
     cam.data.dof.focus_distance = d if f < 56 else max(0.5, d)
-    act(MK, f, head=[(1, (0, 0, 0)), (38, (-55, 0, 0), 10, "ao"), (60, (-25, 0, 0), 6, "snap")], moods=[(1, "neutral"), (24, "soft"), (58, "shock")],
+    act(MK, f, head=[(1, (0, 0, 0)), (38, (-38, 0, 0), 10, "ao"), (60, (-25, 0, 0), 6, "snap")], moods=[(1, "neutral"), (24, "soft"), (58, "shock")],
         talk=[(28, 34), (62, 70)], look=[(0, (0, 0)), (34, (-0.4, 0)), (58, (0, 0.1))])
     act(VLc(), f, walk=[(1, 96, 0.8, 8, "shuffle")], talk=[(20, 40)], dart_amp=0.2)
     act(ZBc(), f, breath=1.8, moods=[(1, "sad")])

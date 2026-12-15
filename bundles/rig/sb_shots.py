@@ -143,7 +143,7 @@ def _():
     shot_cam((6.95, 5.25, 1.45), (5.3, 7.2, 1.25), 35)
     cp(JJ, "thrown", 4.7, 6.6, 135, "JJ", "shock", pitch=-22)
     cp(MK, "thrown", 5.9, 7.8, -45, "MK", "shock", pitch=-22)
-    flash((5.3, 7.2, 1.3), 0.4, (0.95, 0.75, 1.0), 5, 50)
+    flash((5.3, 7.2, 1.3), 0.4, (0.95, 0.75, 1.0), 5, 50, cols=("8030ff", "9a40ff", "b060ff"), semit=2.2)   # purple sparks, not white
 @S(16)
 def _():
     grade("day")
@@ -472,7 +472,7 @@ def _():
     lily_pads([(-11.6, -9.4), (-11.3, -9.0)], seed=33)
     m = (eye_c(z) + eye_c(MK)) / 2
     aim((-10.2, -10.9, 1.2), m, 35, 0.5, 0.6)
-    flash((-13.0, -6.95, 2.25), 0.45, (1.0, 0.82, 0.5), 5, 30, cols=("ffb000", "ff8a20", "b060ff"))   # warm sparks, not white
+    flash((-13.0, -6.95, 2.25), 0.45, (1.0, 0.82, 0.5), 5, 30, cols=("ffb000", "ff8a20", "b060ff"), semit=2.5)   # warm sparks, not white
     PROJ.append(("totem", (-13.0, -6.95, 2.25)))
 @S(54)
 def _():
@@ -511,7 +511,7 @@ def _():
     grade("sunset")
     shot_cam((-6.0, -12.2, 1.6), (-14.0, -4.4, 1.3), 24)
     splash((DEEP[0], DEEP[1], WATER_Z), 90, 1.1, 3.2, seed=9)
-    flash((DEEP[0], DEEP[1], 1.2), 1.4, (0.95, 0.8, 1.0), 10, 40)
+    flash((DEEP[0], DEEP[1], 1.2), 1.4, (0.95, 0.8, 1.0), 10, 40, cols=("8030ff", "9a40ff", "b060ff"), semit=2.2)
     shards((DEEP[0], DEEP[1], 2.0), 30, 1.2, seed=5)
     hourglass(POST_TOP, level=0.0, running=False)
 
@@ -525,7 +525,7 @@ def _():
 @S(60)
 def _():
     grade("sunset")
-    shot_cam((-13.35, -3.5, 0.17), (-14.2, -4.35, 0.07), 85, 4, focus=1.21)   # aimed a bit higher: the shard sits clear of the frame bottom
+    shot_cam((-13.35, -3.5, 0.12), (-14.2, -4.35, -0.03), 85, 4, focus=1.21)   # shard centred, clear of the frame bottom   # aimed a bit higher: the shard sits clear of the frame bottom
     sp = (-14.2, -4.35, WATER_Z)                      # raised 5 cm: the pip clears the waterline glare
     shard_pip(sp, 1.05, tilt=-6)
     PROJ.append(("shard", sp))

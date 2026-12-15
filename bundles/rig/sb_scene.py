@@ -621,10 +621,10 @@ def billboard(mid, size, color, strength, name="flash"):
     try: ob.visible_diffuse = False; ob.visible_glossy = False
     except Exception: pass
     return ob
-def flash(mid, size=0.5, color=(1.0, 0.95, 0.75), strength=6, sparks=40, cols=("b060ff", "fff6c0", "d080ff"), lt=40, ltcol=(0.85, 0.5, 1.0), seed=5):
+def flash(mid, size=0.5, color=(1.0, 0.95, 0.75), strength=6, sparks=40, cols=("b060ff", "fff6c0", "d080ff"), lt=40, ltcol=(0.85, 0.5, 1.0), seed=5, semit=10.0):
     mid = Vector(mid)
     billboard(mid, size, color, strength)
-    if sparks: scatter("sparks", mid, sparks, size * 1.6, 0.04, list(cols), seed=seed, zr=(-size, size), emit=10.0)
+    if sparks: scatter("sparks", mid, sparks, size * 1.6, 0.04, list(cols), seed=seed, zr=(-size, size), emit=semit)
     light(mid + (cam.location - mid).normalized() * 0.4, lt, ltcol, 0.1, "flash_pt")
 GLOW_COLS = ["8030ff", "9a40ff", "b060ff"]   # deep purples only: pale fff6c0 and emission 9 clipped to white "snow" under Standard
 def purple_glow(c, rad=0.6, n=24, seed=4, energy=25, size=0.035, halo=0.0, emit=2.2, halo_str=1.4, cols=None):

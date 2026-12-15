@@ -172,24 +172,25 @@ BROW_Y = {"scared": 0.7, "shock": 0.9, "scream": 0.9, "angry": -0.3, "sad": 0.2,
 UNI_Y = {"scared": 0.6, "shock": 0.7, "sad": 0.3, "soft": 0.35, "happy": 0.3, "angry": -0.3}
 
 def _keyed(keys, f, default):
-    """keys: [(frame, value, dur?, curve?)] -> (prev value, cur value, x eased)"""
-    prev, cur, x = default, default, 1.0
-    for i, k in enumerate(keys):
-        fr = k[0]
+    """keys: [(frame, value, dur?, curve?)] -> (prev value, cur value, x eased); the first key holds from the start (no ramp)"""
+    if not keys: return default, default, 1.0
+    prev, cur, x = keys[0][1], keys[0][1], 1.0
+    for i in range(1, len(keys)):
+        k = keys[i]; fr = k[0]
         if f >= fr:
-            prev = keys[i - 1][1] if i > 0 else default
-            cur = k[1]; dur = k[2] if len(k) > 2 else 6; cv = k[3] if len(k) > 3 else "ao"
+            prev = keys[i - 1][1]; cur = k[1]; dur = k[2] if len(k) > 2 else 6; cv = k[3] if len(k) > 3 else "ao"
             x = ease((f - fr) / float(max(1, dur)), cv)
     return prev, cur, x
 def vkeys(keys, f, n=3):
-    cur = [0.0] * n
-    last = [0.0] * n
-    for k in keys:
+    """vector keys [(frame, value, dur, curve)]: the first value holds from the start; each later key moves from the value
+       reached so far to its own value over dur frames starting at its frame"""
+    if not keys: return [0.0] * n
+    cur = list(keys[0][1])
+    for k in keys[1:]:
         fr, val = k[0], k[1]; dur = k[2] if len(k) > 2 else 12; cv = k[3] if len(k) > 3 else "sm"
         if f < fr: break
         x = ease((f - fr) / float(max(1, dur)), cv)
-        cur = [lerp(p, q, x) for p, q in zip(last, val)]
-        last = list(val) if f >= fr + dur else cur
+        cur = [lerp(p, q, x) for p, q in zip(cur, val)]
         if f < fr + dur: break
     return cur
 
@@ -452,10 +453,10 @@ def life_motes(n=24, d=(1.5, 6.0), seed=3, col="fff0d8", s=(0.008, 0.016), emit=
         o = cube_("lmote%d" % i, rs.uniform(*s), M(col, emit, 0.7))
         o["p0"] = tuple(cam_pt(rs.uniform(0, 1), rs.uniform(0, 1), rs.uniform(*d))); o["ph"] = rs.uniform(0, 6.3)
         LIFE["motes"].append(o)
-def ring(name, col="dff4ff", emit=0.5, th=0.05):
-    m = M(col, emit, 0.85); it = []
+def ring(name, col="cfe6f5", emit=0.15, th=0.03, alpha=0.4):
+    m = M(col, emit, alpha); it = []
     for (cx_, cy_, sx_, sy_) in ((0, 0.5, 1.0, th), (0, -0.5, 1.0, th), (0.5, 0, th, 1.0), (-0.5, 0, th, 1.0)):
-        it.append(cbox((cx_, cy_, 0), (sx_, sy_, 0.012), m))
+        it.append(cbox((cx_, cy_, 0), (sx_, sy_, 0.006), m))
     return tob(boxes(name, it, shadow=False))
 def life_rings(points, period=30, s0=0.5, grow=0.04, life=40, seed=4):
     """ripple rings around points (callables or tuples), spawned every period frames"""
@@ -488,21 +489,26 @@ def uw_life(center, warm=True, n_kelp=6, haze_k=0.45):
             for nd in m.node_tree.nodes:
                 if nd.type == "EMISSION": nd.inputs["Strength"].default_value = haze_k
     cx, cy = center[0], center[1]
+    fw = Vector((CB["fwd"].x, CB["fwd"].y, 0)).normalized(); rt = Vector((fw.y, -fw.x, 0))
     sh = flat("shaft_l", (1.0, 0.72, 0.42) if warm else (0.7, 0.9, 1.0), 1.0, 0.07)
     rs = random.Random(SHOTN * 3)
     for i in range(5):
-        dx, dy, w_ = rs.uniform(-1.8, 1.8), rs.uniform(1.0, 3.0), rs.uniform(0.22, 0.5)
-        o = boxes("lshaft%d" % i, [cbox((0, 0, -2.2), (w_, 0.04, 4.4), sh)], loc=(cx + dx, cy + dy, WATER_Z), shadow=False)
+        p_ = Vector((cx, cy, 0)) + rt * rs.uniform(-2.0, 2.0) + fw * rs.uniform(1.2, 3.2); w_ = rs.uniform(0.22, 0.5)
+        o = boxes("lshaft%d" % i, [cbox((0, 0, -2.2), (w_, 0.04, 4.4), sh)], loc=(p_.x, p_.y, WATER_Z), shadow=False)
         o.rotation_euler = (math.radians(-12), math.radians(18), 0); base_rot(o); o["ph"] = rs.uniform(0, 6)
         try: o.visible_diffuse = False; o.visible_glossy = False; o.visible_shadow = False
         except Exception: pass
         LIFE["shafts"].append(tob(o))
     for i in range(n_kelp):
-        x = cx + rs.uniform(-2.4, 2.4); y = cy + rs.uniform(1.0, 2.8); h = rs.uniform(1.0, 1.7)
+        p_ = Vector((cx, cy, 0)) + rt * rs.uniform(-2.6, 2.6) + fw * rs.uniform(1.0, 2.8); x, y = p_.x, p_.y; h = rs.uniform(1.0, 1.7)
         it = [cbox((0, 0, h * (k + 0.5) / 5), (0.09, 0.05, h / 5 * 1.02), M(rs.choice(["2f7a2a", "3a8a30", "28702a"]))) for k in range(5)]
         o = boxes("lkelp%d" % i, it, loc=(x, y, -2.0), shadow=False); o["ph"] = rs.uniform(0, 6.3); LIFE["kelp"].append(tob(o))
     life_motes(28, (1.0, 4.5), 9, "fff0d8" if warm else "e0f4ff", (0.008, 0.018), 0.7)
-    rl = light((cx - 0.5, cy + 1.6, -0.6), 120, (1.0, 0.7, 0.4) if warm else (0.6, 0.85, 1.0), 0.6, "uw_rim"); tlight(rl); LIFE["caust"].append(rl)
+    rp = Vector((cx, cy, -0.6)) + fw * 1.6 - rt * 0.5
+    rl = light(tuple(rp), 120, (1.0, 0.7, 0.4) if warm else (0.6, 0.85, 1.0), 0.6, "uw_rim"); tlight(rl); LIFE["caust"].append(rl)
+    for o in (rl,):
+        try: o.visible_camera = False; o.visible_glossy = False
+        except Exception: pass
     ul = bpy.data.objects.get("uwlight")
     if ul: tlight(ul); LIFE["caust"].append(ul)
 def life_step(f):
