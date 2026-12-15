@@ -458,7 +458,7 @@ def ring(name, col="cfe6f5", emit=0.15, th=0.03, alpha=0.4):
     for (cx_, cy_, sx_, sy_) in ((0, 0.5, 1.0, th), (0, -0.5, 1.0, th), (0.5, 0, th, 1.0), (-0.5, 0, th, 1.0)):
         it.append(cbox((cx_, cy_, 0), (sx_, sy_, 0.006), m))
     return tob(boxes(name, it, shadow=False))
-def life_rings(points, period=30, s0=0.5, grow=0.04, life=40, seed=4):
+def life_rings(points, period=30, s0=0.5, grow=0.04, life=30, seed=4):
     """ripple rings around points (callables or tuples), spawned every period frames"""
     for i, p in enumerate(points):
         for k in range(3):

@@ -167,7 +167,7 @@ def _(f, G):
         if f > 21:
             g = (f - 21) / FPS; x = x + Vector((-0.5 * g, 0.2 * g, -0.5 * 9.8 * g * g))
         t.location = x; t.rotation_euler = Euler((math.radians(-40 * tip - 420 * max(0, a - 0.33)), math.radians(15 * tip), G["yaw"]))
-    for L_ in G["gl"]: lpow(L_, 1.0 + 1.5 * math.exp(-((f - 14) / 3.0) ** 2))
+    for L_ in G["gl"]: lpow(L_, 1.0 + 0.6 * math.exp(-((f - 14) / 3.0) ** 2))
     ao, ae, ar = G["a"]; d = Vector((1, 0, 0)); d.rotate(ar)
     if f <= 13:
         x = cl((f - 1) / 12.0); ao.location = ae - d * (3.0 * (1 - x)); ao.rotation_euler = ar
@@ -419,7 +419,6 @@ def _(f, G):
 @AS(30)
 def _(G):
     fo = ob1("fish"); recenter(fo); tob(fo); G["fish"] = fo; G["fl"] = Vector(fo.location); G["fr"] = Euler(fo.rotation_euler)
-    life_rings([lambda f: C["Mikey"]["loc"]], 20, 0.6, 0.05)
 @AT(30)
 def _(f, G):
     camf(f, L, live=0.25)
@@ -435,23 +434,25 @@ def _(f, G):
 
 @AS(31)
 def _(G):
-    G["dir"] = fdir(C["Mikey"]["put"][2])
-    d = G["dir"]; pp = Vector((d.y, -d.x, 0))
-    if pp.y < 0: pp = -pp                                    # open water side (north)
-    mk = Vector(C["Mikey"]["loc"]) + Vector((0, 0, 0.25))
-    shot_cam(tuple(mk + pp * 3.4 + Vector((0, 0, 0.1)) - d * 0.3), tuple(mk + d * 0.2), 28, 5.6); capture_cam()
+    # restaged (fix round 2): a clean side view in the deep water north of the dock post, the torpedo run ends head-first
+    # on the island's east face (x = -11.71) at f52
+    c = C["Mikey"]; old = Vector(c["loc"]); new = Vector((-9.2, -6.2, old.z))
+    c["loc"] = new; c["eye"] = Vector(c["eye"]) + (new - old); c["head"] = Vector(c["head"]) + (new - old)
+    x, y, fc, pt, rl = c["put"]; c["put"] = (new.x, new.y, -90.0, pt, rl)
+    d = fdir(-90.0); G["dir"] = d
+    G["path"] = [(1, (1.2, 0, 0), 1, "lin"), (2, (0, 0, 0), 38, "lin"), (40, (-0.8, 0, 0), 12, "in"), (52, (-0.4, 0, 0.1), 10, "out")]
+    shot_cam((-9.9, -3.25, -0.85), (-10.4, -6.2, -1.0), 28, 5.6); capture_cam()
     ul = bpy.data.objects.get("uwlight")
-    if ul: ul.location = (cam.location.x, cam.location.y - 1.0, WATER_Z - 0.05)
-    uw_life((mk.x, mk.y), warm=False)
-    G["path"] = [(1, tuple(-d * 1.8), 1, "lin"), (2, (0, 0, 0), 38, "lin"), (40, tuple(d * 0.95), 12, "in"), (52, tuple(d * 0.6 + Vector((0, 0, 0.12))), 10, "out")]
-    old = ob1("bubbles")
-    if old: old.scale = (0.001,) * 3
-    life_bubbles(lambda f: eyep("Mikey", f, G["path"]) - G["dir"] * 0.35, 18, 31, 2, (0.02, 0.05), 0.08, 0.5)
-    hit = Vector(C["Mikey"]["loc"]) + d * 1.25 + Vector((0, 0, 0.3)); G["hit"] = hit
+    if ul: ul.location = (cam.location.x, cam.location.y - 1.5, WATER_Z - 0.05)
+    uw_life((-10.4, -6.2), warm=False)
+    old_b = ob1("bubbles")
+    if old_b: old_b.scale = (0.001,) * 3
+    life_bubbles(lambda f: eyep("Mikey", f, G["path"]), 18, 31, 2, (0.02, 0.05), 0.08, 0.5)
+    hit = Vector((-11.65, -6.2, Vector(c["eye"]).z)); G["hit"] = hit
     db = scatter("debris", hit, 26, 0.35, 0.05, ["6b4a2a", "5a3a1e", "7a5a30", "3a8a2a"], seed=31); recenter(db); tob(db); vis(db, 0.001); G["db"] = db
 @AT(31)
 def _(f, G):
-    camf(f, L, follow=lambda f_: eyep("Mikey", f_, G["path"]), follow_k=0.8, world=tuple(G["dir"] * 0.8), keep_pivot=False, shakes=[(52, 8, 2.0)])
+    camf(f, L, follow=lambda f_: eyep("Mikey", f_, G["path"]) - G["dir"] * 0.6, follow_k=0.75, world=tuple(G["dir"] * 0.9), keep_pivot=False, shakes=[(52, 8, 2.0)])
     act(MK, f, keys=[(1, "flail"), (10, "base", 6, "ao")], path=G["path"], yaw=[(1, (0, -80, 0), 1, "lin"), (8, (0, 0, 0), 8, "ao")],
         walk=[(1, 12, 1.5, 30, "flail")], moods=[(1, "scared"), (12, "determined"), (34, "shock"), (56, "closed")],
         rotf=lambda f_: (0, 0, 8 * math.sin(2 * math.pi * 2 * (f_ - 56) / FPS) * seg(f_, 56, 60) * (1 - seg(f_, 66, 72))))
@@ -690,7 +691,7 @@ def _(G):
     life_sway(["reeds"], 3, 0.5)
 @AT(50)
 def _(f, G):
-    camf(f, L, orbit=10.0)
+    camf(f, L, orbit=-8.0)
     t = (f - 1) / FPS
     act(ZBc(), f, keys=[(1, "hold_up"), (10, "base", 8, "ao")], moods=[(1, "soft"), (10, "scared")], talk=[(20, 40)])
     strug = lambda ch, f_: (rot(ch, "Chest", "Z", 10 * math.sin(2 * math.pi * 2.0 * (f_ - 16) / FPS) * seg(f_, 16, 20)), rot(ch, "L_Arm", "Y", 15 * math.sin(2 * math.pi * 2.0 * (f_ - 16) / FPS + 1) * seg(f_, 16, 20)))
@@ -770,7 +771,7 @@ def _(G):
     life_bubbles(lambda f: eyep("Mikey", f, G["path"]) - d * 0.5, 18, 55, 2, (0.02, 0.05), 0.1, 0.5)
 @AT(55)
 def _(f, G):
-    camf(f, L, follow=lambda f_: eyep("Mikey", f_, G["path"]), follow_k=0.7)
+    camf(f, L, follow=lambda f_: eyep("Mikey", f_, G["path"]), follow_k=0.35)
     act(MK, f, path=G["path"], moods=[(1, "determined")], walk=[(1, 60, 1.6, 10, "flail")])
     act(JJ, f, path=[(1, (0, 0, 0)), (2, (0, 0, -0.15), 58, "sm")], walk=[(1, 60, 0.5, 30, "flail")], dart_amp=1.2)
 
@@ -838,7 +839,6 @@ def _(G):
     s = ob1("shard"); recenter(s); tob(s); G["s"] = s
     G["ps"] = pip_sock(PIP_EMIT * 1.3); G["pl"] = [tlight(o) for o in objs("pip_glow")]
     if SUN_DISC: tob(SUN_DISC[0]); base_loc(SUN_DISC[0])
-    life_rings([tuple(s.location)], 20, 0.25, 0.03, 30)
 @AT(60)
 def _(f, G):
     camf(f, L, push=0.1)
