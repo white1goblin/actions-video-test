@@ -1,0 +1,84 @@
+name: anim-full
+run-name: "anim full ${{ inputs.tag }}"
+# Renders the JJ & Mikey fan film (unofficial Maizen fan work, original skins) with the R-G Simple MC Rig (Rig by Ra-gu, MIT,
+# https://github.com/Ra-guyt/R-G_Simple_Minecraft_Rig) in Blender 5.0.1 on the runner CPU. No secrets are used.
+# jobs: comma list of <label>~<segment>+<segment>... ; a segment is a<shot>_<first>_<last>[_<step>] (shots 1-5, anim15.py)
+#       or s<shot>_<first>_<last>[_<step>] (shots 6-69, anim_full.py). Each job uploads its frames as artifact frames-<label>.
+on:
+  workflow_dispatch:
+    inputs:
+      jobs: { required: true }
+      samp: { required: false, default: "96" }
+      rx: { required: false, default: "1280" }
+      ry: { required: false, default: "720" }
+      tag: { required: false, default: "film" }
+permissions:
+  contents: read
+jobs:
+  prep:
+    runs-on: ubuntu-latest
+    outputs:
+      m: ${{ steps.m.outputs.m }}
+    steps:
+      - id: m
+        run: echo "m=$(python3 -c 'import json;print(json.dumps([s.strip() for s in "${{ inputs.jobs }}".split(",") if s.strip()]))')" >> $GITHUB_OUTPUT
+  render:
+    needs: prep
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      max-parallel: 20
+      matrix:
+        job: ${{ fromJSON(needs.prep.outputs.m) }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: bundles }
+      - name: Cache Blender 5.0.1
+        id: cb
+        uses: actions/cache@v4
+        with:
+          path: blender-5.0.1-linux-x64
+          key: blender-5.0.1-linux-x64
+      - name: Install Blender 5.0.1
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libxi6 libxxf86vm1 libxfixes3 libxrender1 libgl1 libegl1 libxkbcommon0 libsm6 > /dev/null
+          if [ ! -x blender-5.0.1-linux-x64/blender ]; then
+            F=blender-5.0.1-linux-x64.tar.xz
+            for i in 1 2 3 4; do
+              for U in https://download.blender.org/release/Blender5.0/$F https://mirrors.ocf.berkeley.edu/blender/release/Blender5.0/$F https://mirror.clarkson.edu/blender/release/Blender5.0/$F; do
+                wget -q -O $F "$U" && tar -tf $F > /dev/null 2>&1 && break 2
+                sleep $((5 * i))
+              done
+            done
+            tar -xf $F && rm $F
+          fi
+          ./blender-5.0.1-linux-x64/blender -v | head -1
+      - name: Get rig (Rig by Ra-gu, MIT)
+        run: |
+          git clone -q --depth 1 https://github.com/Ra-guyt/R-G_Simple_Minecraft_Rig.git rigsrc
+          cd rigsrc && unzip -q R-G_MC_Rig_v1.0.zip && ls R-G_MC_Rig_v1.0 && git log -1 --format=%H
+      - name: Render
+        env:
+          JOB: ${{ matrix.job }}
+          SAMP: ${{ inputs.samp }}
+          RX: ${{ inputs.rx }}
+          RY: ${{ inputs.ry }}
+          RIG_BLEND: ${{ github.workspace }}/rigsrc/R-G_MC_Rig_v1.0/R-G_Rig_v1.0.blend
+        run: |
+          mkdir -p out; date; nproc
+          LABEL="${JOB%%~*}"; SEGS="${JOB#*~}"; echo "LABEL=$LABEL" >> $GITHUB_ENV
+          for SEG in ${SEGS//+/ }; do
+            case "$SEG" in a*) SCRIPT=anim15.py ;; *) SCRIPT=anim_full.py ;; esac
+            echo "== $SEG ($SCRIPT) $(date +%T)"
+            SHOT=$SEG ./blender-5.0.1-linux-x64/blender -b --factory-startup -P bundles/rig/$SCRIPT -- $PWD/out 2>&1 | grep -vE "^Fra:|Sample [0-9]+/" > out/log_$SEG.txt || true
+            grep -E "Error|Traceback" -A3 out/log_$SEG.txt | head -30 || true
+            grep -E "RENDER_SECONDS|TOTAL_SECONDS" out/log_$SEG.txt || true
+          done
+          ls out/*.png | wc -l; date
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: frames-${{ env.LABEL }}
+          path: out/
+          retention-days: 14

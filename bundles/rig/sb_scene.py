@@ -437,6 +437,7 @@ def mind(ch, who, mood="neutral", mouth=None, look=(0, 0)):
 TOT = ["...oooo...", "..oooooo..", "..oeooeo..", "..oooooo..", "...dood...", "w...oo...w",
        "ww.oooo.ww", "wwwoooowww", ".ww.oo.ww.", "...oooo...", "...o..o...", "...d..d..."]
 PIP_HEX, PIP_EMIT = "ffb000", 1.6      # warm yellow pips (view transform is Standard: stronger emission clips to white)
+PIP_S = [1.0]                           # pip size multiplier (set per shot: bigger where the totem is small in frame)
 def totem(name="totem", pips=3, crack=0, glow=False, pz=0.032, flicker=False):
     """our own 10x12 voxel totem: left half red (JJ), right half green (Mikey), 3 pips (lit = swaps left), optional crack"""
     TM = {("r", "o"): M("d41c22", 0.4), ("r", "d"): M("8a0c10", 0.15), ("r", "w"): M("ff5a40", 0.6), ("g", "o"): M("3fcf2a", 0.4),
@@ -450,7 +451,8 @@ def totem(name="totem", pips=3, crack=0, glow=False, pz=0.032, flicker=False):
             items.append(((x0, -0.5 * pz, z0), (x0 + pz, 0.5 * pz, z0 + pz), TM[key]))
     lit = M(PIP_HEX, PIP_EMIT if not flicker else PIP_EMIT * 0.6); dead = M("3a3a3a")
     for i, px_ in enumerate((-1.25, 0.0, 1.25)):
-        items.append(cbox((px_ * pz, -0.62 * pz, -2.0 * pz), (0.75 * pz, 0.3 * pz, 0.75 * pz), lit if i < pips else dead))
+        ps_ = 0.75 * PIP_S[0]
+        items.append(cbox((px_ * pz * max(1.0, PIP_S[0] * 0.85), -0.62 * pz, -2.0 * pz), (ps_ * pz, 0.3 * pz, ps_ * pz), lit if i < pips else dead))
     if crack:
         pts = [(0.1, 4.6), (-0.2, 3.8), (0.25, 3.0), (-0.1, 2.2)] + ([(0.3, 1.4), (-0.2, 0.6), (0.2, -0.3), (-0.3, -1.0), (0.5, 4.2), (0.9, 3.9)] if crack > 1 else [])
         for (cx, cz) in pts: items.append(cbox((cx * pz, -0.58 * pz, cz * pz), (0.45 * pz, 0.2 * pz, 1.0 * pz), M("050505")))
@@ -458,6 +460,8 @@ def totem(name="totem", pips=3, crack=0, glow=False, pz=0.032, flicker=False):
     if glow:
         L_ = bpy.data.objects.new(name + "_glow", bpy.data.lights.new(name + "_glow", "POINT")); sc.collection.objects.link(L_)
         L_.data.energy = 18; L_.data.color = (0.75, 0.35, 1.0); L_.data.shadow_soft_size = 0.1; L_.parent = ob; L_.location = (0, -0.35, 0.05)
+        try: L_.visible_glossy = False
+        except Exception: pass
     return ob
 def place_ob(ob, loc, yaw=0.0, pitch=0.0, roll=0.0):
     ob.location = Vector(loc); ob.rotation_euler = Euler((math.radians(roll), math.radians(pitch), math.radians(yaw)), "XYZ")
@@ -627,7 +631,7 @@ def purple_glow(c, rad=0.6, n=24, seed=4, energy=25, size=0.035, halo=0.0, emit=
     c = Vector(c)
     scatter("pglow", c, n, rad, size, cols or GLOW_COLS, seed=seed, zr=(-rad, rad), emit=emit)
     light(c + Vector((0, 0, 0.1)), energy, (0.7, 0.35, 1.0), 0.2, "pglow_pt")
-    if halo: billboard(c, halo, (0.45, 0.12, 1.0), halo_str, "pglow_halo")
+    if halo: billboard(c + (c - cam.location).normalized() * 0.3, halo, (0.45, 0.12, 1.0), halo_str, "pglow_halo")   # behind the glow centre: never washes out the totem
 def bubbles(c, n=20, rad=0.5, seed=6, zr=(0.0, 1.2)):
     return scatter("bubbles", Vector(c), n, rad, 0.05, ["ffffff", "dff4ff"], seed=seed, zr=zr, emit=0.4, alpha=0.6)
 def splash(c, n=60, rad=0.9, h=2.4, seed=7):

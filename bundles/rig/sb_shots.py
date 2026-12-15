@@ -78,8 +78,8 @@ def _():
     cp(MK, "float_back", -15.4, -1.3, 150, "MK", "neutral", floor=WATER_Z - 0.28, pitch=-90, turn=30)
     cp(v, "arms_fwd", -12.5, 0.4, fac((-12.5, 0.4), cam_p[:2]) + 12, "ZOM", "blank", mouth="groan")
     root, col = FACE["VL"]["root"], v["col"]
-    for nm, x0, x1 in (("vleyeR_x", 0.8, 3.0), ("vleyeL_x", 5.0, 7.2)):      # bigger flat black zombie eyes, readable at WS
-        slab(nm, x0, x1, -5.3, -3.5, -0.15, -0.03, M("050505"), root, col)
+    for nm, x0, x1 in (("vleyeR_x", 0.5, 3.3), ("vleyeL_x", 4.7, 7.5)):      # bigger flat black zombie eyes, readable at WS
+        slab(nm, x0, x1, -5.8, -3.2, -0.15, -0.03, M("050505"), root, col)
     lily_pads([(-14.3, -2.2), (-16.6, -2.0)], seed=19)
     aim(cam_p, eye_c(v), 35, 0.66, 0.70, 5.6)
     PROJ.append(("MK_chest", bone_w(MK, "Chest")))
@@ -177,7 +177,7 @@ def _():
     shot_cam((6.55, 5.3, 1.55), (7.62, 6.55, 1.38), 50, 5.6)
     hourglass((7.62, 6.15, SHELF_TOP), level=0.95, running=True, glow=True)
     t = totem(pips=2, crack=1, glow=False); place_ob(t, (7.62, 6.95, SHELF_TOP + 0.2), -90)
-    scatter("fizzle", Vector((7.5, 6.95, SHELF_TOP + 0.3)), 8, 0.12, 0.02, ["b060ff", "fff6c0"], seed=4, zr=(0, 0.2), emit=6)
+    scatter("fizzle", Vector((7.5, 6.95, SHELF_TOP + 0.3)), 8, 0.12, 0.02, ["ffb000", "ff8a20", "b060ff"], seed=4, zr=(0, 0.2), emit=2.5)   # warm, not white
     cp(JJ, "both_fwd", 6.95, 7.55, 48, "MK", "sad")
     cp(MK, "both_fwd", 7.0, 8.3, 70, "JJ", "sad")
 @S(21)
@@ -201,7 +201,7 @@ def _():
     cp(JJ, "bow_low", JJ_DOCK[0], JJ_DOCK[1], -55, "MK", "blank", nod=14)
     bow(JJ, arrow=False)
     ap = (JJ_DOCK[0] + 0.05, JJ_DOCK[1] - 0.55, 0.03)
-    a_ = arrow(ap, 8, 0); a_.scale = (1.5, 1.5, 1.5)
+    a_ = arrow(ap, 8, 0); a_.scale = (2.3, 2.3, 2.3)
     aim((-8.9, -14.2, 1.45), eye_c(JJ), 50, 0.5, 0.74, 5.6)
     PROJ.append(("arrow", ap))
 @S(24)
@@ -443,8 +443,8 @@ def _():
     cp(MK, "reach_back", -12.65, -7.3, -90, "JJ", "scared", pitch=-10)
     t = held_totem(z, "R", up=0.05, pips=2, crack=2)
     tc = t.matrix_world.translation.copy()           # the totem is parented to the hand bone: use its world position
-    purple_glow(tc, 0.8, 70, energy=60, size=0.045, halo=0.7, emit=1.3, halo_str=0.9, cols=["5a18e0", "7a28ff", "8f3cff"])   # deep violet; lower light so the totem isn't blown out
-    light(tc + Vector((0, -0.6, 0.3)), 50, (0.65, 0.25, 1.0), 0.3, "pglow_face")
+    purple_glow(tc, 0.8, 70, energy=30, size=0.045, halo=0.7, emit=1.1, halo_str=0.6, cols=["5a18e0", "6a20f0", "7a28ff"])   # deep violet; halo behind, low light: the totem keeps its red/green
+    light(tc + Vector((0, -0.6, 0.3)), 30, (0.65, 0.25, 1.0), 0.3, "pglow_face")
     PROJ.append(("totem", tc))
     reeds(-12.4, -10.0, 9, 64, 1.0)
 @S(51)
@@ -472,7 +472,7 @@ def _():
     lily_pads([(-11.6, -9.4), (-11.3, -9.0)], seed=33)
     m = (eye_c(z) + eye_c(MK)) / 2
     aim((-10.2, -10.9, 1.2), m, 35, 0.5, 0.6)
-    flash((-13.0, -6.95, 2.25), 0.45, (1, 1, 0.95), 9, 30, cols=("fff6c0", "ffffff", "b060ff"))
+    flash((-13.0, -6.95, 2.25), 0.45, (1.0, 0.82, 0.5), 5, 30, cols=("ffb000", "ff8a20", "b060ff"))   # warm sparks, not white
     PROJ.append(("totem", (-13.0, -6.95, 2.25)))
 @S(54)
 def _():
@@ -525,7 +525,7 @@ def _():
 @S(60)
 def _():
     grade("sunset")
-    shot_cam((-13.35, -3.5, 0.15), (-14.2, -4.35, 0.01), 85, 4, focus=1.21)
+    shot_cam((-13.35, -3.5, 0.17), (-14.2, -4.35, 0.07), 85, 4, focus=1.21)   # aimed a bit higher: the shard sits clear of the frame bottom
     sp = (-14.2, -4.35, WATER_Z)                      # raised 5 cm: the pip clears the waterline glare
     shard_pip(sp, 1.05, tilt=-6)
     PROJ.append(("shard", sp))
@@ -559,7 +559,7 @@ def _():
     cp(MK, "hold_shard", -7.95, -7.2, fac((-7.95, -7.2), c), "MK", "determined")
     cp(v, "touch", -9.35, -7.95, fac((-9.35, -7.95), c), "ZOM", "blank")
     cp(z, "touch", -7.45, -7.95, fac((-7.45, -7.95), c), "VIL", "soft")
-    shard_pip(c, 1.6)
+    shard_pip(c, 2.5)
     flash(c + Vector((0, 0.3, 0.16)), 0.2, (0.75, 0.4, 1.0), 2.0, 0, lt=15)   # small and behind the shard so the new design reads
     purple_glow(c + Vector((0, 0.05, 0.05)), 0.3, 14, seed=11, energy=6, size=0.022)
     PROJ.append(("shard", c))
