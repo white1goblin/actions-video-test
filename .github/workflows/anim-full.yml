@@ -20,8 +20,19 @@ jobs:
     outputs:
       m: ${{ steps.m.outputs.m }}
     steps:
+      - uses: actions/checkout@v4
+        with: { sparse-checkout: bundles }
       - id: m
-        run: echo "m=$(python3 -c 'import json;print(json.dumps([s.strip() for s in "${{ inputs.jobs }}".split(",") if s.strip()]))')" >> $GITHUB_OUTPUT
+        env:
+          JOBS: ${{ inputs.jobs }}
+        run: |
+          # "@half_B" reads the job list from bundles/film/half_B.txt (so nobody has to paste a long list)
+          python3 - <<'PY' >> $GITHUB_OUTPUT
+          import json, os
+          j = os.environ["JOBS"].strip()
+          if j.startswith("@"): j = open("bundles/film/%s.txt" % j[1:]).read()
+          print("m=" + json.dumps([s.strip() for s in j.replace("\n", ",").split(",") if s.strip()]))
+          PY
   render:
     needs: prep
     runs-on: ubuntu-latest
@@ -82,3 +93,18 @@ jobs:
           name: frames-${{ env.LABEL }}
           path: out/
           retention-days: 14
+  collect:
+    # one download for everything: all frames of this run in a single artifact ALL-FRAMES-<tag>
+    needs: render
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: "frames-*", path: all, merge-multiple: true }
+      - run: ls all/*.png | wc -l; du -sh all
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ALL-FRAMES-${{ inputs.tag }}
+          path: all/
+          retention-days: 14
+          compression-level: 0
