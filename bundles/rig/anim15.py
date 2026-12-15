@@ -532,7 +532,7 @@ def setup5():
     Z0 = Vector((C5.x + 3.9 * math.cos(azT), C5.y + 3.9 * math.sin(azT)))
     g["fz"] = fac(tuple(Z0), (C5.x, C5.y)) - 25.0      # body leans toward the trunk; the head turns out toward JJ
     apply(z, zpose5(22)); put(z, Z0.x, Z0.y, g["fz"])
-    grip = Vector((-3.916 - 0.10, -1.94 + 0.02, 1.35))     # on the trunk's west face AT its camera-side corner (visible from C5)
+    grip = Vector((-3.916 + 0.11, -1.94 + 0.12, 1.35))     # fist over the trunk's camera-side NW corner, pressed on the front bark (overlaps the edge on screen)
     hnd = hand(z, "R")
     g["zpos"] = (Z0.x + grip.x - hnd.x, Z0.y + grip.y - hnd.y)
     put(z, g["zpos"][0], g["zpos"][1], g["fz"]); log("ZB grip", tuple(round(c, 3) for c in hand(z, "R")), "target", tuple(round(c, 3) for c in grip), "pos", g["zpos"])
